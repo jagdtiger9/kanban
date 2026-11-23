@@ -56,6 +56,12 @@ final class McpToolRunner
         return rtrim($this->frontendUrl, '/') . '/projects/' . $projectId;
     }
 
+    /** The same link the card dialog's "copy link" gives: the board with the card open. */
+    public function cardUrl(string $projectId, string $cardId): string
+    {
+        return $this->projectUrl($projectId) . '?card=' . $cardId;
+    }
+
     /**
      * @param callable(): mixed $dispatch
      */

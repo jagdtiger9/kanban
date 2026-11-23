@@ -349,6 +349,11 @@ final class WriteTools
      */
     private function cardResult(Card $card, string $actorId, bool $withDescription): array
     {
-        return ['card' => McpPresenter::card($card, $withDescription, $this->context->canEdit($card, $actorId))];
+        return ['card' => McpPresenter::card(
+            $card,
+            $withDescription,
+            $this->context->canEdit($card, $actorId),
+            $this->runner->cardUrl($this->context->projectId($card), (string)$card->id()),
+        )];
     }
 }

@@ -8,7 +8,7 @@ return App::config([
         // one JSON file per user with the token hash (FileMcpTokenRepository)
         'mcp.token_directory' => '%kernel.project_dir%/var/mcp-tokens',
         // MCP build number, plain sequence 2, 3, 4…: bump on every MCP change that ships
-        'mcp.version' => '2',
+        'mcp.version' => '3',
     ],
     'when@test' => [
         'parameters' => [

@@ -116,7 +116,12 @@ final class ReadTools
                 'name' => $column->name(),
                 'position' => $column->position(),
                 'cards' => array_map(
-                    fn(Card $card): array => McpPresenter::card($card, false, $this->context->canEdit($card, $actorId)),
+                    fn(Card $card): array => McpPresenter::card(
+                        $card,
+                        false,
+                        $this->context->canEdit($card, $actorId),
+                        $this->runner->cardUrl($projectId, (string)$card->id()),
+                    ),
                     $cards,
                 ),
             ];
@@ -161,7 +166,12 @@ final class ReadTools
         $result = $this->runner->query(new GetCardQuery($cardId, $actorId));
 
         return [
-            'card' => McpPresenter::card($result['card'], true, $this->context->canEdit($result['card'], $actorId)),
+            'card' => McpPresenter::card(
+                $result['card'],
+                true,
+                $this->context->canEdit($result['card'], $actorId),
+                $this->runner->cardUrl($this->context->projectId($result['card']), (string)$result['card']->id()),
+            ),
             'comments' => array_map(fn(Comment $comment): array => [
                 'id' => (string)$comment->id(),
                 'author' => $this->userName($comment->authorId()),
@@ -209,6 +219,9 @@ final class ReadTools
                 'projectId' => $item['projectId'],
                 'card' => $item['cardTitle'],
                 'cardId' => $item['cardId'],
+                'cardUrl' => is_string($item['projectId']) && is_string($item['cardId'])
+                    ? $this->runner->cardUrl($item['projectId'], $item['cardId'])
+                    : null,
                 'role' => $item['role'],
                 'url' => is_string($item['projectId']) ? $this->runner->projectUrl($item['projectId']) : null,
             ], $page->items),
@@ -239,6 +252,7 @@ final class ReadTools
                 'projectId' => (string)$entry->projectId,
                 'card' => $entry->cardTitle,
                 'cardId' => (string)$entry->cardId,
+                'cardUrl' => $this->runner->cardUrl((string)$entry->projectId, (string)$entry->cardId),
                 'actor' => $entry->actorName,
                 'type' => $entry->type,
                 'details' => $entry->payload,

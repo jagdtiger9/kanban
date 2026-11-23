@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import Button from 'primevue/button'
 import { getMcpInfo, issueMcpToken, type McpTokenResponse } from '../api/mcp'
 import { ApiError } from '../api/client'
+import McpHelpDialog from './McpHelpDialog.vue'
 
 const serverUrl = `${window.location.origin}/api/mcp`
 
@@ -16,6 +17,8 @@ onMounted(async () => {
         version.value = null
     }
 })
+
+const helpOpen = ref(false)
 
 const issued = ref<McpTokenResponse | null>(null)
 const error = ref<string | null>(null)
@@ -56,7 +59,13 @@ function formatDate(iso: string): string {
         <div class="mb-6 text-center">
             <h2 class="text-2xl font-semibold">MCP</h2>
             <p class="mt-1 text-sm text-muted">Connect a CLI agent (Claude Code, Codex, Gemini…) to your boards</p>
-            <p v-if="version !== null" class="mt-1 text-xs text-faint">Server version {{ version }}</p>
+            <p class="mt-1 flex items-center justify-center gap-1.5 text-xs text-faint">
+                <span v-if="version !== null">Server version {{ version }}</span>
+                <button type="button" title="How to connect an agent" class="cursor-pointer text-muted hover:text-strong"
+                        @click="helpOpen = true">
+                    <i class="fa-solid fa-circle-question"></i>
+                </button>
+            </p>
         </div>
 
         <div class="space-y-4">
@@ -105,5 +114,7 @@ function formatDate(iso: string): string {
             />
             <p class="text-xs text-muted">A new token replaces the previous one: agents using the old token stop working.</p>
         </div>
+
+        <McpHelpDialog v-if="helpOpen" :server-url="serverUrl" @close="helpOpen = false"/>
     </section>
 </template>
