@@ -5,6 +5,8 @@ import Sortable from 'sortablejs'
 import Button from 'primevue/button'
 import Card from 'primevue/card'
 import InputText from 'primevue/inputtext'
+import Popover from 'primevue/popover'
+import Select from 'primevue/select'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import * as boardApi from '../api/board'
@@ -17,9 +19,12 @@ import CallButton from '../call/CallButton.vue'
 import CardDialog from '../components/CardDialog.vue'
 import CardPeople from '../components/CardPeople.vue'
 import LabelsDialog from '../components/LabelsDialog.vue'
+import ProjectUsersDialog from '../components/ProjectUsersDialog.vue'
 import RenameColumnDialog from '../components/RenameColumnDialog.vue'
 import { useBoardRealtime, type RealtimeChange } from '../composables/useBoardRealtime'
+import { usePresenceHeartbeat } from '../composables/usePresenceHeartbeat'
 import { useAuthStore } from '../stores/auth'
+import UserAvatar from "../components/UserAvatar.vue";
 
 const CARD_EVENT_VERBS: Record<string, string> = {
     'card.created': 'created',
@@ -147,12 +152,15 @@ const newColumnName = ref('')
 const addingCardColumnId = ref<string | null>(null)
 const newCardTitle = ref('')
 
-const openMenuId = ref<string | null>(null)
+const openColumnMenuId = ref<string | null>(null)
+const cardMenuPopover = ref<InstanceType<typeof Popover> | null>(null)
+const cardMenuCard = ref<BoardCardPayload | null>(null)
 const renameTarget = ref<ColumnPayload | null>(null)
 const deleting = ref(false)
 
 const activeCard = ref<CardPayload | null>(null)
 const showLabelsDialog = ref(false)
+const showUsersDialog = ref(false)
 
 const cardIdFromRoute = computed<string | null>(() => {
     const value = route.query.card
@@ -162,7 +170,8 @@ const cardIdFromRoute = computed<string | null>(() => {
 const realtimeTick = ref(0)
 let dragging = false
 
-useBoardRealtime(projectId, refreshFromRealtime, () => !dragging)
+const { onlineUserIds, presenceAvailable, refreshPresence } = useBoardRealtime(projectId, refreshFromRealtime, () => !dragging)
+usePresenceHeartbeat(projectId)
 
 async function refreshFromRealtime(change: RealtimeChange): Promise<void> {
     realtimeTick.value++
@@ -297,7 +306,7 @@ function initCardSortables(): void {
                 animation: 150,
                 ghostClass: 'opacity-40',
                 draggable: '.board-card',
-                filter: '.people-badge',
+                filter: '.people-badge, .card-menu',
                 preventOnFilter: false,
                 delay: 250,
                 delayOnTouchOnly: true,
@@ -352,6 +361,55 @@ async function onCardDragEnd(evt: Sortable.SortableEvent): Promise<void> {
     } finally {
         dragging = false
     }
+}
+
+async function moveCardToColumn(card: BoardCardPayload, targetColumnId: string): Promise<void> {
+    const current = cards.value.find((c) => c.id === card.id)
+    if (current === undefined || current.columnId === targetColumnId) return
+    actionError.value = null
+
+    const sourceCards = columnCards(current.columnId)
+    const sourceIndex = sourceCards.findIndex((c) => c.id === current.id)
+    if (sourceIndex === -1) return
+    sourceCards.splice(sourceIndex, 1)
+    sourceCards.forEach((c, i) => (c.position = i))
+
+    current.columnId = targetColumnId
+    const targetCards = columnCards(targetColumnId)
+    targetCards.push(current)
+    targetCards.forEach((c, i) => (c.position = i))
+
+    try {
+        await boardApi.moveCard(current.id, targetColumnId, targetCards.length - 1)
+    } catch (e) {
+        actionError.value = e instanceof ApiError ? e.message : 'Failed to move card'
+        await load()
+    }
+}
+
+function toggleCardMenu(event: Event, card: BoardCardPayload): void {
+    openColumnMenuId.value = null
+    const popover = cardMenuPopover.value
+    if (popover === null) return
+    if (cardMenuCard.value?.id === card.id) {
+        popover.hide()
+        return
+    }
+    cardMenuCard.value = card
+    popover.show(event)
+    void nextTick(() => popover.alignOverlay())
+}
+
+function onCardMenuColumn(columnId: string | null): void {
+    const card = cardMenuCard.value
+    cardMenuPopover.value?.hide()
+    if (card === null || columnId === null) return
+    void moveCardToColumn(card, columnId)
+}
+
+function toggleColumnMenu(column: ColumnPayload): void {
+    cardMenuPopover.value?.hide()
+    openColumnMenuId.value = openColumnMenuId.value === column.id ? null : column.id
 }
 
 async function addColumn(): Promise<void> {
@@ -449,7 +507,7 @@ async function onLabelsChanged(): Promise<void> {
 }
 
 function onDocumentClick(): void {
-    openMenuId.value = null
+    openColumnMenuId.value = null
 }
 
 onMounted(async () => {
@@ -467,7 +525,9 @@ onBeforeUnmount(() => {
 })
 
 watch(projectId, async () => {
-    openMenuId.value = null
+    openColumnMenuId.value = null
+    cardMenuPopover.value?.hide()
+    cardMenuCard.value = null
     addingColumn.value = false
     newColumnName.value = ''
     addingCardColumnId.value = null
@@ -512,6 +572,11 @@ function closeCard(): void {
     activeCard.value = null
     void removeCardQuery()
 }
+
+function openUsersDialog(): void {
+    showUsersDialog.value = true
+    void refreshPresence()
+}
 </script>
 
 <template>
@@ -523,7 +588,7 @@ function closeCard(): void {
                 {{ error }}
             </div>
             <template v-else-if="detail">
-                <div class="mb-2 flex items-center gap-10">
+                <div class="mb-2 flex flex-wrap items-center gap-4 md:gap-10">
                     <h1 class="text-xl font-semibold sm:text-2xl">{{ detail.project.name }}</h1>
                     <span
                         v-if="detail.project.archived"
@@ -531,6 +596,12 @@ function closeCard(): void {
                         Archived</span>
                     <div>
                         <CallButton v-if="!detail.project.archived" :project-id="projectId"/>
+                        <Button
+                            severity="info" text size="small" class="fa-lg"
+                            title="Users" aria-label="Users"
+                            @click="openUsersDialog">
+                            <i class="fa-solid fa-user-group"></i>
+                        </Button>
                         <Button
                             severity="secondary" text size="small" class="fa-lg"
                             title="Labels" aria-label="Labels"
@@ -548,14 +619,14 @@ function closeCard(): void {
                         </Button>
                     </div>
                 </div>
-                <div class="flex flex-wrap gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <span
                         v-for="member in detail.members"
                         :key="member.userId"
                         class="rounded-full bg-raised px-2.5 py-1 text-xs text-body">
                         {{ member.displayName }}
-                    <span v-if="member.role === 'admin'" class="text-muted">· admin</span>
-                    <CallBadge :project-id="projectId" :user-id="member.userId"/>
+                        <span v-if="member.role === 'admin'" class="text-muted">· admin</span>
+                        <CallBadge :project-id="projectId" :user-id="member.userId"/>
                     </span>
                 </div>
             </template>
@@ -563,21 +634,20 @@ function closeCard(): void {
         </div>
 
         <div class="flex min-h-0 flex-1 flex-col p-3 sm:p-6">
-            <p
-                v-if="actionError"
-                class="mb-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-danger-text">
+            <p v-if="actionError"
+               class="mb-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-danger-text">
                 {{ actionError }}
             </p>
             <div
+                v-if="detail"
                 ref="boardEl"
                 class="flex min-h-0 flex-1 items-start gap-3 overflow-x-auto pb-2 max-sm:snap-x max-sm:snap-mandatory">
-                <p v-if="detail && columns.length === 0" class="max-w-xs py-2 text-faint">
+                <p v-if="columns.length === 0" class="max-w-xs py-2 text-faint">
                     This board has no columns yet. Use “+ Add column” to start organizing cards.
                 </p>
                 <div
-                    v-for="column in columns"
-                    :key="column.id"
-                    class="board-column relative flex max-h-full w-[calc(100vw-3rem)] max-w-72 shrink-0 snap-start flex-col rounded-xl bg-panel sm:w-72">
+                    v-for="column in columns" :key="column.id"
+                    class="board-column relative flex max-h-full w-full shrink-0 snap-start flex-col rounded-xl bg-panel sm:w-72">
                     <div class="flex items-center border-b border-line">
                         <div class="column-drag-handle flex min-w-0 flex-1 items-center gap-2 cursor-grab px-3 py-2 active:cursor-grabbing">
                             <span class="min-w-0 truncate font-semibold">{{ column.name }}</span>
@@ -587,14 +657,11 @@ function closeCard(): void {
                                 :aria-label="unseenLabel(columnUnseen(column.id))">{{ columnUnseen(column.id) }}</span>
                         </div>
                         <Button
-                            aria-label="Column actions"
-                            severity="secondary"
-                            text
-                            size="small"
-                            label="⋯"
-                            @click.stop="openMenuId = openMenuId === column.id ? null : column.id"/>
+                            label="⋯" aria-label="Column actions"
+                            severity="secondary" size="small" text
+                            @click.stop="toggleColumnMenu(column)"/>
                         <div
-                            v-if="openMenuId === column.id"
+                            v-if="openColumnMenuId === column.id"
                             class="absolute right-2 top-10 z-10 w-32 rounded-lg border border-line-strong bg-raised py-1 shadow-xl">
                             <Button
                                 severity="secondary" text size="small" class="w-full justify-start" label="Rename"
@@ -612,7 +679,7 @@ function closeCard(): void {
                             <Card
                                 v-for="card in columnCards(column.id)"
                                 :key="card.id"
-                                class="board-card block w-full shrink-0 cursor-pointer rounded-lg border border-line bg-raised shadow-card transition-colors hover:border-line-emphasis"
+                                class="board-card w-full shrink-0 cursor-pointer rounded-lg border border-line bg-raised shadow-card transition-colors hover:border-line-emphasis"
                                 :class="{ 'opacity-50': card.archived }"
                                 :data-card-id="card.id"
                                 @click="setActiveCard(card)">
@@ -634,6 +701,11 @@ function closeCard(): void {
                                             class="mt-0.5 shrink-0 rounded-full bg-brand/15 px-1.5 py-0.5 text-xs font-semibold text-brand-text"
                                             :title="unseenLabel(card.unseenCount)"
                                             :aria-label="unseenLabel(card.unseenCount)">{{ card.unseenCount }}</span>
+                                        <Button
+                                            class="card-menu -my-1 -mr-1 shrink-0"
+                                            label="⋯" aria-label="Card actions"
+                                            severity="secondary" size="small" text
+                                            @click.stop="toggleCardMenu($event, card)"/>
                                     </div>
                                     <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
                                         <span v-if="card.dueDate">Due {{ card.dueDate }}</span>
@@ -673,7 +745,7 @@ function closeCard(): void {
                     </div>
                 </div>
 
-                <div v-if="addingColumn" class="w-[calc(100vw-3rem)] max-w-72 shrink-0 rounded-xl border border-line-strong bg-panel p-2 sm:w-72">
+                <div v-if="addingColumn" class="w-full shrink-0 snap-start rounded-xl border border-line-strong bg-panel p-2 sm:w-72">
                     <InputText
                         v-model="newColumnName"
                         autofocus placeholder="Column name" class="w-full"
@@ -685,13 +757,26 @@ function closeCard(): void {
                 </div>
                 <button
                     v-else
-                    type="button"
-                    class="mr-6 w-[calc(100vw-3rem)] max-w-72 shrink-0 cursor-pointer snap-start rounded-xl bg-panel/50 px-3 py-2 text-left text-body transition-colors hover:bg-panel hover:text-strong sm:w-72"
-                    @click="addingColumn = true">
+                    @click="addingColumn = true" type="button"
+                    class="w-full shrink-0 cursor-pointer snap-start rounded-xl bg-panel/50 px-3 py-2 text-left text-body transition-colors hover:bg-panel hover:text-strong sm:mr-6 sm:w-72">
                     + Add column
                 </button>
             </div>
         </div>
+
+        <Popover ref="cardMenuPopover" class="w-56" :pt="{ content: 'p-2' }">
+            <div v-if="cardMenuCard">
+                <p class="mb-1.5 text-xs font-medium text-muted">Move to column</p>
+                <Select
+                    :model-value="cardMenuCard.columnId"
+                    :options="columns"
+                    option-label="name"
+                    option-value="id"
+                    size="small"
+                    fluid
+                    @change="onCardMenuColumn($event.value)"/>
+            </div>
+        </Popover>
 
         <RenameColumnDialog
             v-if="renameTarget"
@@ -718,6 +803,13 @@ function closeCard(): void {
             :can-delete="isAdmin"
             @close="showLabelsDialog = false"
             @changed="onLabelsChanged"
+        />
+        <ProjectUsersDialog
+            v-if="showUsersDialog"
+            :project-id="projectId"
+            :online-user-ids="onlineUserIds"
+            :presence-available="presenceAvailable"
+            @close="showUsersDialog = false"
         />
     </main>
 </template>
