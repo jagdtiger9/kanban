@@ -17,6 +17,7 @@ use App\Board\Domain\Event\CardAssigned;
 use App\Board\Domain\Event\CardChecklistChanged;
 use App\Board\Domain\Event\CardCompleted;
 use App\Board\Domain\Event\CardCreated;
+use App\Board\Domain\Event\CardDeleted;
 use App\Board\Domain\Event\CardExecutorAssigned;
 use App\Board\Domain\Event\CardExecutorUnassigned;
 use App\Board\Domain\Event\CardFieldChanged;
@@ -84,6 +85,23 @@ final class RealtimeEventForwarderTest extends TestCase
             ->with('kanban:' . $projectId, $eventName, $actorId, $event->cardId);
 
         $this->forwarder()->{$method}($event);
+    }
+
+    public function testForwardsCardDeletedViaColumnChannel(): void
+    {
+        $board = Board::create(Uuid::uuid4(), Uuid::uuid4(), 'Board');
+        $column = Column::create(Uuid::uuid4(), $board->id(), 'To Do', 0);
+        $this->columnRepository->method('findById')->willReturn($column);
+        $this->boardRepository->method('findById')->willReturn($board);
+        $this->cardRepository->expects(self::never())->method('findById');
+
+        $cardId = Uuid::uuid4()->toString();
+        $actorId = Uuid::uuid4()->toString();
+
+        $this->notifier->expects($this->once())->method('notify')
+            ->with('kanban:' . $board->projectId()->toString(), 'card.deleted', $actorId, $cardId);
+
+        $this->forwarder()->onCardDeleted(new CardDeleted($cardId, $column->id()->toString(), $actorId));
     }
 
     #[DataProvider('provideBoardEvents')]

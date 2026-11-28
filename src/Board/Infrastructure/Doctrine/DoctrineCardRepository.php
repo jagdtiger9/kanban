@@ -26,6 +26,13 @@ final class DoctrineCardRepository extends ServiceEntityRepository implements Ca
         $em->flush();
     }
 
+    public function remove(Card $card): void
+    {
+        $em = $this->getEntityManager();
+        $em->remove($card);
+        $em->flush();
+    }
+
     public function findById(UuidInterface $id): ?Card
     {
         return $this->findOneBy(['id' => $id]);

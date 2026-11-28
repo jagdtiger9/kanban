@@ -14,10 +14,12 @@ use App\Board\Application\Message\Command\CreateColumnCommand;
 use App\Board\Application\Message\Command\CreateCommentCommand;
 use App\Board\Application\Message\Command\CreateLabelCommand;
 use App\Board\Application\Message\Command\DeleteColumnCommand;
+use App\Board\Application\Message\Command\DeleteCardCommand;
 use App\Board\Application\Message\Command\DeleteCommentCommand;
 use App\Board\Application\Message\Command\DeleteLabelCommand;
 use App\Board\Application\Message\Command\MarkCardSeenCommand;
 use App\Board\Application\Message\Command\MoveCardCommand;
+use App\Board\Application\Message\Command\PurgeColumnCardsCommand;
 use App\Board\Application\Message\Command\RemoveChecklistItemCommand;
 use App\Board\Application\Message\Command\RenameColumnCommand;
 use App\Board\Application\Message\Command\ReorderColumnCommand;
@@ -164,6 +166,14 @@ final class BoardController extends AbstractController
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
+    public function purgeColumnCards(PurgeColumnCardsCommand $command, Security $security): Response
+    {
+        $command->actorId = $this->actorId($security);
+        $this->commandBus->dispatch($command);
+
+        return new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
     public function createCard(CreateCardCommand $command, Security $security): JsonResponse
     {
         $command->actorId = $this->actorId($security);
@@ -190,6 +200,14 @@ final class BoardController extends AbstractController
     }
 
     public function restoreCard(RestoreCardCommand $command, Security $security): Response
+    {
+        $command->actorId = $this->actorId($security);
+        $this->commandBus->dispatch($command);
+
+        return new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
+    public function deleteCard(DeleteCardCommand $command, Security $security): Response
     {
         $command->actorId = $this->actorId($security);
         $this->commandBus->dispatch($command);

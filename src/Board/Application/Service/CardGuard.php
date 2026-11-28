@@ -11,7 +11,9 @@ use App\Board\Domain\Entity\Comment;
 use App\Board\Domain\Enum\ColumnKind;
 use App\Board\Domain\Exception\CardForbiddenException;
 use App\Board\Domain\Exception\CardKindMismatchException;
+use App\Board\Domain\Exception\CardNotArchivedException;
 use App\Board\Domain\Exception\CardNotFoundException;
+use App\Board\Domain\Exception\ColumnNotFoundException;
 use App\Board\Domain\Exception\CommentForbiddenException;
 use App\Board\Domain\Repository\BoardRepository;
 use App\Board\Domain\Repository\CardRepository;
@@ -50,6 +52,41 @@ final class CardGuard
         }
 
         return $card;
+    }
+
+    public function requireDeletable(UuidInterface $cardId, UuidInterface $actorId): Card
+    {
+        $card = $this->requireCard($cardId, $actorId);
+        if ($this->column($card)->kind() === ColumnKind::Sticker) {
+            return $card;
+        }
+        if (!$card->creatorId()->equals($actorId)
+            && $this->effectiveRoleOnCard($card, $actorId) !== MemberRole::Admin) {
+            throw new CardForbiddenException('Only the card creator or a project admin can delete this card');
+        }
+        if (!$card->isArchived()) {
+            throw new CardNotArchivedException('Only archived task cards can be deleted');
+        }
+
+        return $card;
+    }
+
+    public function requirePurgeableStickerColumn(UuidInterface $columnId, UuidInterface $actorId): Column
+    {
+        $column = $this->columnRepository->findById($columnId);
+        if ($column === null) {
+            throw new ColumnNotFoundException('Column not found');
+        }
+        $board = $this->boardRepository->findById($column->boardId());
+        if ($board === null) {
+            throw new \LogicException('Board must exist for every column');
+        }
+        $this->guard->requireMember($board->projectId(), $actorId);
+        if ($column->kind() !== ColumnKind::Sticker) {
+            throw new CardKindMismatchException('Only sticker columns can be purged');
+        }
+
+        return $column;
     }
 
     public function requireCompletable(Card $card, UuidInterface $actorId): void

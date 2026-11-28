@@ -173,6 +173,34 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
         self::assertNull($cleared->completedBy());
     }
 
+    // Child-row cascades are enforced by migration FKs; this schema is built from
+    // entity metadata by SchemaTool and has only the ORM-declared join-table FKs.
+    public function testRemoveDeletesOnlyTheCardRow(): void
+    {
+        $column = $this->column();
+        $user = User::create(Uuid::uuid4(), 'dave@example.com', 'hash', 'Dave');
+        $this->users->save($user);
+        $board = $this->boards->findById($column->boardId());
+        $label = Label::create(Uuid::uuid4(), $board->id(), 'Bug', '#ff0000');
+        $this->labels->save($label);
+
+        $card = Card::create(Uuid::uuid4(), $column->id(), $user->id(), 'Card', '', 0);
+        $card->addLabel($label);
+        $card->assign($user);
+        $this->cards->save($card);
+        $cardId = $card->id();
+        $this->em()->clear();
+
+        $reloaded = $this->cards->findById($cardId);
+        self::assertNotNull($reloaded);
+        $this->cards->remove($reloaded);
+        $this->em()->clear();
+
+        self::assertNull($this->cards->findById($cardId));
+        self::assertNotNull($this->labels->findById($label->id()));
+        self::assertNotNull($this->users->findById($user->id()));
+    }
+
     private function column(): Column
     {
         $board = Board::create(Uuid::uuid4(), Uuid::uuid4(), 'Board');

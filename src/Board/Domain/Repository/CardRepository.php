@@ -11,6 +11,8 @@ interface CardRepository
 {
     public function save(Card $card): void;
 
+    public function remove(Card $card): void;
+
     public function findById(UuidInterface $id): ?Card;
 
     /** @return list<Card> ordered by position */

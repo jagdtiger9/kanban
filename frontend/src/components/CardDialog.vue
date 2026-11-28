@@ -51,6 +51,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     close: []
     updated: [patch: Partial<CardPayload>]
+    deleted: [cardId: string]
 }>()
 
 const auth = useAuthStore()
@@ -554,6 +555,31 @@ async function restore(): Promise<void> {
     }
 }
 
+function askDelete(): void {
+    confirm.require({
+        header: 'Delete card',
+        message: isSticker.value
+            ? 'Delete this sticker permanently? This cannot be undone.'
+            : 'Delete this card permanently? Its comments, attachments and activity will be removed. This cannot be undone.',
+        acceptProps: { label: 'Delete', severity: 'danger' },
+        rejectProps: { label: 'Cancel', severity: 'secondary' },
+        accept: deleteCard,
+    })
+}
+
+async function deleteCard(): Promise<void> {
+    saving.value = true
+    error.value = null
+    try {
+        await boardApi.deleteCard(props.card.id)
+        emit('deleted', props.card.id)
+    } catch (e) {
+        error.value = e instanceof ApiError ? e.message : 'Failed to delete card'
+    } finally {
+        saving.value = false
+    }
+}
+
 function copyCardLink(): void {
     text2Clipboard({
         text: window.location.href,
@@ -921,21 +947,35 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
                             </template>
                         </div>
                     </div>
-                    <div v-if="canManage">
+                    <div v-if="canManage || isSticker" class="flex items-center gap-2">
                         <Button
-                            v-if="!props.card.archived"
+                            v-if="isSticker"
+                            severity="danger"
+                            size="small"
+                            label="Delete"
+                            @click="askDelete"
+                        />
+                        <Button
+                            v-else-if="!props.card.archived"
                             severity="secondary"
                             size="small"
                             label="Archive"
                             @click="askArchive"
                         />
-                        <Button
-                            v-else
-                            severity="secondary"
-                            size="small"
-                            label="Restore"
-                            @click="restore"
-                        />
+                        <template v-else>
+                            <Button
+                                severity="secondary"
+                                size="small"
+                                label="Restore"
+                                @click="restore"
+                            />
+                            <Button
+                                severity="danger"
+                                size="small"
+                                label="Delete"
+                                @click="askDelete"
+                            />
+                        </template>
                     </div>
                 </div>
                 <div v-if="linkEditorOpen" class="flex items-center gap-2">

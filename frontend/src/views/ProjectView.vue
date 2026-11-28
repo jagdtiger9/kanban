@@ -33,6 +33,7 @@ const CARD_EVENT_VERBS: Record<string, string> = {
     'card.moved': 'moved',
     'card.archived': 'archived',
     'card.restored': 'restored',
+    'card.deleted': 'deleted',
     'card.assigned': 'changed assignees on',
     'card.unassigned': 'changed assignees on',
     'card.executor_assigned': 'changed the executor of',
@@ -271,6 +272,27 @@ async function toggleSticker(card: BoardCardPayload): Promise<void> {
     }
 }
 
+function askDeleteSticker(card: BoardCardPayload): void {
+    confirm.require({
+        header: 'Delete sticker',
+        message: `Delete sticker “${card.title}”? This cannot be undone.`,
+        acceptProps: { label: 'Delete', severity: 'danger' },
+        rejectProps: { label: 'Cancel', severity: 'secondary' },
+        accept: () => deleteSticker(card),
+    })
+}
+
+async function deleteSticker(card: BoardCardPayload): Promise<void> {
+    actionError.value = null
+    try {
+        await boardApi.deleteCard(card.id)
+        cards.value = cards.value.filter((current) => current.id !== card.id)
+        if (activeCard.value?.id === card.id) closeCard()
+    } catch (e) {
+        actionError.value = e instanceof ApiError ? e.message : 'Failed to delete sticker'
+    }
+}
+
 async function load(): Promise<void> {
     error.value = null
     try {
@@ -371,7 +393,7 @@ function initCardSortables(): void {
                 animation: 150,
                 ghostClass: 'opacity-40',
                 draggable: '.board-card',
-                filter: '.people-badge, .card-menu, .occurrence-pill, .sticker-check, .sticker-edit',
+                filter: '.people-badge, .card-menu, .occurrence-pill, .sticker-check, .sticker-edit, .sticker-delete',
                 preventOnFilter: false,
                 delay: 250,
                 delayOnTouchOnly: true,
@@ -539,6 +561,29 @@ async function confirmDelete(target: ColumnPayload): Promise<void> {
     }
 }
 
+function askPurgeColumn(column: ColumnPayload): void {
+    openColumnMenuId.value = null
+    const count = columnCards(column.id).length
+    confirm.require({
+        header: 'Remove all cards',
+        message: `Remove all ${count} ${count === 1 ? 'sticker' : 'stickers'} from “${column.name}”? The column itself is kept. This cannot be undone.`,
+        acceptProps: { label: 'Remove all', severity: 'danger' },
+        rejectProps: { label: 'Cancel', severity: 'secondary' },
+        accept: () => purgeColumn(column),
+    })
+}
+
+async function purgeColumn(column: ColumnPayload): Promise<void> {
+    actionError.value = null
+    try {
+        await boardApi.purgeColumnCards(column.id)
+        cards.value = cards.value.filter((card) => card.columnId !== column.id)
+        if (activeCard.value !== null && activeCard.value.columnId === column.id) closeCard()
+    } catch (e) {
+        actionError.value = e instanceof ApiError ? e.message : 'Failed to remove cards'
+    }
+}
+
 function startAddCard(columnId: string): void {
     addingCardColumnId.value = columnId
     newCardTitle.value = ''
@@ -570,6 +615,11 @@ function onCardUpdated(patch: Partial<CardPayload>): void {
         cards.value = cards.value.filter((c) => c.id !== card.id)
         closeCard()
     }
+}
+
+function onCardDeleted(cardId: string): void {
+    cards.value = cards.value.filter((card) => card.id !== cardId)
+    closeCard()
 }
 
 async function toggleArchived(): Promise<void> {
@@ -740,10 +790,14 @@ function openUsersDialog(): void {
                             @click.stop="toggleColumnMenu(column)"/>
                         <div
                             v-if="openColumnMenuId === column.id"
-                            class="absolute right-2 top-10 z-10 w-32 rounded-lg border border-line-strong bg-raised py-1 shadow-xl">
+                            class="absolute right-2 top-10 z-10 w-40 rounded-lg border border-line-strong bg-raised py-1 shadow-xl">
                             <Button
                                 severity="secondary" text size="small" class="w-full justify-start" label="Rename"
                                 @click="renameTarget = column"/>
+                            <Button
+                                v-if="column.kind === 'sticker' && columnCards(column.id).length > 0"
+                                severity="danger" text size="small" class="w-full justify-start" label="Remove all cards"
+                                @click="askPurgeColumn(column)"/>
                             <Button
                                 v-if="isAdmin"
                                 severity="danger" text size="small" class="w-full justify-start" label="Delete"
@@ -762,7 +816,8 @@ function openUsersDialog(): void {
                                     :card="card"
                                     :can-toggle="canToggleCompletion(card)"
                                     @toggle="toggleSticker(card)"
-                                    @open="setActiveCard(card)"/>
+                                    @open="setActiveCard(card)"
+                                    @remove="askDeleteSticker(card)"/>
                             </template>
                             <template v-else>
                                 <Card
@@ -915,6 +970,7 @@ function openUsersDialog(): void {
             :realtime-tick="realtimeTick"
             @close="closeCard"
             @updated="onCardUpdated"
+            @deleted="onCardDeleted"
         />
         <LabelsDialog
             v-if="showLabelsDialog"

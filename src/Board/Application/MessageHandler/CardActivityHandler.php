@@ -27,13 +27,16 @@ use App\Board\Domain\Event\CardUncompleted;
 use App\Board\Domain\Event\CommentCreated;
 use App\Board\Domain\Event\CommentEdited;
 use App\Board\Domain\Repository\CardActivityRepository;
+use App\Board\Domain\Repository\CardRepository;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 final class CardActivityHandler
 {
-    public function __construct(private CardActivityRepository $activityRepository)
-    {
+    public function __construct(
+        private CardActivityRepository $activityRepository,
+        private CardRepository $cardRepository,
+    ) {
     }
 
     #[AsMessageHandler]
@@ -223,9 +226,14 @@ final class CardActivityHandler
      */
     private function store(string $cardId, ?string $actorId, string $type, array $payload): void
     {
+        $cardUuid = Uuid::fromString($cardId);
+        if ($this->cardRepository->findById($cardUuid) === null) {
+            return;
+        }
+
         $this->activityRepository->save(CardActivity::create(
             Uuid::uuid4(),
-            Uuid::fromString($cardId),
+            $cardUuid,
             $actorId === null ? null : Uuid::fromString($actorId),
             $type,
             $payload,

@@ -11,6 +11,7 @@ use App\Board\Domain\Exception\AttachmentNotFoundException;
 use App\Board\Domain\Exception\CardForbiddenException;
 use App\Board\Domain\Exception\CardKindMismatchException;
 use App\Board\Domain\Exception\CardLinkException;
+use App\Board\Domain\Exception\CardNotArchivedException;
 use App\Board\Domain\Exception\CardNotFoundException;
 use App\Board\Domain\Exception\ChecklistItemNotFoundException;
 use App\Board\Domain\Exception\ChecklistLimitException;
@@ -154,6 +155,7 @@ final class ApiExceptionResponseSubscriber implements EventSubscriberInterface
         if ($throwable instanceof LastProjectAdminException
             || $throwable instanceof ProjectMemberAlreadyExistsException
             || $throwable instanceof ColumnNotEmptyException
+            || $throwable instanceof CardNotArchivedException
             || $throwable instanceof UserAlreadyConfirmedException
             || $throwable instanceof AttachmentLimitException
         ) {

@@ -287,6 +287,11 @@ $config = Routes::config([
         'controller' => [BoardController::class, 'reorderColumn'],
         'methods' => ['PUT'],
     ],
+    'api_column_cards_purge' => [
+        'path' => '/api/columns/{columnId}/cards',
+        'controller' => [BoardController::class, 'purgeColumnCards'],
+        'methods' => ['DELETE'],
+    ],
     'api_card_create' => [
         'path' => '/api/columns/{columnId}/cards',
         'controller' => [BoardController::class, 'createCard'],
@@ -306,6 +311,11 @@ $config = Routes::config([
         'path' => '/api/cards/{cardId}/restore',
         'controller' => [BoardController::class, 'restoreCard'],
         'methods' => ['POST'],
+    ],
+    'api_card_delete' => [
+        'path' => '/api/cards/{cardId}/permanent',
+        'controller' => [BoardController::class, 'deleteCard'],
+        'methods' => ['DELETE'],
     ],
     'api_card_move' => [
         'path' => '/api/cards/{cardId}/move',
