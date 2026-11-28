@@ -21,6 +21,12 @@ final class McpTokenFormat
         return self::PREFIX . $userId->toString() . '_' . $secret;
     }
 
+    /** A manual knb_ token (as opposed to an OAuth access token), well-formed or not. */
+    public static function isManual(string $token): bool
+    {
+        return str_starts_with($token, self::PREFIX);
+    }
+
     /**
      * @return array{UuidInterface, string}|null user id and secret, or null when malformed
      */

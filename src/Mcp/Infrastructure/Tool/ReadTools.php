@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Mcp\Infrastructure\Tool;
 
+use App\Board\Application\Message\Query\GetAttachmentQuery;
 use App\Board\Application\Message\Query\GetBoardQuery;
 use App\Board\Application\Message\Query\GetCardQuery;
+use App\Board\Domain\Entity\Attachment;
 use App\Board\Domain\Entity\Card;
 use App\Board\Domain\Entity\CardActivity;
 use App\Board\Domain\Entity\Column;
@@ -17,25 +19,21 @@ use App\Project\Application\Message\Query\GetProjectQuery;
 use App\Project\Application\Message\Query\ListProjectsQuery;
 use App\Project\Domain\Entity\Project;
 use App\Project\Domain\Enum\MemberRole;
-use App\User\Domain\Repository\UserRepository;
 use App\UserEvent\Application\Dto\UserEventPage;
 use App\UserEvent\Application\Message\Query\ListUserEventsQuery;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Content\Content;
 use Mcp\Schema\ToolAnnotations;
-use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final class ReadTools
 {
-    /** @var array<string, string> */
-    private array $userNames = [];
-
     public function __construct(
         private McpToolRunner $runner,
-        private UserRepository $userRepository,
         private CardContext $context,
+        private McpFiles $files,
         #[Autowire('%mcp.version%')]
         private string $version,
     ) {
@@ -116,12 +114,7 @@ final class ReadTools
                 'name' => $column->name(),
                 'position' => $column->position(),
                 'cards' => array_map(
-                    fn(Card $card): array => McpPresenter::card(
-                        $card,
-                        false,
-                        $this->context->canEdit($card, $actorId),
-                        $this->runner->cardUrl($projectId, (string)$card->id()),
-                    ),
+                    fn(Card $card): array => $this->context->present($card, $actorId, false, $projectId),
                     $cards,
                 ),
             ];
@@ -154,7 +147,7 @@ final class ReadTools
      */
     #[McpTool(
         name: 'get_card',
-        description: 'Get one card in full: description, labels, due date, assignees, comments and its activity history.',
+        description: 'Get one card in full: description, labels, due date, executor, assignees, attached files, comments (with their files) and its activity history. File contents come from get_attachment.',
         annotations: new ToolAnnotations(readOnlyHint: true),
     )]
     public function getCard(
@@ -162,26 +155,35 @@ final class ReadTools
         string $cardId,
     ): array {
         $actorId = $this->runner->actorId();
-        /** @var array{card: Card, comments: list<Comment>, activities: list<CardActivity>} $result */
+        /** @var array{card: Card, comments: list<Comment>, attachments: list<Attachment>, activities: list<CardActivity>} $result */
         $result = $this->runner->query(new GetCardQuery($cardId, $actorId));
 
+        // one list for the whole card: the card's own files have no comment id
+        $cardFiles = [];
+        $commentFiles = [];
+        foreach ($result['attachments'] as $attachment) {
+            $commentId = $attachment->commentId();
+            if ($commentId === null) {
+                $cardFiles[] = McpPresenter::attachment($attachment);
+            } else {
+                $commentFiles[$commentId->toString()][] = McpPresenter::attachment($attachment);
+            }
+        }
+
         return [
-            'card' => McpPresenter::card(
-                $result['card'],
-                true,
-                $this->context->canEdit($result['card'], $actorId),
-                $this->runner->cardUrl($this->context->projectId($result['card']), (string)$result['card']->id()),
-            ),
+            'card' => $this->context->present($result['card'], $actorId, true),
+            'attachments' => $cardFiles,
             'comments' => array_map(fn(Comment $comment): array => [
                 'id' => (string)$comment->id(),
-                'author' => $this->userName($comment->authorId()),
+                'author' => $this->context->userName($comment->authorId()),
                 'authorId' => (string)$comment->authorId(),
                 'body' => $comment->body(),
                 'createdAt' => $comment->createdAt()->format(\DateTimeInterface::ATOM),
+                'attachments' => $commentFiles[$comment->id()->toString()] ?? [],
             ], $result['comments']),
             'activity' => array_map(fn(CardActivity $activity): array => [
                 'type' => $activity->type(),
-                'actor' => $activity->actorId() !== null ? $this->userName($activity->actorId()) : null,
+                'actor' => $activity->actorId() !== null ? $this->context->userName($activity->actorId()) : null,
                 'payload' => $activity->payload(),
                 'at' => $activity->createdAt()->format(\DateTimeInterface::ATOM),
             ], $result['activities']),
@@ -261,13 +263,21 @@ final class ReadTools
         ];
     }
 
-    private function userName(UuidInterface $userId): string
-    {
-        $key = $userId->toString();
-        if (!isset($this->userNames[$key])) {
-            $this->userNames[$key] = $this->userRepository->findById(Uuid::fromString($key))?->displayName() ?? 'unknown';
-        }
+    /**
+     * @return list<Content>
+     */
+    #[McpTool(
+        name: 'get_attachment',
+        description: 'Get the contents of a file attached to a card or to a comment (ids from get_card). Text files come as text, images as images, other files (PDF) as base64. Files over 10 MB are not sent through MCP.',
+        annotations: new ToolAnnotations(readOnlyHint: true),
+    )]
+    public function getAttachment(
+        #[Schema(description: 'Attachment id from get_card', format: 'uuid')]
+        string $attachmentId,
+    ): array {
+        /** @var array{attachment: Attachment, stream: resource} $result */
+        $result = $this->runner->query(new GetAttachmentQuery($attachmentId, $this->runner->actorId()));
 
-        return $this->userNames[$key];
+        return $this->files->contents($result['attachment'], $result['stream']);
     }
 }

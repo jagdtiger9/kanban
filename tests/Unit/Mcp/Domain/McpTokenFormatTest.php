@@ -47,4 +47,10 @@ final class McpTokenFormatTest extends TestCase
     {
         self::assertNull(McpTokenFormat::parse($token));
     }
+
+    public function testTellsManualTokensFromOthers(): void
+    {
+        self::assertTrue(McpTokenFormat::isManual('knb_anything'));
+        self::assertFalse(McpTokenFormat::isManual('oauth-access-token'));
+    }
 }

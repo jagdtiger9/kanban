@@ -8,6 +8,7 @@ use App\Board\Infrastructure\Controller\RealtimeController;
 use App\Call\Infrastructure\Controller\CallController;
 use App\Common\Infrastructure\Controller\PingController;
 use App\Mcp\Infrastructure\Controller\McpTokenController;
+use App\Mcp\Infrastructure\Controller\ProtectedResourceController;
 use App\News\Infrastructure\Controller\NewsController;
 use App\Project\Infrastructure\Controller\ProjectController;
 use App\User\Infrastructure\Controller\AuthController;
@@ -55,6 +56,12 @@ $config = Routes::config([
     'api_auth_me' => [
         'path' => '/api/auth/me',
         'controller' => [AuthController::class, 'me'],
+        'methods' => ['GET'],
+    ],
+    // OAuth discovery for MCP (RFC 9728): public; the 401 from /api/mcp points here
+    'mcp_protected_resource' => [
+        'path' => '/api/mcp/oauth-protected-resource',
+        'controller' => [ProtectedResourceController::class, 'metadata'],
         'methods' => ['GET'],
     ],
     'api_mcp_info' => [

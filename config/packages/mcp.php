@@ -5,15 +5,8 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\App;
 // MCP server for CLI agents (src/Mcp, decision record docs/plans/mcp.md).
 return App::config([
     'parameters' => [
-        // one JSON file per user with the token hash (FileMcpTokenRepository)
-        'mcp.token_directory' => '%kernel.project_dir%/var/mcp-tokens',
         // MCP build number, plain sequence 2, 3, 4…: bump on every MCP change that ships
-        'mcp.version' => '3',
-    ],
-    'when@test' => [
-        'parameters' => [
-            'mcp.token_directory' => '%kernel.cache_dir%/mcp-tokens',
-        ],
+        'mcp.version' => '4',
     ],
     'mcp' => [
         'servers' => [
@@ -49,7 +42,12 @@ return App::config([
 
                     Each write tool does one change: rename_card, set_description (replaces) /
                     append_to_description (adds), set_due_date, add_label / remove_label and
-                    assign / unassign (one at a time, the others stay), move_card, add_comment.
+                    assign / unassign (one at a time, the others stay), move_card, add_comment
+                    (optionally with files), add_card_attachment, create_column (admins only).
+
+                    Files: get_card lists the files of the card and of each comment;
+                    get_attachment returns one file's contents. Files travel as base64, up to
+                    10 MB each; bigger ones — point the user to the card on the site.
 
                     Rights: any project member may create cards, move any card, set assignees,
                     labels and due dates on any card, and comment. Only the card creator or a
@@ -58,7 +56,8 @@ return App::config([
                     retry or work around it.
 
                     Not available here: deleting or archiving cards, editing or deleting comments,
-                    creating projects, columns or labels, managing members. Say so and point the
+                    removing files, creating projects or labels, renaming or deleting columns,
+                    managing members. Say so and point the
                     user to the web UI — do not substitute another action (e.g. do not move a
                     card to Done when asked to delete it).
 
