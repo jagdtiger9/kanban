@@ -1,11 +1,35 @@
 import { api, upload } from './client'
 import type { AttachmentPayload } from './attachments'
 
+export type ColumnKind = 'task' | 'sticker'
+
 export interface ColumnPayload {
     id: string
     name: string
     position: number
+    kind: ColumnKind
     createdAt: string
+}
+
+export type RecurrenceKind = 'weekly' | 'monthly'
+
+export interface RecurrenceRulePayload {
+    kind: RecurrenceKind
+    weekdays: number[]
+    monthDays: number[]
+}
+
+export type OccurrenceState = 'pending' | 'completed'
+
+export interface OccurrencePayload {
+    state: OccurrenceState
+    period: string
+}
+
+export interface ChecklistItemPayload {
+    id: string
+    text: string
+    done: boolean
 }
 
 export interface CardPayload {
@@ -17,15 +41,20 @@ export interface CardPayload {
     dueDate: string | null
     creatorId: string
     executorId: string | null
+    linkedCardId: string | null
+    recurrence: RecurrenceRulePayload | null
+    checklist: ChecklistItemPayload[]
     createdAt: string
     updatedAt: string
     archived: boolean
+    completedAt: string | null
     labelIds: string[]
     assigneeIds: string[]
 }
 
 export interface BoardCardPayload extends CardPayload {
     unseenCount: number
+    occurrence: OccurrencePayload | null
 }
 
 export interface LabelPayload {
@@ -47,10 +76,10 @@ export function getBoard(projectId: string, includeArchived = false): Promise<Bo
     return api<BoardPayload>(`/projects/${projectId}/board${query}`)
 }
 
-export function createColumn(projectId: string, name: string): Promise<ColumnPayload> {
+export function createColumn(projectId: string, name: string, kind: ColumnKind): Promise<ColumnPayload> {
     return api<ColumnPayload>(`/projects/${projectId}/columns`, {
         method: 'POST',
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, kind }),
     })
 }
 
@@ -133,6 +162,46 @@ export function setCardDueDate(cardId: string, dueDate: string | null): Promise<
     })
 }
 
+export function setCardLinkedCard(cardId: string, linkedCardId: string | null): Promise<void> {
+    return api<void>(`/cards/${cardId}/linked-card`, {
+        method: 'PUT',
+        body: JSON.stringify({ linkedCardId }),
+    })
+}
+
+export function setCardRecurrence(cardId: string, recurrence: RecurrenceRulePayload | null): Promise<void> {
+    return api<void>(`/cards/${cardId}/recurrence`, {
+        method: 'PUT',
+        body: JSON.stringify({ recurrence }),
+    })
+}
+
+export function addChecklistItem(cardId: string, text: string): Promise<ChecklistItemPayload> {
+    return api<ChecklistItemPayload>(`/cards/${cardId}/checklist`, {
+        method: 'POST',
+        body: JSON.stringify({ text }),
+    })
+}
+
+export function setChecklistItemDone(cardId: string, itemId: string, done: boolean): Promise<void> {
+    return api<void>(`/cards/${cardId}/checklist/${itemId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ done }),
+    })
+}
+
+export function removeChecklistItem(cardId: string, itemId: string): Promise<void> {
+    return api<void>(`/cards/${cardId}/checklist/${itemId}`, { method: 'DELETE' })
+}
+
+export function completeCard(cardId: string): Promise<void> {
+    return api<void>(`/cards/${cardId}/complete`, { method: 'POST' })
+}
+
+export function uncompleteCard(cardId: string): Promise<void> {
+    return api<void>(`/cards/${cardId}/uncomplete`, { method: 'POST' })
+}
+
 export function createLabel(projectId: string, name: string, color: string): Promise<LabelPayload> {
     return api<LabelPayload>(`/projects/${projectId}/labels`, {
         method: 'POST',
@@ -174,8 +243,14 @@ export type TimelineItem =
     | { kind: 'comment'; at: string; comment: CommentPayload }
     | { kind: 'event'; at: string; event: ActivityPayload }
 
+export interface LinkedCardPayload {
+    id: string
+    title: string
+}
+
 export interface CardDetailPayload {
-    card: CardPayload
+    card: CardPayload & { occurrence: OccurrencePayload | null }
+    linkedCard: LinkedCardPayload | null
     attachments: AttachmentPayload[]
     timeline: TimelineItem[]
 }

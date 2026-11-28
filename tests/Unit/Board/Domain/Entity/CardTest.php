@@ -8,6 +8,8 @@ use App\Board\Domain\Entity\Card;
 use App\Board\Domain\Entity\Label;
 use App\Board\Domain\Event\CardArchived;
 use App\Board\Domain\Event\CardAssigned;
+use App\Board\Domain\Event\CardChecklistChanged;
+use App\Board\Domain\Event\CardCompleted;
 use App\Board\Domain\Event\CardCreated;
 use App\Board\Domain\Event\CardExecutorAssigned;
 use App\Board\Domain\Event\CardExecutorUnassigned;
@@ -15,8 +17,14 @@ use App\Board\Domain\Event\CardFieldChanged;
 use App\Board\Domain\Event\CardLabelAdded;
 use App\Board\Domain\Event\CardLabelRemoved;
 use App\Board\Domain\Event\CardMoved;
+use App\Board\Domain\Event\CardRecurrenceChanged;
 use App\Board\Domain\Event\CardRestored;
 use App\Board\Domain\Event\CardUnassigned;
+use App\Board\Domain\Event\CardUncompleted;
+use App\Board\Domain\Exception\CardLinkException;
+use App\Board\Domain\Exception\ChecklistItemNotFoundException;
+use App\Board\Domain\Exception\ChecklistLimitException;
+use App\Board\Domain\ValueObject\RecurrenceRule;
 use App\User\Domain\Entity\User;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
@@ -178,6 +186,48 @@ final class CardTest extends TestCase
         self::assertSame([], $card->releaseEvents());
     }
 
+    public function testCompleteIsIdempotentAndRecordsEvent(): void
+    {
+        $card = $this->createCard();
+        $actorId = Uuid::uuid4();
+
+        $card->complete($actorId);
+
+        self::assertNotNull($card->completedAt());
+        self::assertTrue($card->completedBy()?->equals($actorId) ?? false);
+
+        $events = $card->releaseEvents();
+        self::assertCount(1, $events);
+        self::assertInstanceOf(CardCompleted::class, $events[0]);
+        self::assertSame($card->id()->toString(), $events[0]->cardId);
+        self::assertSame($actorId->toString(), $events[0]->actorId);
+
+        $card->complete($actorId);
+        self::assertSame([], $card->releaseEvents());
+    }
+
+    public function testUncompleteIsIdempotentAndRecordsEvent(): void
+    {
+        $card = $this->createCard();
+        $card->complete(Uuid::uuid4());
+        $card->releaseEvents();
+        $actorId = Uuid::uuid4();
+
+        $card->uncomplete($actorId);
+
+        self::assertNull($card->completedAt());
+        self::assertNull($card->completedBy());
+
+        $events = $card->releaseEvents();
+        self::assertCount(1, $events);
+        self::assertInstanceOf(CardUncompleted::class, $events[0]);
+        self::assertSame($card->id()->toString(), $events[0]->cardId);
+        self::assertSame($actorId->toString(), $events[0]->actorId);
+
+        $card->uncomplete($actorId);
+        self::assertSame([], $card->releaseEvents());
+    }
+
     public function testAddAndRemoveLabel(): void
     {
         $card = $this->createCard();
@@ -283,5 +333,291 @@ final class CardTest extends TestCase
         $card->unassign($alice);
         self::assertCount(0, $card->assignees());
         self::assertTrue($card->executorId()?->equals($alice->id()));
+    }
+
+    public function testLinksAndUnlinksAnotherCard(): void
+    {
+        $card = $this->createCard();
+        $other = Card::create(Uuid::uuid4(), $card->columnId(), Uuid::uuid4(), 'Other', '', 1);
+
+        self::assertNull($card->linkedCardId());
+
+        $card->changeLinkedCard($other->id());
+        $events = $card->releaseEvents();
+        self::assertCount(1, $events);
+        self::assertInstanceOf(CardFieldChanged::class, $events[0]);
+        self::assertSame('linked_card', $events[0]->field);
+        self::assertNull($events[0]->oldValue);
+        self::assertSame((string) $other->id(), $events[0]->newValue);
+        self::assertTrue($card->linkedCardId()?->equals($other->id()));
+
+        $card->changeLinkedCard($other->id());
+        self::assertSame([], $card->releaseEvents());
+
+        $card->changeLinkedCard(null);
+        $events = $card->releaseEvents();
+        self::assertCount(1, $events);
+        self::assertSame('linked_card', $events[0]->field);
+        self::assertSame((string) $other->id(), $events[0]->oldValue);
+        self::assertNull($events[0]->newValue);
+        self::assertNull($card->linkedCardId());
+
+        $card->changeLinkedCard(null);
+        self::assertSame([], $card->releaseEvents());
+    }
+
+    public function testRejectsLinkingCardToItself(): void
+    {
+        $card = $this->createCard();
+
+        $this->expectException(CardLinkException::class);
+
+        $card->changeLinkedCard($card->id());
+    }
+
+    public function testNewCardHasNoRecurrence(): void
+    {
+        self::assertNull($this->createCard()->recurrence());
+    }
+
+    public function testChangeRecurrenceSetsRuleAndRecordsEvent(): void
+    {
+        $card = $this->createCard();
+        $actorId = Uuid::uuid4();
+
+        $card->changeRecurrence(RecurrenceRule::weekly([1, 3]), $actorId);
+
+        $events = $card->releaseEvents();
+        self::assertCount(1, $events);
+        self::assertInstanceOf(CardRecurrenceChanged::class, $events[0]);
+        self::assertNull($events[0]->oldKind);
+        self::assertSame('weekly', $events[0]->newKind);
+        self::assertSame($actorId->toString(), $events[0]->actorId);
+        self::assertTrue(RecurrenceRule::weekly([1, 3])->equals($card->recurrence()));
+    }
+
+    public function testChangeRecurrenceToEqualRuleRecordsNoEvent(): void
+    {
+        $card = $this->createCard();
+        $card->changeRecurrence(RecurrenceRule::weekly([3, 1]));
+        $card->releaseEvents();
+
+        $card->changeRecurrence(RecurrenceRule::weekly([1, 3, 3]));
+
+        self::assertSame([], $card->releaseEvents());
+    }
+
+    public function testChangeRecurrenceCanRemoveTheRule(): void
+    {
+        $card = $this->createCard();
+        $card->changeRecurrence(RecurrenceRule::weekly([5]));
+        $card->changeRecurrence(RecurrenceRule::weekly([1, 2, 3, 4, 5, 6, 7]));
+        $card->releaseEvents();
+
+        $card->changeRecurrence(null);
+
+        $events = $card->releaseEvents();
+        self::assertCount(1, $events);
+        self::assertSame('weekly', $events[0]->oldKind);
+        self::assertNull($events[0]->newKind);
+        self::assertNull($card->recurrence());
+
+        $card->changeRecurrence(null);
+        self::assertSame([], $card->releaseEvents());
+    }
+
+    public function testChangingRecurrenceClearsTheDueDate(): void
+    {
+        $card = $this->createCard();
+        $actorId = Uuid::uuid4();
+        $card->changeDueDate(new \DateTimeImmutable('2026-12-01'), $actorId);
+        $card->releaseEvents();
+
+        $card->changeRecurrence(RecurrenceRule::weekly([1, 3]), $actorId);
+
+        $events = $card->releaseEvents();
+        self::assertCount(2, $events);
+        self::assertInstanceOf(CardFieldChanged::class, $events[0]);
+        self::assertSame('due_date', $events[0]->field);
+        self::assertSame('2026-12-01', $events[0]->oldValue);
+        self::assertNull($events[0]->newValue);
+        self::assertInstanceOf(CardRecurrenceChanged::class, $events[1]);
+        self::assertNull($events[1]->oldKind);
+        self::assertSame('weekly', $events[1]->newKind);
+        self::assertNull($card->dueDate());
+    }
+
+    public function testChangingDueDateClearsTheRecurrence(): void
+    {
+        $card = $this->createCard();
+        $actorId = Uuid::uuid4();
+        $card->changeRecurrence(RecurrenceRule::weekly([6, 7]), $actorId);
+        $card->releaseEvents();
+
+        $card->changeDueDate(new \DateTimeImmutable('2026-12-01'), $actorId);
+
+        $events = $card->releaseEvents();
+        self::assertCount(2, $events);
+        self::assertInstanceOf(CardRecurrenceChanged::class, $events[0]);
+        self::assertSame('weekly', $events[0]->oldKind);
+        self::assertNull($events[0]->newKind);
+        self::assertInstanceOf(CardFieldChanged::class, $events[1]);
+        self::assertSame('due_date', $events[1]->field);
+        self::assertNull($events[1]->oldValue);
+        self::assertSame('2026-12-01', $events[1]->newValue);
+        self::assertNull($card->recurrence());
+        self::assertSame('2026-12-01', $card->dueDate()?->format('Y-m-d'));
+    }
+
+    public function testClearingOneScheduleDoesNotClearTheOther(): void
+    {
+        $card = $this->createCard();
+        $card->changeDueDate(new \DateTimeImmutable('2026-12-01'));
+        $card->releaseEvents();
+
+        $card->changeRecurrence(null);
+        self::assertSame([], $card->releaseEvents());
+        self::assertSame('2026-12-01', $card->dueDate()?->format('Y-m-d'));
+
+        $card->changeRecurrence(RecurrenceRule::weekly([1, 2, 3, 4, 5, 6, 7]));
+        $card->releaseEvents();
+
+        $card->changeDueDate(null);
+        self::assertSame([], $card->releaseEvents());
+        $rule = $card->recurrence();
+        self::assertNotNull($rule);
+        self::assertSame('weekly', $rule->kind()->value);
+    }
+
+    public function testNewCardHasEmptyChecklist(): void
+    {
+        self::assertSame([], $this->createCard()->checklist());
+    }
+
+    public function testAddChecklistItemAppendsInOrderAndRecordsEvent(): void
+    {
+        $card = $this->createCard();
+        $actorId = Uuid::uuid4();
+        $first = Uuid::uuid4();
+        $second = Uuid::uuid4();
+
+        $card->addChecklistItem($first, '  First  ', $actorId);
+        $card->addChecklistItem($second, 'Second', $actorId);
+
+        self::assertSame(
+            [
+                ['id' => $first->toString(), 'text' => 'First', 'done' => false],
+                ['id' => $second->toString(), 'text' => 'Second', 'done' => false],
+            ],
+            $card->checklist(),
+        );
+
+        $events = $card->releaseEvents();
+        self::assertCount(2, $events);
+        self::assertInstanceOf(CardChecklistChanged::class, $events[0]);
+        self::assertSame('added', $events[0]->action);
+        self::assertSame($first->toString(), $events[0]->itemId);
+        self::assertSame('First', $events[0]->itemText);
+        self::assertFalse($events[0]->done);
+        self::assertSame($actorId->toString(), $events[0]->actorId);
+    }
+
+    public function testAddChecklistItemRejectsEmptyText(): void
+    {
+        $card = $this->createCard();
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        $card->addChecklistItem(Uuid::uuid4(), '   ');
+    }
+
+    public function testAddChecklistItemRejectsTextOverTheLimit(): void
+    {
+        $card = $this->createCard();
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        $card->addChecklistItem(Uuid::uuid4(), str_repeat('a', Card::CHECKLIST_TEXT_MAX_LENGTH + 1));
+    }
+
+    public function testAddChecklistItemEnforcesTheItemLimit(): void
+    {
+        $card = $this->createCard();
+        for ($i = 0; $i < Card::CHECKLIST_MAX_ITEMS; $i++) {
+            $card->addChecklistItem(Uuid::uuid4(), 'Item ' . $i);
+        }
+        $card->releaseEvents();
+
+        $this->expectException(ChecklistLimitException::class);
+
+        $card->addChecklistItem(Uuid::uuid4(), 'One too many');
+    }
+
+    public function testSetChecklistItemDoneTogglesAndRecordsEvent(): void
+    {
+        $card = $this->createCard();
+        $itemId = Uuid::uuid4();
+        $card->addChecklistItem($itemId, 'Task');
+        $card->releaseEvents();
+        $actorId = Uuid::uuid4();
+
+        $card->setChecklistItemDone($itemId, true, $actorId);
+
+        self::assertTrue($card->checklist()[0]['done']);
+        $events = $card->releaseEvents();
+        self::assertCount(1, $events);
+        self::assertInstanceOf(CardChecklistChanged::class, $events[0]);
+        self::assertSame('toggled', $events[0]->action);
+        self::assertSame($itemId->toString(), $events[0]->itemId);
+        self::assertSame('Task', $events[0]->itemText);
+        self::assertTrue($events[0]->done);
+        self::assertSame($actorId->toString(), $events[0]->actorId);
+
+        $card->setChecklistItemDone($itemId, true, $actorId);
+        self::assertSame([], $card->releaseEvents());
+    }
+
+    public function testSetChecklistItemDoneUnknownItemThrows(): void
+    {
+        $card = $this->createCard();
+
+        $this->expectException(ChecklistItemNotFoundException::class);
+
+        $card->setChecklistItemDone(Uuid::uuid4(), true);
+    }
+
+    public function testRemoveChecklistItemRemovesItAndRecordsEvent(): void
+    {
+        $card = $this->createCard();
+        $kept = Uuid::uuid4();
+        $removed = Uuid::uuid4();
+        $card->addChecklistItem($kept, 'Keep');
+        $card->addChecklistItem($removed, 'Remove');
+        $card->releaseEvents();
+        $actorId = Uuid::uuid4();
+
+        $card->removeChecklistItem($removed, $actorId);
+
+        self::assertSame(
+            [['id' => $kept->toString(), 'text' => 'Keep', 'done' => false]],
+            $card->checklist(),
+        );
+        $events = $card->releaseEvents();
+        self::assertCount(1, $events);
+        self::assertInstanceOf(CardChecklistChanged::class, $events[0]);
+        self::assertSame('removed', $events[0]->action);
+        self::assertSame($removed->toString(), $events[0]->itemId);
+        self::assertSame('Remove', $events[0]->itemText);
+        self::assertFalse($events[0]->done);
+        self::assertSame($actorId->toString(), $events[0]->actorId);
+    }
+
+    public function testRemoveChecklistItemUnknownItemThrows(): void
+    {
+        $card = $this->createCard();
+
+        $this->expectException(ChecklistItemNotFoundException::class);
+
+        $card->removeChecklistItem(Uuid::uuid4());
     }
 }

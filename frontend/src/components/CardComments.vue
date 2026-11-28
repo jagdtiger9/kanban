@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Textarea from 'primevue/textarea'
 import { useConfirm } from 'primevue/useconfirm'
@@ -30,6 +30,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     refresh: []
     error: [message: string | null]
+    dirty: [dirty: boolean]
 }>()
 
 const auth = useAuthStore()
@@ -43,6 +44,18 @@ const commentFiles = ref<File[]>([])
 const commentFileInput = ref<HTMLInputElement | null>(null)
 const editingId = ref<string | null>(null)
 const editBody = ref('')
+const editOriginalBody = ref('')
+
+const hasDraft = computed(
+    () =>
+        newComment.value.trim() !== '' ||
+        commentFiles.value.length > 0 ||
+        (editingId.value !== null &&
+            editBody.value.trim() !== '' &&
+            editBody.value !== editOriginalBody.value),
+)
+
+watch(hasDraft, (dirty) => emit('dirty', dirty), { immediate: true })
 
 const memberNames = computed(() => {
     const names = new Map<string, string>()
@@ -112,6 +125,9 @@ function activityText(activity: ActivityPayload): string {
         }
         case 'card_updated': {
             const field = payloadString(p.field)
+            if (field === 'linked_card') {
+                return payloadString(p.newValue) === '' ? 'removed the linked card' : 'linked another card'
+            }
             if (field === 'description') return 'changed the description'
             const label = field === 'due_date' ? 'due date' : 'title'
             const oldValue = payloadString(p.oldValue)
@@ -132,6 +148,24 @@ function activityText(activity: ActivityPayload): string {
             return `made ${payloadString(p.userName)} the executor`
         case 'executor_unassigned':
             return `removed ${payloadString(p.userName)} as executor`
+        case 'occurrence_completed':
+            return `marked the task completed for ${payloadString(p.period)}`
+        case 'occurrence_uncompleted':
+            return `reopened the task for ${payloadString(p.period)}`
+        case 'card_completed':
+            return 'marked this card completed'
+        case 'card_uncompleted':
+            return 'reopened this card'
+        case 'card_recurrence_changed': {
+            const oldKind = payloadString(p.oldKind)
+            const newKind = payloadString(p.newKind)
+            if (newKind === '') return 'removed the recurrence'
+            return oldKind === '' ? `set the recurrence to ${newKind}` : `changed the recurrence from ${oldKind} to ${newKind}`
+        }
+        case 'checklist_item_added':
+            return `added checklist item “${payloadString(p.itemText)}”`
+        case 'checklist_item_removed':
+            return `removed checklist item “${payloadString(p.itemText)}”`
         case 'attachment_added':
             return `attached ${payloadString(p.fileName)}`
         case 'attachment_removed':
@@ -141,7 +175,7 @@ function activityText(activity: ActivityPayload): string {
     }
 }
 
-const timeLineFilter = ref<'all' | 'comment' | 'event'>('all')
+const timeLineFilter = ref<'all' | 'comment' | 'event'>('comment')
 const timelinePrint = computed((): TimelineItem[] => {
     if (timeLineFilter.value === 'all') {
         return props.timeline
@@ -231,6 +265,7 @@ function askRemoveCommentAttachment(comment: CommentPayload, target: AttachmentP
 function startEdit(comment: CommentPayload): void {
     editingId.value = comment.id
     editBody.value = comment.body
+    editOriginalBody.value = comment.body
 }
 
 function cancelEdit(): void {
@@ -299,7 +334,7 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
 </script>
 
 <template>
-    <aside class="min-w-0 space-y-3 lg:col-span-6 lg:max-h-[70vh] lg:overflow-y-auto p-3">
+    <aside>
         <div>
             <Textarea
                 v-model="newComment"
@@ -350,8 +385,14 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
         <p v-else-if="timeline.length === 0 && detailError === null" class="text-xs text-faint">No comments or activity yet.</p>
         <div v-else class="space-y-3">
             <div class="flex justify-end gap-3">
-                <Button text class="p-1" size="small" @click="timeLineFilter = 'all'">All</Button>
-                <Button text class="p-1" size="small" @click="timeLineFilter = 'comment'">Comments</Button>
+                <Button
+                    text :severity="timeLineFilter === 'comment' ? 'secondary' : 'primary'"
+                    class="p-1" size="small" @click="timeLineFilter = 'comment'">Comments
+                </Button>
+                <Button
+                    :severity="timeLineFilter === 'all' ? 'secondary' : 'primary'"
+                    text class="p-1" size="small" @click="timeLineFilter = 'all'">All
+                </Button>
             </div>
             <template
                 v-for="item in timelinePrint"

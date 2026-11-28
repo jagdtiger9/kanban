@@ -10,6 +10,8 @@ use App\Board\Domain\Event\AttachmentAdded;
 use App\Board\Domain\Event\AttachmentRemoved;
 use App\Board\Domain\Event\CardArchived;
 use App\Board\Domain\Event\CardAssigned;
+use App\Board\Domain\Event\CardChecklistChanged;
+use App\Board\Domain\Event\CardCompleted;
 use App\Board\Domain\Event\CardCreated;
 use App\Board\Domain\Event\CardExecutorAssigned;
 use App\Board\Domain\Event\CardExecutorUnassigned;
@@ -17,8 +19,12 @@ use App\Board\Domain\Event\CardFieldChanged;
 use App\Board\Domain\Event\CardLabelAdded;
 use App\Board\Domain\Event\CardLabelRemoved;
 use App\Board\Domain\Event\CardMoved;
+use App\Board\Domain\Event\CardOccurrenceCompleted;
+use App\Board\Domain\Event\CardOccurrenceUncompleted;
+use App\Board\Domain\Event\CardRecurrenceChanged;
 use App\Board\Domain\Event\CardRestored;
 use App\Board\Domain\Event\CardUnassigned;
+use App\Board\Domain\Event\CardUncompleted;
 use App\Board\Domain\Event\CommentCreated;
 use App\Board\Domain\Event\CommentEdited;
 use App\Board\Domain\Repository\CardActivityRepository;
@@ -192,6 +198,127 @@ final class CardActivityHandlerTest extends TestCase
         $activity = $this->last();
         self::assertSame('executor_unassigned', $activity->type());
         self::assertSame(['userId' => $userId, 'userName' => 'Alice'], $activity->payload());
+    }
+
+    public function testOccurrenceCompleted(): void
+    {
+        $cardId = Uuid::uuid4()->toString();
+        $actorId = Uuid::uuid4()->toString();
+
+        $this->handler()->onCardOccurrenceCompleted(new CardOccurrenceCompleted($cardId, '2026-11-26', $actorId));
+
+        $activity = $this->last();
+        self::assertSame('occurrence_completed', $activity->type());
+        self::assertSame($actorId, $activity->actorId()?->toString());
+        self::assertSame(['period' => '2026-11-26'], $activity->payload());
+    }
+
+    public function testOccurrenceUncompleted(): void
+    {
+        $cardId = Uuid::uuid4()->toString();
+        $actorId = Uuid::uuid4()->toString();
+
+        $this->handler()->onCardOccurrenceUncompleted(new CardOccurrenceUncompleted($cardId, '2026-11-26', $actorId));
+
+        $activity = $this->last();
+        self::assertSame('occurrence_uncompleted', $activity->type());
+        self::assertSame($actorId, $activity->actorId()?->toString());
+        self::assertSame(['period' => '2026-11-26'], $activity->payload());
+    }
+
+    public function testCardCompleted(): void
+    {
+        $cardId = Uuid::uuid4()->toString();
+        $actorId = Uuid::uuid4()->toString();
+
+        $this->handler()->onCardCompleted(new CardCompleted($cardId, $actorId));
+
+        $activity = $this->last();
+        self::assertSame('card_completed', $activity->type());
+        self::assertSame($actorId, $activity->actorId()?->toString());
+        self::assertSame([], $activity->payload());
+    }
+
+    public function testCardUncompleted(): void
+    {
+        $cardId = Uuid::uuid4()->toString();
+        $actorId = Uuid::uuid4()->toString();
+
+        $this->handler()->onCardUncompleted(new CardUncompleted($cardId, $actorId));
+
+        $activity = $this->last();
+        self::assertSame('card_uncompleted', $activity->type());
+        self::assertSame($actorId, $activity->actorId()?->toString());
+        self::assertSame([], $activity->payload());
+    }
+
+    public function testRecurrenceChanged(): void
+    {
+        $cardId = Uuid::uuid4()->toString();
+        $actorId = Uuid::uuid4()->toString();
+
+        $this->handler()->onCardRecurrenceChanged(new CardRecurrenceChanged($cardId, 'weekly', 'monthly', $actorId));
+
+        $activity = $this->last();
+        self::assertSame('card_recurrence_changed', $activity->type());
+        self::assertSame($actorId, $activity->actorId()?->toString());
+        self::assertSame(['oldKind' => 'weekly', 'newKind' => 'monthly'], $activity->payload());
+    }
+
+    public function testChecklistItemAdded(): void
+    {
+        $cardId = Uuid::uuid4()->toString();
+        $itemId = Uuid::uuid4()->toString();
+        $actorId = Uuid::uuid4()->toString();
+
+        $this->handler()->onCardChecklistChanged(new CardChecklistChanged(
+            $cardId,
+            CardChecklistChanged::ACTION_ADDED,
+            $itemId,
+            'Write docs',
+            false,
+            $actorId,
+        ));
+
+        $activity = $this->last();
+        self::assertSame('checklist_item_added', $activity->type());
+        self::assertSame($actorId, $activity->actorId()?->toString());
+        self::assertSame(['itemId' => $itemId, 'itemText' => 'Write docs'], $activity->payload());
+    }
+
+    public function testChecklistItemRemoved(): void
+    {
+        $cardId = Uuid::uuid4()->toString();
+        $itemId = Uuid::uuid4()->toString();
+        $actorId = Uuid::uuid4()->toString();
+
+        $this->handler()->onCardChecklistChanged(new CardChecklistChanged(
+            $cardId,
+            CardChecklistChanged::ACTION_REMOVED,
+            $itemId,
+            'Write docs',
+            false,
+            $actorId,
+        ));
+
+        $activity = $this->last();
+        self::assertSame('checklist_item_removed', $activity->type());
+        self::assertSame($actorId, $activity->actorId()?->toString());
+        self::assertSame(['itemId' => $itemId, 'itemText' => 'Write docs'], $activity->payload());
+    }
+
+    public function testChecklistItemToggleIsNotRecorded(): void
+    {
+        $this->handler()->onCardChecklistChanged(new CardChecklistChanged(
+            Uuid::uuid4()->toString(),
+            CardChecklistChanged::ACTION_TOGGLED,
+            Uuid::uuid4()->toString(),
+            'Write docs',
+            true,
+            Uuid::uuid4()->toString(),
+        ));
+
+        self::assertSame([], $this->saved);
     }
 
     public function testCommentAdded(): void

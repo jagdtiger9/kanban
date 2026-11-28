@@ -1,18 +1,33 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import type { ComponentPublicInstance } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
+import Checkbox from 'primevue/checkbox'
 import DatePicker from 'primevue/datepicker'
+import InputText from 'primevue/inputtext'
+import Select from 'primevue/select'
 import Textarea from 'primevue/textarea'
 import { Divider } from 'primevue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import * as boardApi from '../api/board'
-import type { CardPayload, ColumnPayload, LabelPayload, TimelineItem } from '../api/board'
+import type {
+    CardPayload,
+    ChecklistItemPayload,
+    ColumnPayload,
+    LabelPayload,
+    LinkedCardPayload,
+    RecurrenceKind,
+    RecurrenceRulePayload,
+    TimelineItem,
+} from '../api/board'
 import type { AttachmentPayload } from '../api/attachments'
 import * as attachmentsApi from '../api/attachments'
 import type { MemberPayload } from '../api/projects'
 import { ApiError } from '../api/client'
 import { useAuthStore } from '../stores/auth'
+import { parseCardRef } from '../utils/cardLink'
 import { text2Clipboard } from '../utils/clipboard'
 import { fromYmd, toYmd } from '../utils/dates'
 import { MARKDOWN_CLASS, renderMarkdown } from '../utils/markdown'
@@ -41,22 +56,42 @@ const emit = defineEmits<{
 const auth = useAuthStore()
 const confirm = useConfirm()
 const toast = useToast()
+const route = useRoute()
+const router = useRouter()
 const isCreator = computed(() => auth.user?.id === props.card.creatorId)
 const canManage = computed(() => isCreator.value || props.isAdmin)
+const isSticker = computed(
+    () => props.columns.find((column) => column.id === props.card.columnId)?.kind === 'sticker',
+)
 
 const title = ref(props.card.title)
 const description = ref(props.card.description)
 const labelIds = ref<string[]>([...props.card.labelIds])
 const dueDate = ref<string | null>(props.card.dueDate)
 const dueDateModel = computed(() => fromYmd(dueDate.value))
+const recurrence = ref<RecurrenceRulePayload | null>(props.card.recurrence)
+const scheduleMode = computed((): ScheduleMode => (recurrence.value === null ? 'single' : 'recurring'))
+
+const checklist = ref<ChecklistItemPayload[]>([...props.card.checklist])
+const checklistText = ref('')
+const checklistBusy = ref(false)
+const checklistAdding = ref(false)
+const checklistInput = ref<ComponentPublicInstance | null>(null)
+const pendingChecklistItems = new Set<string>()
+const checklistDone = computed(() => checklist.value.filter((item) => item.done).length)
 
 const error = ref<string | null>(null)
 const saving = ref(false)
 
 const timeline = ref<TimelineItem[]>([])
 const attachments = ref<AttachmentPayload[]>([])
+const linkedCard = ref<LinkedCardPayload | null>(null)
 const detailLoading = ref(true)
 const detailError = ref<string | null>(null)
+
+const linkEditorOpen = ref(false)
+const linkDraft = ref('')
+const linkSaving = ref(false)
 
 const editingDescription = ref(false)
 const descriptionDraft = ref('')
@@ -66,6 +101,36 @@ const editingTitle = ref(false)
 const titleDraft = ref('')
 const titleSaving = ref(false)
 
+const commentsDirty = ref(false)
+
+const titleDirty = computed(
+    () => editingTitle.value && titleDraft.value.trim() !== '' && titleDraft.value.trim() !== title.value,
+)
+const descriptionDirty = computed(
+    () => editingDescription.value && descriptionDraft.value !== description.value,
+)
+const unsavedParts = computed((): string[] => {
+    const parts: string[] = []
+    if (titleDirty.value) parts.push('title')
+    if (descriptionDirty.value) parts.push('description')
+    if (commentsDirty.value) parts.push('comment')
+    return parts
+})
+
+function requestClose(): void {
+    if (unsavedParts.value.length === 0) {
+        emit('close')
+        return
+    }
+    confirm.require({
+        header: 'Unsaved changes',
+        message: `You have unsaved changes (${unsavedParts.value.join(', ')}). Close the card and discard them?`,
+        acceptProps: { label: 'Discard and close', severity: 'danger' },
+        rejectProps: { label: 'Keep editing', severity: 'secondary' },
+        accept: () => emit('close'),
+    })
+}
+
 const cardFileInput = ref<HTMLInputElement | null>(null)
 const attachmentBusy = ref(false)
 const attachmentError = ref<string | null>(null)
@@ -74,6 +139,7 @@ async function refreshDetail(): Promise<void> {
     const detail = await boardApi.getCard(props.card.id)
     timeline.value = detail.timeline
     attachments.value = detail.attachments
+    linkedCard.value = detail.linkedCard
 }
 
 async function onCommentsRefresh(): Promise<void> {
@@ -116,6 +182,20 @@ watch(
     () => props.card.dueDate,
     (value) => {
         dueDate.value = value
+    },
+)
+
+watch(
+    () => props.card.recurrence,
+    (value) => {
+        recurrence.value = value
+    },
+)
+
+watch(
+    () => props.card.checklist,
+    (items) => {
+        checklist.value = [...items]
     },
 )
 
@@ -298,6 +378,154 @@ function onDueChange(value: Date | Date[] | Array<Date | null> | null | undefine
     }
 }
 
+type ScheduleMode = 'single' | 'recurring'
+
+const SCHEDULE_MODES: { label: string; value: ScheduleMode }[] = [
+    { label: 'Single task', value: 'single' },
+    { label: 'Recurring task', value: 'recurring' },
+]
+
+const RECURRENCE_KINDS: { label: string; value: RecurrenceKind }[] = [
+    { label: 'Weekly', value: 'weekly' },
+    { label: 'Monthly', value: 'monthly' },
+]
+
+const WEEKDAYS: { label: string; value: number }[] = [
+    { label: 'Mon', value: 1 },
+    { label: 'Tue', value: 2 },
+    { label: 'Wed', value: 3 },
+    { label: 'Thu', value: 4 },
+    { label: 'Fri', value: 5 },
+    { label: 'Sat', value: 6 },
+    { label: 'Sun', value: 7 },
+]
+
+const MONTH_DAYS = Array.from({ length: 31 }, (_, index) => index + 1)
+
+function defaultRule(kind: RecurrenceKind): RecurrenceRulePayload {
+    return {
+        kind,
+        weekdays: kind === 'weekly' ? [1, 2, 3, 4, 5, 6, 7] : [],
+        monthDays: kind === 'monthly' ? [1] : [],
+    }
+}
+
+async function applyRecurrence(next: RecurrenceRulePayload | null): Promise<void> {
+    const previous = recurrence.value
+    const previousDueDate = dueDate.value
+    recurrence.value = next
+    if (next !== null) {
+        dueDate.value = null
+    }
+    error.value = null
+    try {
+        await boardApi.setCardRecurrence(props.card.id, next)
+        emit('updated', next !== null ? { recurrence: next, dueDate: null } : { recurrence: null })
+        await onCommentsRefresh()
+    } catch (e) {
+        recurrence.value = previous
+        dueDate.value = previousDueDate
+        error.value = e instanceof ApiError ? e.message : 'Failed to update recurrence'
+    }
+}
+
+function onKindChange(kind: RecurrenceKind): void {
+    void applyRecurrence(defaultRule(kind))
+}
+
+function changeScheduleMode(mode: ScheduleMode): void {
+    if (mode === scheduleMode.value) return
+    void applyRecurrence(mode === 'recurring' ? defaultRule('weekly') : null)
+}
+
+function toggleNumber(values: number[], value: number): number[] {
+    if (!values.includes(value)) {
+        return [...values, value].sort((a, b) => a - b)
+    }
+    return values.length === 1 ? values : values.filter((current) => current !== value)
+}
+
+function toggleWeekday(day: number): void {
+    const rule = recurrence.value
+    if (rule === null) return
+    void applyRecurrence({ ...rule, weekdays: toggleNumber(rule.weekdays, day) })
+}
+
+function toggleMonthDay(day: number): void {
+    const rule = recurrence.value
+    if (rule === null) return
+    void applyRecurrence({ ...rule, monthDays: toggleNumber(rule.monthDays, day) })
+}
+
+function syncChecklist(items: ChecklistItemPayload[]): void {
+    checklist.value = items
+    emit('updated', { checklist: items })
+}
+
+async function startAddingChecklistItem(): Promise<void> {
+    checklistAdding.value = true
+    await nextTick()
+    const element = checklistInput.value?.$el
+    if (element instanceof HTMLInputElement) element.focus()
+}
+
+function cancelChecklistItem(): void {
+    checklistAdding.value = false
+    checklistText.value = ''
+}
+
+async function addChecklistItem(): Promise<void> {
+    const text = checklistText.value.trim()
+    if (text === '' || checklistBusy.value) return
+    checklistBusy.value = true
+    error.value = null
+    try {
+        const item = await boardApi.addChecklistItem(props.card.id, text)
+        syncChecklist([...checklist.value, item])
+        checklistText.value = ''
+        checklistAdding.value = false
+    } catch (e) {
+        error.value = e instanceof ApiError ? e.message : 'Failed to add checklist item'
+    } finally {
+        checklistBusy.value = false
+    }
+}
+
+async function toggleChecklistItem(item: ChecklistItemPayload): Promise<void> {
+    if (pendingChecklistItems.has(item.id)) return
+    pendingChecklistItems.add(item.id)
+    syncChecklist(checklist.value.map((current) => (
+        current.id === item.id ? { ...current, done: !item.done } : current
+    )))
+    error.value = null
+    try {
+        await boardApi.setChecklistItemDone(props.card.id, item.id, !item.done)
+    } catch (e) {
+        syncChecklist(checklist.value.map((current) => (
+            current.id === item.id ? { ...current, done: item.done } : current
+        )))
+        error.value = e instanceof ApiError ? e.message : 'Failed to update checklist item'
+    } finally {
+        pendingChecklistItems.delete(item.id)
+    }
+}
+
+async function removeChecklistItem(item: ChecklistItemPayload): Promise<void> {
+    if (pendingChecklistItems.has(item.id)) return
+    const previous = checklist.value
+    pendingChecklistItems.add(item.id)
+    syncChecklist(checklist.value.filter((current) => current.id !== item.id))
+    error.value = null
+    try {
+        await boardApi.removeChecklistItem(props.card.id, item.id)
+    } catch (e) {
+        syncChecklist(previous)
+        error.value = e instanceof ApiError ? e.message : 'Failed to remove checklist item'
+    } finally {
+        pendingChecklistItems.delete(item.id)
+    }
+}
+
 async function archive(): Promise<void> {
     saving.value = true
     error.value = null
@@ -342,6 +570,49 @@ function copyCardLink(): void {
     })
 }
 
+function toggleLinkEditor(): void {
+    linkEditorOpen.value = !linkEditorOpen.value
+    linkDraft.value = ''
+}
+
+function saveLink(): void {
+    const linkedCardId = parseCardRef(linkDraft.value)
+    if (linkedCardId === null) {
+        toast.add({ severity: 'warn', summary: 'Paste a card id or a card URL', life: 3000 })
+        return
+    }
+    if (linkedCardId === props.card.id) {
+        toast.add({ severity: 'warn', summary: 'A card cannot be linked to itself', life: 3000 })
+        return
+    }
+    void applyLink(linkedCardId)
+}
+
+function unlinkCard(): void {
+    void applyLink(null)
+}
+
+async function applyLink(linkedCardId: string | null): Promise<void> {
+    if (linkSaving.value) return
+    linkSaving.value = true
+    error.value = null
+    try {
+        await boardApi.setCardLinkedCard(props.card.id, linkedCardId)
+        emit('updated', { linkedCardId })
+        linkEditorOpen.value = false
+        await onCommentsRefresh()
+    } catch (e) {
+        error.value = e instanceof ApiError ? e.message : 'Failed to update the card link'
+    } finally {
+        linkSaving.value = false
+    }
+}
+
+function openLinkedCard(id: string): void {
+    if (route.query.card === id) return
+    void router.push({ query: { ...route.query, card: id } })
+}
+
 const markdownOpen = ref(false)
 const markdownText = ref('')
 
@@ -358,7 +629,7 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
 </script>
 
 <template>
-    <Modal size="xl" @close="emit('close')">
+    <Modal size="xl" @close="requestClose">
         <template #title>
             <div v-if="editingTitle" class="flex flex-wrap gap-1 md:gap-3">
                     <Textarea
@@ -378,11 +649,6 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
                 {{ title }}
             </div>
         </template>
-        <template #attributes>
-            <i class="fa-solid fa-share-nodes cursor-pointer text-muted hover:text-strong"
-               title="Copy card link"
-               @click="copyCardLink"></i>
-        </template>
         <div>
             <p v-if="error"
                class="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-danger-text">
@@ -401,7 +667,7 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
             </div>
             <Divider class="my-0"/>
             <div class="grid lg:grid-cols-12">
-                <div class="min-w-0 space-y-3 lg:col-span-6 lg:max-h-[70vh] lg:overflow-y-auto p-3 border-r border-r-line">
+                <div class="min-w-0 space-y-3 lg:col-span-6 lg:max-h-[70vh] lg:overflow-y-auto p-3 pl-1 border-r border-r-line">
                     <div>
                         <template v-if="canManage && editingDescription">
                             <Textarea
@@ -435,7 +701,6 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
                     </div>
 
                     <div class="flex flex-col gap-1">
-                        <div class="font-medium text-body">Attachments</div>
                         <div class="flex items-center gap-2">
                             <span v-if="attachmentBusy" class="text-xs text-faint">Working…</span>
                             <input
@@ -465,6 +730,75 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
                     </div>
 
                     <div>
+                        <div class="mb-1.5 flex items-baseline justify-between">
+                            <span class="font-medium text-body">Checklist</span>
+                            <span v-if="checklist.length > 0" class="text-xs text-faint">
+                                {{ checklistDone }}/{{ checklist.length }}
+                            </span>
+                        </div>
+                        <ul v-if="checklist.length > 0" class="space-y-1">
+                            <li
+                                v-for="item in checklist"
+                                :key="item.id"
+                                class="group flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-raised/60">
+                                <Checkbox
+                                    :model-value="item.done"
+                                    binary
+                                    :input-id="`checklist-${item.id}`"
+                                    @update:model-value="toggleChecklistItem(item)"/>
+                                <label
+                                    :for="`checklist-${item.id}`"
+                                    class="min-w-0 cursor-pointer break-words text-sm"
+                                    :class="item.done ? 'text-faint line-through' : 'text-body'">
+                                    {{ item.text }}
+                                </label>
+                                <button
+                                    type="button"
+                                    class="ml-auto shrink-0 cursor-pointer text-muted opacity-0 transition-opacity hover:text-danger-text focus:opacity-100 group-hover:opacity-100"
+                                    title="Remove item"
+                                    @click="removeChecklistItem(item)">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </li>
+                        </ul>
+                        <p v-else class="text-xs text-faint">No checklist items yet.</p>
+                        <!-- Add check item block -->
+                        <Button
+                            v-if="!checklistAdding"
+                            severity="primary"
+                            text
+                            size="small"
+                            label="Add item"
+                            class="mt-2 p-1 pl-0"
+                            @click="startAddingChecklistItem"/>
+                        <div v-else class="mt-2 flex items-center gap-2">
+                            <InputText
+                                ref="checklistInput"
+                                v-model="checklistText"
+                                size="small"
+                                class="w-full"
+                                placeholder="Add a checklist item"
+                                maxlength="500"
+                                :disabled="checklistBusy"
+                                @keyup.enter="addChecklistItem"
+                                @keyup.esc="cancelChecklistItem"/>
+                            <Button
+                                label="Add"
+                                size="small"
+                                outlined
+                                :disabled="checklistBusy || checklistText.trim() === ''"
+                                @click="addChecklistItem"/>
+                            <Button
+                                label="Cancel"
+                                size="small"
+                                text
+                                :disabled="checklistBusy"
+                                @click="cancelChecklistItem"/>
+                        </div>
+                    </div>
+
+                    <Divider class="my-4"/>
+                    <div>
                         <p class="mb-1.5 font-medium text-body">Labels</p>
                         <div v-if="props.labels.length > 0" class="flex flex-wrap gap-1.5">
                             <button
@@ -481,6 +815,7 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
                         <p v-else class="text-xs text-faint">No labels yet — add some via the board Labels button.</p>
                     </div>
 
+                    <Divider class="my-4"/>
                     <CardAssignees
                         :card-id="props.card.id"
                         :members="props.members"
@@ -489,44 +824,135 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
                         @updated="emit('updated', $event)"
                         @error="error = $event"/>
 
-                    <div>
-                        <p class="mb-1.5 font-medium text-body">Due date</p>
-                        <DatePicker
-                            :model-value="dueDateModel"
-                            date-format="yy-mm-dd"
-                            show-icon
-                            show-clear
-                            @update:model-value="onDueChange"/>
-                    </div>
+                    <template v-if="!isSticker">
+                        <Divider class="my-4"/>
+                        <div>
+                            <div class="flex flex-wrap gap-1">
+                                <button
+                                    v-for="option in SCHEDULE_MODES" :key="option.value"
+                                    type="button"
+                                    class="cursor-pointer rounded-full border px-2.5 py-1 text-sm transition-colors"
+                                    :class="scheduleMode === option.value ? 'border-brand bg-brand/15 font-medium text-brand-text' : 'border-line-strong text-muted hover:border-line-emphasis hover:text-body'"
+                                    @click="changeScheduleMode(option.value)">{{ option.label }}
+                                </button>
+                            </div>
+                            <template v-if="recurrence !== null">
+                                <div class="mt-2">
+                                    <Select
+                                        :model-value="recurrence.kind"
+                                        :options="RECURRENCE_KINDS"
+                                        option-label="label"
+                                        option-value="value"
+                                        size="small"
+                                        @update:model-value="onKindChange"/>
+                                </div>
+                                <div v-if="recurrence.kind === 'weekly'" class="mt-2 flex flex-wrap gap-1">
+                                    <button
+                                        v-for="weekday in WEEKDAYS" :key="weekday.value"
+                                        type="button"
+                                        class="cursor-pointer rounded-full border px-2.5 py-1 text-xs transition-colors"
+                                        :class="recurrence.weekdays.includes(weekday.value) ? 'border-brand bg-brand/15 font-medium text-brand-text' : 'border-line-strong text-muted hover:border-line-emphasis hover:text-body'"
+                                        @click="toggleWeekday(weekday.value)">{{ weekday.label }}
+                                    </button>
+                                </div>
+                                <div v-else-if="recurrence.kind === 'monthly'" class="mt-2 grid grid-cols-7 gap-1">
+                                    <button
+                                        v-for="day in MONTH_DAYS" :key="day"
+                                        type="button"
+                                        class="cursor-pointer rounded-md border py-1 text-xs transition-colors"
+                                        :class="recurrence.monthDays.includes(day) ? 'border-brand bg-brand/15 font-medium text-brand-text' : 'border-line-strong text-muted hover:border-line-emphasis hover:text-body'"
+                                        @click="toggleMonthDay(day)">{{ day }}
+                                    </button>
+                                </div>
+                            </template>
+                            <div v-else class="mt-2">
+                                <p class="mb-1 text-xs font-medium text-body">Due date</p>
+                                <DatePicker
+                                    :model-value="dueDateModel"
+                                    date-format="yy-mm-dd"
+                                    show-icon
+                                    show-clear
+                                    @update:model-value="onDueChange"/>
+                            </div>
+                        </div>
+                    </template>
                 </div>
 
-                <CardComments
-                    :card-id="props.card.id"
-                    :members="props.members"
-                    :columns="props.columns"
-                    :is-admin="props.isAdmin"
-                    :timeline="timeline"
-                    :loading="detailLoading"
-                    :detail-error="detailError"
-                    @refresh="onCommentsRefresh"
-                    @error="detailError = $event"/>
+                <div class="space-y-3 p-3 pr-1 min-w-0 lg:col-span-6 lg:max-h-[70vh] lg:overflow-y-auto">
+                    <CardComments
+                        :card-id="props.card.id"
+                        :members="props.members"
+                        :columns="props.columns"
+                        :is-admin="props.isAdmin"
+                        :timeline="timeline"
+                        :loading="detailLoading"
+                        :detail-error="detailError"
+                        @refresh="onCommentsRefresh"
+                        @error="detailError = $event"
+                        @dirty="commentsDirty = $event"/>
+                </div>
             </div>
 
-            <div v-if="canManage" class="border-t border-line pt-3">
-                <Button
-                    v-if="!props.card.archived"
-                    severity="secondary"
-                    size="small"
-                    label="Archive"
-                    @click="askArchive"
-                />
-                <Button
-                    v-else
-                    severity="secondary"
-                    size="small"
-                    label="Restore"
-                    @click="restore"
-                />
+            <!-- Footer -->
+            <div class="border-t border-line pt-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex min-w-0 items-center gap-3">
+                        <!-- Share link -->
+                        <i class="fa-solid fa-link fa-lg cursor-pointer text-muted hover:text-strong"
+                           title="Copy card link"
+                           @click="copyCardLink"></i>
+
+                        <!-- Linked to another msg -->
+                        <div class="flex min-w-0 items-center gap-2">
+                            <i class="fa-solid fa-share-nodes fa-lg cursor-pointer text-muted hover:text-strong"
+                               title="Link another card"
+                               @click="toggleLinkEditor"></i>
+                            <template v-if="props.card.linkedCardId !== null">
+                                <button v-if="linkedCard !== null"
+                                        type="button"
+                                        class="max-w-60 cursor-pointer truncate text-sm text-brand-text hover:underline"
+                                        :title="linkedCard.title"
+                                        @click="openLinkedCard(linkedCard.id)">{{ linkedCard.title }}
+                                </button>
+                                <span v-else-if="!detailLoading" class="text-xs text-faint">Linked card unavailable</span>
+                                <i class="fa-solid fa-xmark cursor-pointer text-muted hover:text-strong"
+                                   title="Remove card link"
+                                   @click="unlinkCard"></i>
+                            </template>
+                        </div>
+                    </div>
+                    <div v-if="canManage">
+                        <Button
+                            v-if="!props.card.archived"
+                            severity="secondary"
+                            size="small"
+                            label="Archive"
+                            @click="askArchive"
+                        />
+                        <Button
+                            v-else
+                            severity="secondary"
+                            size="small"
+                            label="Restore"
+                            @click="restore"
+                        />
+                    </div>
+                </div>
+                <div v-if="linkEditorOpen" class="flex items-center gap-2">
+                    <InputText
+                        v-model="linkDraft"
+                        size="small"
+                        class="w-full"
+                        placeholder="Paste a card id or card URL"
+                        autofocus
+                        :disabled="linkSaving"
+                        @keyup.enter="saveLink"
+                        @keyup.esc="linkEditorOpen = false"/>
+                    <Button label="Link" size="small" outlined
+                            :disabled="linkSaving || linkDraft.trim() === ''"
+                            @click="saveLink"/>
+                    <Button severity="secondary" label="Cancel" size="small" @click="linkEditorOpen = false"/>
+                </div>
             </div>
         </div>
         <ClipboardPasteDialog
