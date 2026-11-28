@@ -33,6 +33,7 @@ const CARD_EVENT_VERBS: Record<string, string> = {
     'card.moved': 'moved',
     'card.archived': 'archived',
     'card.restored': 'restored',
+    'card.deleted': 'deleted',
     'card.assigned': 'changed assignees on',
     'card.unassigned': 'changed assignees on',
     'card.executor_assigned': 'changed the executor of',
@@ -128,14 +129,18 @@ function labelColor(labelId: string): string | undefined {
 
 function columnCards(columnId: string): BoardCardPayload[] {
     return cards.value
-        .filter((card) => card.columnId === columnId)
+        .filter((card) => card.columnId === columnId && !card.archived)
         .sort((a, b) => a.position - b.position)
 }
+
+const archivedCards = computed(() => cards.value
+    .filter((card) => card.archived)
+    .sort((a, b) => (b.archivedAt ?? '').localeCompare(a.archivedAt ?? '')))
 
 const unseenByColumn = computed(() => {
     const counts = new Map<string, number>()
     for (const card of cards.value) {
-        if (card.unseenCount === 0) continue
+        if (card.unseenCount === 0 || card.archived) continue
         counts.set(card.columnId, (counts.get(card.columnId) ?? 0) + card.unseenCount)
     }
     return counts
@@ -271,6 +276,27 @@ async function toggleSticker(card: BoardCardPayload): Promise<void> {
     }
 }
 
+function askDeleteSticker(card: BoardCardPayload): void {
+    confirm.require({
+        header: 'Delete sticker',
+        message: `Delete sticker “${card.title}”? This cannot be undone.`,
+        acceptProps: { label: 'Delete', severity: 'danger' },
+        rejectProps: { label: 'Cancel', severity: 'secondary' },
+        accept: () => deleteSticker(card),
+    })
+}
+
+async function deleteSticker(card: BoardCardPayload): Promise<void> {
+    actionError.value = null
+    try {
+        await boardApi.deleteCard(card.id)
+        cards.value = cards.value.filter((current) => current.id !== card.id)
+        if (activeCard.value?.id === card.id) closeCard()
+    } catch (e) {
+        actionError.value = e instanceof ApiError ? e.message : 'Failed to delete sticker'
+    }
+}
+
 async function load(): Promise<void> {
     error.value = null
     try {
@@ -340,16 +366,17 @@ function initSortable(): void {
 
 async function onDragEnd(evt: Sortable.SortableEvent): Promise<void> {
     try {
-        const { oldIndex, newIndex } = evt
-        if (oldIndex === undefined || newIndex === undefined || oldIndex === newIndex) return
+        const { oldDraggableIndex, newDraggableIndex } = evt
+        if (oldDraggableIndex === undefined || newDraggableIndex === undefined
+            || oldDraggableIndex === newDraggableIndex) return
 
-        const moved = columns.value[oldIndex]
-        columns.value.splice(oldIndex, 1)
-        columns.value.splice(newIndex, 0, moved)
+        const moved = columns.value[oldDraggableIndex]
+        columns.value.splice(oldDraggableIndex, 1)
+        columns.value.splice(newDraggableIndex, 0, moved)
         columns.value.forEach((c, i) => (c.position = i))
 
         try {
-            await boardApi.reorderColumn(moved.id, newIndex)
+            await boardApi.reorderColumn(moved.id, newDraggableIndex)
         } catch (e) {
             actionError.value = e instanceof ApiError ? e.message : 'Failed to reorder column'
             await load()
@@ -371,7 +398,7 @@ function initCardSortables(): void {
                 animation: 150,
                 ghostClass: 'opacity-40',
                 draggable: '.board-card',
-                filter: '.people-badge, .card-menu, .occurrence-pill, .sticker-check, .sticker-edit',
+                filter: '.people-badge, .card-menu, .occurrence-pill, .sticker-check, .sticker-edit, .sticker-delete',
                 preventOnFilter: false,
                 delay: 250,
                 delayOnTouchOnly: true,
@@ -539,6 +566,29 @@ async function confirmDelete(target: ColumnPayload): Promise<void> {
     }
 }
 
+function askPurgeColumn(column: ColumnPayload): void {
+    openColumnMenuId.value = null
+    const count = cards.value.filter((card) => card.columnId === column.id).length
+    confirm.require({
+        header: 'Remove all cards',
+        message: `Remove all ${count} ${count === 1 ? 'sticker' : 'stickers'} from “${column.name}”? The column itself is kept. This cannot be undone.`,
+        acceptProps: { label: 'Remove all', severity: 'danger' },
+        rejectProps: { label: 'Cancel', severity: 'secondary' },
+        accept: () => purgeColumn(column),
+    })
+}
+
+async function purgeColumn(column: ColumnPayload): Promise<void> {
+    actionError.value = null
+    try {
+        await boardApi.purgeColumnCards(column.id)
+        cards.value = cards.value.filter((card) => card.columnId !== column.id)
+        if (activeCard.value !== null && activeCard.value.columnId === column.id) closeCard()
+    } catch (e) {
+        actionError.value = e instanceof ApiError ? e.message : 'Failed to remove cards'
+    }
+}
+
 function startAddCard(columnId: string): void {
     addingCardColumnId.value = columnId
     newCardTitle.value = ''
@@ -572,9 +622,64 @@ function onCardUpdated(patch: Partial<CardPayload>): void {
     }
 }
 
+function onCardDeleted(cardId: string): void {
+    cards.value = cards.value.filter((card) => card.id !== cardId)
+    closeCard()
+}
+
 async function toggleArchived(): Promise<void> {
     showArchived.value = !showArchived.value
     await load()
+}
+
+function archivedCardKind(card: BoardCardPayload): ColumnKind | undefined {
+    return columns.value.find((column) => column.id === card.columnId)?.kind
+}
+
+function canManageArchivedCard(card: BoardCardPayload): boolean {
+    return isAdmin.value || card.creatorId === auth.user?.id
+}
+
+function canRestoreArchivedCard(card: BoardCardPayload): boolean {
+    return canManageArchivedCard(card)
+}
+
+function canDeleteArchivedCard(card: BoardCardPayload): boolean {
+    return archivedCardKind(card) === 'sticker' || canManageArchivedCard(card)
+}
+
+async function restoreArchivedCard(card: BoardCardPayload): Promise<void> {
+    actionError.value = null
+    try {
+        await boardApi.restoreCard(card.id)
+        card.archived = false
+        card.archivedAt = null
+    } catch (e) {
+        actionError.value = e instanceof ApiError ? e.message : 'Failed to restore card'
+    }
+}
+
+function askDeleteArchivedCard(card: BoardCardPayload): void {
+    confirm.require({
+        header: 'Delete card',
+        message: archivedCardKind(card) === 'sticker'
+            ? `Delete sticker “${card.title}”? This cannot be undone.`
+            : `Delete card “${card.title}” permanently? Its comments, attachments and activity will be removed. This cannot be undone.`,
+        acceptProps: { label: 'Delete', severity: 'danger' },
+        rejectProps: { label: 'Cancel', severity: 'secondary' },
+        accept: () => deleteArchivedCard(card),
+    })
+}
+
+async function deleteArchivedCard(card: BoardCardPayload): Promise<void> {
+    actionError.value = null
+    try {
+        await boardApi.deleteCard(card.id)
+        cards.value = cards.value.filter((current) => current.id !== card.id)
+        if (activeCard.value?.id === card.id) closeCard()
+    } catch (e) {
+        actionError.value = e instanceof ApiError ? e.message : 'Failed to delete card'
+    }
 }
 
 async function onLabelsChanged(): Promise<void> {
@@ -685,6 +790,7 @@ function openUsersDialog(): void {
                             @click="showLabelsDialog = true">
                             <i class="fa-solid fa-tags"></i>
                         </Button>
+                        <!-- Show/Hide archive -->
                         <Button
                             :severity="showArchived ? 'info' : 'secondary'"
                             text size="small" class="fa-lg"
@@ -692,7 +798,7 @@ function openUsersDialog(): void {
                             :aria-label="showArchived ? 'Hide archived cards' : 'Show archived cards'"
                             :aria-pressed="showArchived"
                             @click="toggleArchived">
-                            <i class="fa-regular fa-trash-can"></i>
+                            <i class="fa-solid fa-box-archive"></i>
                         </Button>
                     </div>
                 </div>
@@ -723,6 +829,55 @@ function openUsersDialog(): void {
                     This board has no columns yet. Use “+ Add column” to start organizing cards.
                 </p>
                 <div
+                    v-if="showArchived"
+                    class="relative flex max-h-full w-full shrink-0 snap-start flex-col rounded-xl bg-panel sm:w-72">
+                    <div class="flex items-center border-b border-line px-3 py-2">
+                        <div class="flex min-w-0 flex-1 items-center gap-2">
+                            <i class="fa-solid fa-box-archive shrink-0 text-xs text-muted" title="Archive" aria-hidden="true"/>
+                            <span class="min-w-0 truncate font-semibold">Archive</span>
+                            <span
+                                class="shrink-0 rounded-full bg-active px-1.5 py-0.5 text-xs font-medium text-muted"
+                                :aria-label="`${archivedCards.length} archived cards`">{{ archivedCards.length }}</span>
+                        </div>
+                        <Button
+                            severity="secondary" size="small" text
+                            title="Hide archived cards" aria-label="Hide archived cards"
+                            @click="toggleArchived">
+                            <i class="fa-solid fa-xmark" aria-hidden="true"/>
+                        </Button>
+                    </div>
+                    <div class="flex min-h-0 flex-col gap-1 p-2">
+                        <div class="flex min-h-10 flex-col gap-1.5 overflow-y-auto pb-1">
+                            <Card
+                                v-for="card in archivedCards" :key="card.id"
+                                class="w-full shrink-0 cursor-pointer rounded-lg border border-line bg-raised shadow-card transition-colors hover:border-line-emphasis"
+                                :data-card-id="card.id"
+                                @click="setActiveCard(card)">
+                                <template #content>
+                                    <button
+                                        type="button"
+                                        class="w-full min-w-0 cursor-pointer rounded-sm text-left break-words focus-visible:outline-2 focus-visible:outline-brand">
+                                        {{ card.title }}
+                                    </button>
+                                    <div class="mt-2 flex items-center justify-end gap-1">
+                                        <Button
+                                            v-if="canRestoreArchivedCard(card)"
+                                            label="Restore" severity="secondary" size="small" text
+                                            @click.stop="restoreArchivedCard(card)"/>
+                                        <Button
+                                            v-if="canDeleteArchivedCard(card)"
+                                            label="Delete" severity="danger" size="small" text
+                                            @click.stop="askDeleteArchivedCard(card)"/>
+                                    </div>
+                                </template>
+                            </Card>
+                            <p v-if="archivedCards.length === 0" class="px-2 py-1 text-xs text-faint">
+                                No archived cards
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div
                     v-for="column in columns" :key="column.id"
                     class="board-column relative flex max-h-full w-full shrink-0 snap-start flex-col rounded-xl bg-panel sm:w-72">
                     <div class="flex items-center border-b border-line">
@@ -740,10 +895,14 @@ function openUsersDialog(): void {
                             @click.stop="toggleColumnMenu(column)"/>
                         <div
                             v-if="openColumnMenuId === column.id"
-                            class="absolute right-2 top-10 z-10 w-32 rounded-lg border border-line-strong bg-raised py-1 shadow-xl">
+                            class="absolute right-2 top-10 z-10 w-40 rounded-lg border border-line-strong bg-raised py-1 shadow-xl">
                             <Button
                                 severity="secondary" text size="small" class="w-full justify-start" label="Rename"
                                 @click="renameTarget = column"/>
+                            <Button
+                                v-if="column.kind === 'sticker' && columnCards(column.id).length > 0"
+                                severity="danger" text size="small" class="w-full justify-start" label="Remove all cards"
+                                @click="askPurgeColumn(column)"/>
                             <Button
                                 v-if="isAdmin"
                                 severity="danger" text size="small" class="w-full justify-start" label="Delete"
@@ -762,7 +921,8 @@ function openUsersDialog(): void {
                                     :card="card"
                                     :can-toggle="canToggleCompletion(card)"
                                     @toggle="toggleSticker(card)"
-                                    @open="setActiveCard(card)"/>
+                                    @open="setActiveCard(card)"
+                                    @remove="askDeleteSticker(card)"/>
                             </template>
                             <template v-else>
                                 <Card
@@ -915,6 +1075,7 @@ function openUsersDialog(): void {
             :realtime-tick="realtimeTick"
             @close="closeCard"
             @updated="onCardUpdated"
+            @deleted="onCardDeleted"
         />
         <LabelsDialog
             v-if="showLabelsDialog"

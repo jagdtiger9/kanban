@@ -47,6 +47,7 @@ export interface CardPayload {
     createdAt: string
     updatedAt: string
     archived: boolean
+    archivedAt: string | null
     completedAt: string | null
     labelIds: string[]
     assigneeIds: string[]
@@ -94,6 +95,10 @@ export function deleteColumn(columnId: string): Promise<void> {
     return api<void>(`/columns/${columnId}`, { method: 'DELETE' })
 }
 
+export function purgeColumnCards(columnId: string): Promise<void> {
+    return api<void>(`/columns/${columnId}/cards`, { method: 'DELETE' })
+}
+
 export function reorderColumn(columnId: string, targetIndex: number): Promise<void> {
     return api<void>(`/columns/${columnId}/reorder`, {
         method: 'PUT',
@@ -121,6 +126,10 @@ export function archiveCard(cardId: string): Promise<void> {
 
 export function restoreCard(cardId: string): Promise<void> {
     return api<void>(`/cards/${cardId}/restore`, { method: 'POST' })
+}
+
+export function deleteCard(cardId: string): Promise<void> {
+    return api<void>(`/cards/${cardId}/permanent`, { method: 'DELETE' })
 }
 
 export function markCardSeen(cardId: string): Promise<void> {

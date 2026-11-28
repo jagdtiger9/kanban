@@ -11,6 +11,7 @@ use App\Board\Domain\Event\CardAssigned;
 use App\Board\Domain\Event\CardChecklistChanged;
 use App\Board\Domain\Event\CardCompleted;
 use App\Board\Domain\Event\CardCreated;
+use App\Board\Domain\Event\CardDeleted;
 use App\Board\Domain\Event\CardExecutorAssigned;
 use App\Board\Domain\Event\CardExecutorUnassigned;
 use App\Board\Domain\Event\CardFieldChanged;
@@ -184,6 +185,34 @@ final class CardTest extends TestCase
 
         $card->restore();
         self::assertSame([], $card->releaseEvents());
+    }
+
+    public function testDeleteRecordsEventWithColumnAndActor(): void
+    {
+        $card = Card::create(Uuid::uuid4(), Uuid::uuid4(), Uuid::uuid4(), 'Title', 'Description', 0);
+        $card->releaseEvents();
+        $actorId = Uuid::uuid4();
+
+        $card->delete($actorId);
+
+        $events = $card->releaseEvents();
+        self::assertCount(1, $events);
+        self::assertInstanceOf(CardDeleted::class, $events[0]);
+        self::assertSame($card->id()->toString(), $events[0]->aggregateRootId);
+        self::assertSame($card->columnId()->toString(), $events[0]->columnId);
+        self::assertSame($actorId->toString(), $events[0]->getActorId());
+    }
+
+    public function testDeleteWithoutActorRecordsNullActor(): void
+    {
+        $card = $this->createCard();
+
+        $card->delete();
+
+        $events = $card->releaseEvents();
+        self::assertCount(1, $events);
+        self::assertInstanceOf(CardDeleted::class, $events[0]);
+        self::assertNull($events[0]->getActorId());
     }
 
     public function testCompleteIsIdempotentAndRecordsEvent(): void

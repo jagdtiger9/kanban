@@ -9,6 +9,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     toggle: []
     open: []
+    remove: []
 }>()
 
 function onTitleClick(): void {
@@ -56,6 +57,14 @@ function onTitleClick(): void {
             aria-label="Open card"
             @click.stop="emit('open')">
             <i class="fa-solid fa-pen-to-square" aria-hidden="true"/>
+        </button>
+        <button
+            type="button"
+            class="sticker-delete shrink-0 cursor-pointer rounded-sm text-muted opacity-100 hover:text-danger-text focus-visible:outline-2 focus-visible:outline-brand pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"
+            title="Delete sticker"
+            aria-label="Delete sticker"
+            @click.stop="emit('remove')">
+            <i class="fa-solid fa-trash-can" aria-hidden="true"/>
         </button>
     </div>
 </template>

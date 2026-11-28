@@ -12,7 +12,9 @@ use App\Board\Domain\Entity\Comment;
 use App\Board\Domain\Enum\ColumnKind;
 use App\Board\Domain\Exception\CardForbiddenException;
 use App\Board\Domain\Exception\CardKindMismatchException;
+use App\Board\Domain\Exception\CardNotArchivedException;
 use App\Board\Domain\Exception\CardNotFoundException;
+use App\Board\Domain\Exception\ColumnNotFoundException;
 use App\Board\Domain\Exception\CommentForbiddenException;
 use App\Board\Domain\Repository\BoardRepository;
 use App\Board\Domain\Repository\CardRepository;
@@ -87,6 +89,25 @@ final class CardGuardTest extends TestCase
         $comment = Comment::create(Uuid::uuid4(), $card->id(), $authorId, 'Body');
 
         return [$comment, $card, $column, $board, $project];
+    }
+
+    /**
+     * @return array{Card, Column, Board, Project}
+     */
+    private function cardContext(
+        ColumnKind $kind = ColumnKind::Task,
+        bool $archived = false,
+        ?UuidInterface $creatorId = null,
+    ): array {
+        $project = Project::create(Uuid::uuid4(), 'P');
+        $board = Board::create(Uuid::uuid4(), $project->id(), 'P');
+        $column = Column::create(Uuid::uuid4(), $board->id(), 'Column', 0, $kind);
+        $card = Card::create(Uuid::uuid4(), $column->id(), $creatorId ?? Uuid::uuid4(), 'A', '', 0);
+        if ($archived) {
+            $card->archive();
+        }
+
+        return [$card, $column, $board, $project];
     }
 
     public function testRequireCardReturnsCardForMember(): void
@@ -198,6 +219,129 @@ final class CardGuardTest extends TestCase
         $this->expectException(ProjectForbiddenException::class);
 
         $this->guard($card, $column, $board, null)->requireCardEditable($card->id(), $actorId);
+    }
+
+    public function testRequireDeletableAllowsAnyMemberForStickerCard(): void
+    {
+        [$card, $column, $board, $project] = $this->cardContext(ColumnKind::Sticker);
+        $actorId = Uuid::uuid4();
+        $member = ProjectMember::create(Uuid::uuid4(), $project->id(), $actorId, MemberRole::Member);
+
+        $result = $this->guard($card, $column, $board, $member)->requireDeletable($card->id(), $actorId);
+
+        self::assertSame($card, $result);
+    }
+
+    public function testRequireDeletableThrowsForStickerNonMember(): void
+    {
+        [$card, $column, $board] = $this->cardContext(ColumnKind::Sticker);
+
+        $this->expectException(ProjectForbiddenException::class);
+
+        $this->guard($card, $column, $board, null)->requireDeletable($card->id(), Uuid::uuid4());
+    }
+
+    public function testRequireDeletableAllowsCreatorOfArchivedTaskCard(): void
+    {
+        $creatorId = Uuid::uuid4();
+        [$card, $column, $board, $project] = $this->cardContext(ColumnKind::Task, true, $creatorId);
+        $member = ProjectMember::create(Uuid::uuid4(), $project->id(), $creatorId, MemberRole::Member);
+
+        $result = $this->guard($card, $column, $board, $member)->requireDeletable($card->id(), $creatorId);
+
+        self::assertSame($card, $result);
+    }
+
+    public function testRequireDeletableAllowsProjectAdminOfArchivedTaskCard(): void
+    {
+        [$card, $column, $board, $project] = $this->cardContext(ColumnKind::Task, true);
+        $adminId = Uuid::uuid4();
+        $admin = ProjectMember::create(Uuid::uuid4(), $project->id(), $adminId, MemberRole::Admin);
+
+        $result = $this->guard($card, $column, $board, $admin)->requireDeletable($card->id(), $adminId);
+
+        self::assertSame($card, $result);
+    }
+
+    public function testRequireDeletableAllowsGlobalAdminOfArchivedTaskCard(): void
+    {
+        [$card, $column, $board] = $this->cardContext(ColumnKind::Task, true);
+        $admin = $this->globalAdmin();
+
+        $result = $this->guard($card, $column, $board, null, $admin)->requireDeletable($card->id(), $admin->id());
+
+        self::assertSame($card, $result);
+    }
+
+    public function testRequireDeletableThrowsForOtherMemberOfArchivedTaskCard(): void
+    {
+        [$card, $column, $board, $project] = $this->cardContext(ColumnKind::Task, true);
+        $otherId = Uuid::uuid4();
+        $member = ProjectMember::create(Uuid::uuid4(), $project->id(), $otherId, MemberRole::Member);
+
+        $this->expectException(CardForbiddenException::class);
+
+        $this->guard($card, $column, $board, $member)->requireDeletable($card->id(), $otherId);
+    }
+
+    public function testRequireDeletableThrowsForCreatorOfActiveTaskCard(): void
+    {
+        $creatorId = Uuid::uuid4();
+        [$card, $column, $board, $project] = $this->cardContext(ColumnKind::Task, false, $creatorId);
+        $member = ProjectMember::create(Uuid::uuid4(), $project->id(), $creatorId, MemberRole::Member);
+
+        $this->expectException(CardNotArchivedException::class);
+
+        $this->guard($card, $column, $board, $member)->requireDeletable($card->id(), $creatorId);
+    }
+
+    public function testRequireDeletableThrowsForOtherMemberBeforeArchivedCheck(): void
+    {
+        [$card, $column, $board, $project] = $this->cardContext(ColumnKind::Task);
+        $otherId = Uuid::uuid4();
+        $member = ProjectMember::create(Uuid::uuid4(), $project->id(), $otherId, MemberRole::Member);
+
+        $this->expectException(CardForbiddenException::class);
+
+        $this->guard($card, $column, $board, $member)->requireDeletable($card->id(), $otherId);
+    }
+
+    public function testRequirePurgeableStickerColumnAllowsMember(): void
+    {
+        [, $column, $board, $project] = $this->cardContext(ColumnKind::Sticker);
+        $actorId = Uuid::uuid4();
+        $member = ProjectMember::create(Uuid::uuid4(), $project->id(), $actorId, MemberRole::Member);
+
+        $result = $this->guard(null, $column, $board, $member)->requirePurgeableStickerColumn($column->id(), $actorId);
+
+        self::assertSame($column, $result);
+    }
+
+    public function testRequirePurgeableStickerColumnThrowsForTaskColumn(): void
+    {
+        [, $column, $board, $project] = $this->cardContext(ColumnKind::Task);
+        $actorId = Uuid::uuid4();
+        $member = ProjectMember::create(Uuid::uuid4(), $project->id(), $actorId, MemberRole::Member);
+
+        $this->expectException(CardKindMismatchException::class);
+
+        $this->guard(null, $column, $board, $member)->requirePurgeableStickerColumn($column->id(), $actorId);
+    }
+
+    public function testRequirePurgeableStickerColumnThrowsForNonMember(): void
+    {
+        [, $column, $board] = $this->cardContext(ColumnKind::Sticker);
+
+        $this->expectException(ProjectForbiddenException::class);
+
+        $this->guard(null, $column, $board, null)->requirePurgeableStickerColumn($column->id(), Uuid::uuid4());
+    }
+
+    public function testRequirePurgeableStickerColumnThrowsWhenColumnMissing(): void
+    {
+        $this->expectException(ColumnNotFoundException::class);
+
+        $this->guard(null, null, null, null)->requirePurgeableStickerColumn(Uuid::uuid4(), Uuid::uuid4());
     }
 
     public function testRequireCommentDeletableAllowsAuthor(): void

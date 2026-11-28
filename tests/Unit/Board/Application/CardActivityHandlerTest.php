@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Board\Application;
 
 use App\Board\Application\MessageHandler\CardActivityHandler;
+use App\Board\Domain\Entity\Card;
 use App\Board\Domain\Entity\CardActivity;
 use App\Board\Domain\Event\AttachmentAdded;
 use App\Board\Domain\Event\AttachmentRemoved;
@@ -28,12 +29,15 @@ use App\Board\Domain\Event\CardUncompleted;
 use App\Board\Domain\Event\CommentCreated;
 use App\Board\Domain\Event\CommentEdited;
 use App\Board\Domain\Repository\CardActivityRepository;
+use App\Board\Domain\Repository\CardRepository;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidInterface;
 
 final class CardActivityHandlerTest extends TestCase
 {
     private CardActivityRepository $activityRepository;
+    private CardRepository $cardRepository;
 
     /** @var list<CardActivity> */
     private array $saved = [];
@@ -41,6 +45,10 @@ final class CardActivityHandlerTest extends TestCase
     protected function setUp(): void
     {
         $this->activityRepository = $this->createMock(CardActivityRepository::class);
+        $this->cardRepository = $this->createMock(CardRepository::class);
+        $this->cardRepository->method('findById')->willReturnCallback(
+            static fn(UuidInterface $id): Card => Card::create($id, Uuid::uuid4(), Uuid::uuid4(), 'Card', '', 0),
+        );
         $this->saved = [];
         $this->activityRepository->method('save')->willReturnCallback(function (CardActivity $activity): void {
             $this->saved[] = $activity;
@@ -49,7 +57,7 @@ final class CardActivityHandlerTest extends TestCase
 
     private function handler(): CardActivityHandler
     {
-        return new CardActivityHandler($this->activityRepository);
+        return new CardActivityHandler($this->activityRepository, $this->cardRepository);
     }
 
     private function last(): CardActivity
@@ -401,5 +409,16 @@ final class CardActivityHandlerTest extends TestCase
             'fileName' => 'notes.txt',
             'commentId' => $commentId,
         ], $activity->payload());
+    }
+
+    public function testSkipsActivityWhenCardNoLongerExists(): void
+    {
+        $cardRepository = $this->createMock(CardRepository::class);
+        $cardRepository->method('findById')->willReturn(null);
+        $handler = new CardActivityHandler($this->activityRepository, $cardRepository);
+
+        $handler->onCardArchived(new CardArchived(Uuid::uuid4()->toString(), Uuid::uuid4()->toString()));
+
+        self::assertSame([], $this->saved);
     }
 }

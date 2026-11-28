@@ -11,6 +11,7 @@ use App\Board\Domain\Event\CardAssigned;
 use App\Board\Domain\Event\CardChecklistChanged;
 use App\Board\Domain\Event\CardCompleted;
 use App\Board\Domain\Event\CardCreated;
+use App\Board\Domain\Event\CardDeleted;
 use App\Board\Domain\Event\CardExecutorAssigned;
 use App\Board\Domain\Event\CardExecutorUnassigned;
 use App\Board\Domain\Event\CardFieldChanged;
@@ -482,6 +483,15 @@ final class Card implements DomainEventAwareInterface
 
         $this->archivedAt = null;
         $this->recordEvent(new CardRestored($this->id->toString(), $actorId?->toString()));
+    }
+
+    public function delete(?UuidInterface $actorId = null): void
+    {
+        $this->recordEvent(new CardDeleted(
+            $this->id->toString(),
+            $this->columnId->toString(),
+            $actorId?->toString(),
+        ));
     }
 
     public function complete(?UuidInterface $actorId = null): void

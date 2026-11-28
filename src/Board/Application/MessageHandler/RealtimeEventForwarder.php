@@ -13,6 +13,7 @@ use App\Board\Domain\Event\CardAssigned;
 use App\Board\Domain\Event\CardChecklistChanged;
 use App\Board\Domain\Event\CardCompleted;
 use App\Board\Domain\Event\CardCreated;
+use App\Board\Domain\Event\CardDeleted;
 use App\Board\Domain\Event\CardExecutorAssigned;
 use App\Board\Domain\Event\CardExecutorUnassigned;
 use App\Board\Domain\Event\CardFieldChanged;
@@ -76,6 +77,15 @@ final class RealtimeEventForwarder
     public function onCardRestored(CardRestored $event): void
     {
         $this->notifyForCard($event->cardId, 'card.restored', $event->actorId);
+    }
+
+    #[AsMessageHandler]
+    public function onCardDeleted(CardDeleted $event): void
+    {
+        $channel = $this->channels->forColumn($event->columnId);
+        if ($channel !== null) {
+            $this->notifier->notify($channel, 'card.deleted', $event->actorId, $event->cardId);
+        }
     }
 
     #[AsMessageHandler]

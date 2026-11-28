@@ -37,7 +37,7 @@ final class BoardChannelResolver
         return $card === null ? null : $this->forColumn($card->columnId()->toString());
     }
 
-    private function forColumn(string $columnId): ?string
+    public function forColumn(string $columnId): ?string
     {
         $column = $this->columnRepository->findById(Uuid::fromString($columnId));
         if ($column === null) {
