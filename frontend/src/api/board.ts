@@ -47,6 +47,7 @@ export interface CardPayload {
     createdAt: string
     updatedAt: string
     archived: boolean
+    archivedAt: string | null
     completedAt: string | null
     labelIds: string[]
     assigneeIds: string[]

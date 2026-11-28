@@ -415,6 +415,7 @@ final class BoardController extends AbstractController
      *     createdAt: string,
      *     updatedAt: string,
      *     archived: bool,
+     *     archivedAt: ?string,
      *     completedAt: ?string,
      *     labelIds: list<string>,
      *     assigneeIds: list<string>,
@@ -437,6 +438,7 @@ final class BoardController extends AbstractController
             'createdAt' => $card->createdAt()->format(\DateTimeInterface::ATOM),
             'updatedAt' => $card->updatedAt()->format(\DateTimeInterface::ATOM),
             'archived' => $card->isArchived(),
+            'archivedAt' => $card->archivedAt()?->format(\DateTimeInterface::ATOM),
             'completedAt' => $card->completedAt()?->format(\DateTimeInterface::ATOM),
             'labelIds' => array_map(
                 static fn(Label $label): string => (string)$label->id(),
