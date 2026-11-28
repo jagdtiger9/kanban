@@ -9,6 +9,8 @@ use App\Call\Infrastructure\Controller\CallController;
 use App\Common\Infrastructure\Controller\PingController;
 use App\Mcp\Infrastructure\Controller\McpTokenController;
 use App\Mcp\Infrastructure\Controller\ProtectedResourceController;
+use App\OAuth\Infrastructure\Controller\AuthorizationServerController;
+use App\OAuth\Infrastructure\Controller\ConsentController;
 use App\News\Infrastructure\Controller\NewsController;
 use App\Project\Infrastructure\Controller\ProjectController;
 use App\User\Infrastructure\Controller\AuthController;
@@ -73,6 +75,58 @@ $config = Routes::config([
         'path' => '/api/mcp/token',
         'controller' => [McpTokenController::class, 'issue'],
         'methods' => ['POST'],
+    ],
+    // The same resource description at the RFC 9728 address, for clients that skip the 401 header
+    'mcp_protected_resource_well_known' => [
+        'path' => '/.well-known/oauth-protected-resource/api/mcp',
+        'controller' => [ProtectedResourceController::class, 'metadata'],
+        'methods' => ['GET'],
+    ],
+    // OAuth authorization server (src/OAuth). /.well-known/ needs its own web-server rule;
+    // the consent page /oauth/authorize is an SPA route. Clients probe both the OAuth and
+    // the OpenID address, at the root and with the MCP path appended — all get the metadata.
+    'oauth_metadata' => [
+        'path' => '/.well-known/{document}',
+        'controller' => [AuthorizationServerController::class, 'metadata'],
+        'methods' => ['GET'],
+        'requirements' => ['document' => 'oauth-authorization-server|openid-configuration'],
+    ],
+    'oauth_metadata_for_mcp' => [
+        'path' => '/.well-known/{document}/api/mcp',
+        'controller' => [AuthorizationServerController::class, 'metadata'],
+        'methods' => ['GET'],
+        'requirements' => ['document' => 'oauth-authorization-server|openid-configuration'],
+        'defaults' => ['issuerPath' => '/api/mcp'],
+    ],
+    'api_oauth_register' => [
+        'path' => '/api/oauth/register',
+        'controller' => [AuthorizationServerController::class, 'register'],
+        'methods' => ['POST'],
+    ],
+    'api_oauth_token' => [
+        'path' => '/api/oauth/token',
+        'controller' => [AuthorizationServerController::class, 'token'],
+        'methods' => ['POST'],
+    ],
+    'api_oauth_authorize_show' => [
+        'path' => '/api/oauth/authorize',
+        'controller' => [ConsentController::class, 'show'],
+        'methods' => ['GET'],
+    ],
+    'api_oauth_authorize' => [
+        'path' => '/api/oauth/authorize',
+        'controller' => [ConsentController::class, 'decide'],
+        'methods' => ['POST'],
+    ],
+    'api_oauth_connections' => [
+        'path' => '/api/oauth/connections',
+        'controller' => [ConsentController::class, 'connections'],
+        'methods' => ['GET'],
+    ],
+    'api_oauth_connection_revoke' => [
+        'path' => '/api/oauth/connections/{connectionId}',
+        'controller' => [ConsentController::class, 'revoke'],
+        'methods' => ['DELETE'],
     ],
     'api_projects_list' => [
         'path' => '/api/projects',

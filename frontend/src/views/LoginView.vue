@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
 import InputText from 'primevue/inputtext'
@@ -9,6 +9,7 @@ import { useAuthStore } from '../stores/auth'
 import { ApiError } from '../api/client'
 
 const router = useRouter()
+const route = useRoute()
 const auth = useAuthStore()
 
 const email = ref('')
@@ -17,12 +18,17 @@ const rememberMe = ref(false)
 const error = ref<string | null>(null)
 const submitting = ref(false)
 
+// only a path on this site: `//host` or a full URL would make the login an open redirect
+function safeRedirect(value: unknown): string | null {
+    return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : null
+}
+
 async function submit(): Promise<void> {
     error.value = null
     submitting.value = true
     try {
         await auth.login(email.value, password.value, rememberMe.value)
-        router.push({ name: 'board' })
+        router.push(safeRedirect(route.query.redirect) ?? { name: 'board' })
     } catch (e) {
         error.value = e instanceof ApiError ? e.message : 'Something went wrong'
     } finally {
