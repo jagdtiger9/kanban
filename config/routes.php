@@ -222,6 +222,11 @@ $config = Routes::config([
         'controller' => [UserEventController::class, 'seen'],
         'methods' => ['POST'],
     ],
+    'api_user_events_item_seen' => [
+        'path' => '/api/user-events/{eventId}/seen',
+        'controller' => [UserEventController::class, 'itemSeen'],
+        'methods' => ['POST'],
+    ],
     'api_call_token' => [
         'path' => '/api/call/token',
         'controller' => [CallController::class, 'token'],

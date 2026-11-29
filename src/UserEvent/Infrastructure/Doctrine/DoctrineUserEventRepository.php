@@ -55,14 +55,28 @@ final class DoctrineUserEventRepository extends ServiceEntityRepository implemen
         return (int) $count > 0;
     }
 
-    public function findPageForUser(UuidInterface $userId, ?UserEventCursor $cursor, int $limit): array
-    {
+    public function findPageForUser(
+        UuidInterface $userId,
+        ?UserEventCursor $cursor,
+        int $limit,
+        ?UuidInterface $projectId = null,
+        bool $unseenOnly = false,
+    ): array {
         $qb = $this->createQueryBuilder('e')
             ->andWhere('e.userId = :userId')
             ->setParameter('userId', $userId)
             ->orderBy('e.occurredOn', 'DESC')
             ->addOrderBy('e.id', 'DESC')
             ->setMaxResults($limit + 1);
+
+        if ($projectId !== null) {
+            $qb->andWhere('e.projectId = :projectId')
+                ->setParameter('projectId', $projectId);
+        }
+
+        if ($unseenOnly) {
+            $qb->andWhere('e.seenAt IS NULL');
+        }
 
         if ($cursor !== null) {
             $qb->andWhere('e.occurredOn < :occurredOn OR (e.occurredOn = :occurredOn AND e.id < :cursorId)')
@@ -94,6 +108,18 @@ final class DoctrineUserEventRepository extends ServiceEntityRepository implemen
         )
             ->setParameter('seenAt', $seenAt, 'datetimetz_micro')
             ->setParameter('userId', $userId)
+            ->execute();
+    }
+
+    public function markSeen(UuidInterface $userId, UuidInterface $id, \DateTimeImmutable $seenAt): void
+    {
+        $this->getEntityManager()->createQuery(
+            'UPDATE ' . UserEvent::class . ' e SET e.seenAt = :seenAt '
+            . 'WHERE e.userId = :userId AND e.id = :id AND e.seenAt IS NULL',
+        )
+            ->setParameter('seenAt', $seenAt, 'datetimetz_micro')
+            ->setParameter('userId', $userId)
+            ->setParameter('id', $id)
             ->execute();
     }
 }

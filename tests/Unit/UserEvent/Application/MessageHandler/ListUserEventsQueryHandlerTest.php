@@ -88,6 +88,34 @@ final class ListUserEventsQueryHandlerTest extends TestCase
         self::assertNull($page->nextCursor);
     }
 
+    public function testPassesProjectAndUnseenFiltersToRepository(): void
+    {
+        $userId = Uuid::uuid4();
+        $projectId = Uuid::uuid4();
+        $this->expectPage($userId, null, 20, [], $projectId, true);
+
+        $this->handler()(
+            new ListUserEventsQuery(
+                projectId: (string)$projectId,
+                unseenOnly: true,
+                actorId: (string)$userId,
+            )
+        );
+    }
+
+    public function testTreatsAnEmptyProjectIdAsNoFilter(): void
+    {
+        $userId = Uuid::uuid4();
+        $this->expectPage($userId, null, 20, []);
+
+        $this->handler()(
+            new ListUserEventsQuery(
+                projectId: '',
+                actorId: (string)$userId,
+            )
+        );
+    }
+
     private function handler(): ListUserEventsQueryHandler
     {
         return new ListUserEventsQueryHandler($this->events, $this->codec);
@@ -96,8 +124,14 @@ final class ListUserEventsQueryHandlerTest extends TestCase
     /**
      * @param list<UserEvent> $rows
      */
-    private function expectPage(UuidInterface $userId, ?UserEventCursor $cursor, int $limit, array $rows): void
-    {
+    private function expectPage(
+        UuidInterface $userId,
+        ?UserEventCursor $cursor,
+        int $limit,
+        array $rows,
+        ?UuidInterface $projectId = null,
+        bool $unseenOnly = false,
+    ): void {
         $this->events->expects($this->once())
             ->method('findPageForUser')
             ->with(
@@ -111,6 +145,14 @@ final class ListUserEventsQueryHandlerTest extends TestCase
                         && $actual->id()->equals($cursor->id());
                 }),
                 $limit,
+                $this->callback(static function (?UuidInterface $actual) use ($projectId): bool {
+                    if ($projectId === null || $actual === null) {
+                        return $projectId === $actual;
+                    }
+
+                    return $actual->equals($projectId);
+                }),
+                $unseenOnly,
             )
             ->willReturn($rows);
     }

@@ -13,6 +13,9 @@ final class ListUserEventsQuery implements Query
         public ?string $cursor = null,
         #[Assert\Range(min: 1, max: 50)]
         public int $limit = 20,
+        #[Assert\Uuid]
+        public ?string $projectId = null,
+        public bool $unseenOnly = false,
         public string $actorId = '',
     ) {
     }

@@ -7,6 +7,7 @@ namespace App\UserEvent\Infrastructure\Controller;
 use Aljerom\SymfonyBoilerplate\CQRS\CommandBus;
 use Aljerom\SymfonyBoilerplate\CQRS\QueryBus;
 use App\Shared\Infrastructure\Security\SecurityUser;
+use App\UserEvent\Application\Message\Command\MarkUserEventSeenCommand;
 use App\UserEvent\Application\Message\Command\MarkUserEventsSeenCommand;
 use App\UserEvent\Application\Message\Query\CountUnreadUserEventsQuery;
 use App\UserEvent\Application\Message\Query\ListUserEventsQuery;
@@ -38,6 +39,14 @@ final class UserEventController extends AbstractController
     }
 
     public function seen(MarkUserEventsSeenCommand $command, Security $security): Response
+    {
+        $command->actorId = $this->actorId($security);
+        $this->commandBus->dispatch($command);
+
+        return new Response(null, Response::HTTP_NO_CONTENT);
+    }
+
+    public function itemSeen(MarkUserEventSeenCommand $command, Security $security): Response
     {
         $command->actorId = $this->actorId($security);
         $this->commandBus->dispatch($command);

@@ -27,7 +27,16 @@ final class ListUserEventsQueryHandler
         $cursor = $query->cursor === null || $query->cursor === ''
             ? null
             : $this->codec->decode($query->cursor);
-        $rows = $this->events->findPageForUser(Uuid::fromString($query->actorId), $cursor, $query->limit);
+        $projectId = $query->projectId === null || $query->projectId === ''
+            ? null
+            : Uuid::fromString($query->projectId);
+        $rows = $this->events->findPageForUser(
+            Uuid::fromString($query->actorId),
+            $cursor,
+            $query->limit,
+            $projectId,
+            $query->unseenOnly,
+        );
 
         $nextCursor = null;
         if (count($rows) > $query->limit) {

@@ -10,6 +10,8 @@ export const useUserEventsStore = defineStore('userEvents', () => {
     const loading = ref(false)
     const initialized = ref(false)
     const error = ref<string | null>(null)
+    const projectFilter = ref<string | null>(null)
+    const unseenOnly = ref(false)
 
     async function load(): Promise<void> {
         if (loading.value) return
@@ -17,7 +19,10 @@ export const useUserEventsStore = defineStore('userEvents', () => {
         error.value = null
         try {
             const [page, unread] = await Promise.all([
-                userEventsApi.listUserEvents(),
+                userEventsApi.listUserEvents({
+                    projectId: projectFilter.value,
+                    unseenOnly: unseenOnly.value,
+                }),
                 userEventsApi.getUnreadUserEventCount(),
             ])
             items.value = page.items
@@ -36,7 +41,11 @@ export const useUserEventsStore = defineStore('userEvents', () => {
         loading.value = true
         error.value = null
         try {
-            const page = await userEventsApi.listUserEvents(cursor.value)
+            const page = await userEventsApi.listUserEvents({
+                cursor: cursor.value,
+                projectId: projectFilter.value,
+                unseenOnly: unseenOnly.value,
+            })
             const known = new Set(items.value.map((item) => item.id))
             items.value.push(...page.items.filter((item) => !known.has(item.id)))
             cursor.value = page.nextCursor
@@ -47,10 +56,22 @@ export const useUserEventsStore = defineStore('userEvents', () => {
         }
     }
 
+    function setFilters(project: string | null, unseen: boolean): void {
+        if (projectFilter.value === project && unseenOnly.value === unseen) return
+        projectFilter.value = project
+        unseenOnly.value = unseen
+        items.value = []
+        cursor.value = null
+        error.value = null
+        initialized.value = false
+        void load()
+    }
+
     function prepend(item: UserEventItem): void {
         if (items.value.some((existing) => existing.id === item.id)) return
-        items.value.unshift(item)
         unreadCount.value += 1
+        if (projectFilter.value !== null && item.projectId !== projectFilter.value) return
+        items.value.unshift(item)
     }
 
     async function markSeen(): Promise<void> {
@@ -60,10 +81,29 @@ export const useUserEventsStore = defineStore('userEvents', () => {
         for (const item of items.value) {
             if (item.seenAt === null) item.seenAt = stamp
         }
+        if (unseenOnly.value) {
+            items.value = []
+            cursor.value = null
+        }
         try {
             await userEventsApi.markUserEventsSeen()
         } catch {
             // Best-effort: the next load restores the server-side count.
+        }
+    }
+
+    async function markItemSeen(id: string): Promise<void> {
+        const item = items.value.find((candidate) => candidate.id === id)
+        if (item === undefined || item.seenAt !== null) return
+        item.seenAt = new Date().toISOString()
+        unreadCount.value = Math.max(0, unreadCount.value - 1)
+        if (unseenOnly.value) {
+            items.value = items.value.filter((candidate) => candidate.id !== id)
+        }
+        try {
+            await userEventsApi.markUserEventSeen(id)
+        } catch {
+            await load()
         }
     }
 
@@ -74,6 +114,8 @@ export const useUserEventsStore = defineStore('userEvents', () => {
         loading.value = false
         initialized.value = false
         error.value = null
+        projectFilter.value = null
+        unseenOnly.value = false
     }
 
     return {
@@ -83,10 +125,14 @@ export const useUserEventsStore = defineStore('userEvents', () => {
         loading,
         initialized,
         error,
+        projectFilter,
+        unseenOnly,
         load,
         loadMore,
+        setFilters,
         prepend,
         markSeen,
+        markItemSeen,
         reset,
     }
 })

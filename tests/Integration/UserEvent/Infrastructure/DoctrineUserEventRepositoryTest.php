@@ -229,7 +229,91 @@ final class DoctrineUserEventRepositoryTest extends DatabaseTestCase
         self::assertSame($stamp, $this->seenStamp($first));
     }
 
-    private function saveRow(UuidInterface $userId, string $occurredOn): UuidInterface
+    public function testFindPageFiltersByProjectId(): void
+    {
+        $userId = Uuid::uuid4();
+        $projectA = Uuid::uuid4();
+        $projectB = Uuid::uuid4();
+        $inA = $this->saveRow($userId, '2026-11-20 10:00:00.000001+00:00', $projectA);
+        $this->saveRow($userId, '2026-11-20 10:00:00.000002+00:00', $projectB);
+        $this->saveRow($userId, '2026-11-20 10:00:00.000003+00:00');
+        $this->em()->clear();
+
+        $page = $this->repo->findPageForUser($userId, null, 10, $projectA);
+
+        self::assertCount(1, $page);
+        self::assertTrue($inA->equals($page[0]->id()));
+    }
+
+    public function testFindPageFiltersToUnseenRows(): void
+    {
+        $userId = Uuid::uuid4();
+        $seen = $this->saveRow($userId, '2026-11-20 10:00:00.000001+00:00');
+        $unseen = $this->saveRow($userId, '2026-11-20 10:00:00.000002+00:00');
+        $this->repo->markSeen($userId, $seen, new \DateTimeImmutable('2026-11-20 12:00:00+00:00'));
+        $this->em()->clear();
+
+        $page = $this->repo->findPageForUser($userId, null, 10, null, true);
+
+        self::assertCount(1, $page);
+        self::assertTrue($unseen->equals($page[0]->id()));
+    }
+
+    public function testFindPageAppliesProjectAndUnseenFiltersTogether(): void
+    {
+        $userId = Uuid::uuid4();
+        $projectA = Uuid::uuid4();
+        $projectB = Uuid::uuid4();
+        $alsoSeen = $this->saveRow($userId, '2026-11-20 10:00:00.000001+00:00', $projectA);
+        $seen = $this->saveRow($userId, '2026-11-20 10:00:00.000002+00:00', $projectA);
+        $unseen = $this->saveRow($userId, '2026-11-20 10:00:00.000003+00:00', $projectA);
+        $this->saveRow($userId, '2026-11-20 10:00:00.000004+00:00', $projectB);
+        $stamp = new \DateTimeImmutable('2026-11-20 12:00:00+00:00');
+        $this->repo->markSeen($userId, $alsoSeen, $stamp);
+        $this->repo->markSeen($userId, $seen, $stamp);
+        $this->em()->clear();
+
+        $page = $this->repo->findPageForUser($userId, null, 10, $projectA, true);
+
+        self::assertCount(1, $page);
+        self::assertTrue($unseen->equals($page[0]->id()));
+    }
+
+    public function testMarkSeenStampsOnlyTheTargetRowOfTheUser(): void
+    {
+        $userId = Uuid::uuid4();
+        $other = Uuid::uuid4();
+        $first = $this->saveRow($userId, '2026-11-20 10:00:00.000001+00:00');
+        $second = $this->saveRow($userId, '2026-11-20 10:00:00.000002+00:00');
+        $otherRow = $this->saveRow($other, '2026-11-20 10:00:00.000003+00:00');
+        $stamp = new \DateTimeImmutable('2026-11-20 12:00:00.500000+00:00');
+
+        $this->repo->markSeen($userId, $first, $stamp);
+        $this->repo->markSeen($userId, $otherRow, $stamp);
+        $this->em()->clear();
+
+        self::assertSame($stamp->format('U.u'), $this->seenStamp($first));
+        self::assertNull($this->seenStamp($second));
+        self::assertNull($this->seenStamp($otherRow));
+        self::assertSame(1, $this->repo->unreadCount($userId));
+        self::assertSame(1, $this->repo->unreadCount($other));
+    }
+
+    public function testMarkSeenIsIdempotentForAlreadySeenRows(): void
+    {
+        $userId = Uuid::uuid4();
+        $row = $this->saveRow($userId, '2026-11-20 10:00:00.000001+00:00');
+        $first = new \DateTimeImmutable('2026-11-20 12:00:00.500000+00:00');
+
+        $this->repo->markSeen($userId, $row, $first);
+        $this->em()->clear();
+        $this->repo->markSeen($userId, $row, new \DateTimeImmutable('2026-11-20 13:00:00+00:00'));
+        $this->em()->clear();
+
+        self::assertSame($first->format('U.u'), $this->seenStamp($row));
+    }
+
+    private function saveRow(UuidInterface $userId, string $occurredOn, ?UuidInterface $projectId = null): UuidInterface
     {
         $id = Uuid::uuid4();
         $this->repo->save(UserEvent::record(
@@ -239,6 +323,7 @@ final class DoctrineUserEventRepositoryTest extends DatabaseTestCase
             Uuid::uuid4(),
             new \DateTimeImmutable($occurredOn),
             ['actorName' => 'Alice', 'projectName' => 'Kanban', 'cardTitle' => 'Card'],
+            $projectId,
         ));
 
         return $id;

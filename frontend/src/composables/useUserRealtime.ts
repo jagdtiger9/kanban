@@ -4,8 +4,6 @@ import { getUserRealtimeToken, type UserEventItem } from '../api/userEvents'
 import type { RealtimeTokenPayload } from '../api/realtime'
 import { useUserEventsStore } from '../stores/userEvents'
 
-const SEEN_DELAY_MS = 700
-
 function parseItem(data: unknown): UserEventItem | null {
     if (typeof data !== 'object' || data === null) return null
     const record = data as Record<string, unknown>
@@ -30,29 +28,13 @@ function parseItem(data: unknown): UserEventItem | null {
     }
 }
 
-export function useUserRealtime(
-    userId: Ref<string | null>,
-    canMarkSeen: () => boolean,
-): void {
+export function useUserRealtime(userId: Ref<string | null>): void {
     const store = useUserEventsStore()
     let client: Centrifuge | null = null
-    let seenTimer: ReturnType<typeof setTimeout> | null = null
     let generation = 0
-
-    function scheduleSeen(): void {
-        if (seenTimer !== null) clearTimeout(seenTimer)
-        seenTimer = setTimeout(() => {
-            seenTimer = null
-            void store.markSeen()
-        }, SEEN_DELAY_MS)
-    }
 
     function teardown(): void {
         generation++
-        if (seenTimer !== null) {
-            clearTimeout(seenTimer)
-            seenTimer = null
-        }
         client?.disconnect()
         client = null
     }
@@ -91,7 +73,6 @@ export function useUserRealtime(
             const item = parseItem(ctx.data)
             if (item === null) return
             store.prepend(item)
-            if (canMarkSeen()) scheduleSeen()
         })
         client = instance
         subscription.subscribe()
