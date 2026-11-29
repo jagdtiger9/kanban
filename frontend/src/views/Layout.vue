@@ -464,7 +464,7 @@ const openSettings = (event: Event) => {
         <MembersDialog v-if="membersTarget" :project-id="membersTarget.id" @close="membersTarget = null"/>
         <CallLayer/>
 
-        <Drawer v-model:visible="notificationsOpen" position="right" class="w-80 max-w-[90vw]">
+        <Drawer v-model:visible="notificationsOpen" position="right" class="w-150 max-w-[90vw]">
             <template #header>
                 <div class="flex w-full flex-col gap-2">
                     <div class="flex items-center justify-between gap-2">
