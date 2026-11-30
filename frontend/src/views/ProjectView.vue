@@ -24,6 +24,7 @@ import RenameColumnDialog from '../components/RenameColumnDialog.vue'
 import StickerCard from '../components/StickerCard.vue'
 import { useBoardRealtime, type RealtimeChange } from '../composables/useBoardRealtime'
 import { usePresenceHeartbeat } from '../composables/usePresenceHeartbeat'
+import { useTabActivity } from '../composables/useTabActivity'
 import { useAuthStore } from '../stores/auth'
 import UserAvatar from "../components/UserAvatar.vue";
 
@@ -188,8 +189,13 @@ const cardIdFromRoute = computed<string | null>(() => {
 const realtimeTick = ref(0)
 let dragging = false
 
-const { onlineUserIds, presenceAvailable, refreshPresence } = useBoardRealtime(projectId, refreshFromRealtime, () => !dragging)
-usePresenceHeartbeat(projectId)
+const { isTabActive } = useTabActivity({ idleTimeoutMs: null })
+const {
+    onlineUserIds,
+    presenceAvailable,
+    refreshPresence
+} = useBoardRealtime(projectId, isTabActive, refreshFromRealtime, () => !dragging)
+usePresenceHeartbeat(projectId, isTabActive)
 
 async function refreshFromRealtime(change: RealtimeChange): Promise<void> {
     realtimeTick.value++

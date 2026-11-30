@@ -39,6 +39,7 @@ function parseChange(data: unknown): RealtimeChange | null {
 
 export function useBoardRealtime(
     projectId: Ref<string>,
+    isActive: Ref<boolean>,
     onChange: (change: RealtimeChange) => void,
     canRefresh: () => boolean = () => true,
 ): BoardRealtime {
@@ -69,6 +70,11 @@ export function useBoardRealtime(
         const current = generation
         if (active === null) {
             presenceAvailable.value = false
+            return
+        }
+        if (active.state !== 'subscribed') {
+            // A pending (re)subscribe will refresh presence on its `subscribed` event.
+            presenceAvailable.value = null
             return
         }
         try {
@@ -161,9 +167,23 @@ export function useBoardRealtime(
         })
         client = instance
         subscription = active
-        active.subscribe()
+        if (isActive.value) active.subscribe()
         instance.connect()
     }
+
+    watch(isActive, (active) => {
+        if (subscription === null) return
+        if (active) {
+            subscription.subscribe()
+            return
+        }
+        // Dropping the subscription removes this client from the channel presence;
+        // the position is kept, so a resubscribe recovers missed publications.
+        subscription.unsubscribe()
+        presentClients = new Map()
+        publishPresence()
+        presenceAvailable.value = null
+    })
 
     watch(
         projectId,
