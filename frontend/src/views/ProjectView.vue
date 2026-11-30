@@ -322,17 +322,26 @@ async function syncActiveCard(): Promise<void> {
         activeCard.value = null
         return
     }
+    // While a project switch loads, cards and detail still belong to the previous project.
+    if (detail.value?.project.id !== projectId.value) return
 
     const card = cards.value.find((current) => current.id === id)
-    if (card) {
+    if (card !== undefined) {
         if (activeCard.value?.id !== card.id) void markSeen(card.id)
         activeCard.value = card
         return
     }
 
+    // The board omits archived cards and can lag behind a just-created one, so resolve
+    // the deep link by id — only if the card belongs to one of this board's columns.
     try {
         const { card: fetchedCard } = await boardApi.getCard(id)
         if (cardIdFromRoute.value !== id) return
+        if (!columns.value.some((column) => column.id === fetchedCard.columnId)) {
+            activeCard.value = null
+            await removeCardQuery()
+            return
+        }
         if (activeCard.value?.id !== fetchedCard.id) void markSeen(fetchedCard.id)
         activeCard.value = fetchedCard
     } catch {
@@ -717,9 +726,6 @@ watch(projectId, async () => {
     showArchived.value = false
     activeCard.value = null
     showLabelsDialog.value = false
-    if (cardIdFromRoute.value !== null) {
-        await removeCardQuery()
-    }
     await load()
 })
 

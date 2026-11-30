@@ -12,14 +12,22 @@ const router = createRouter({
                 { path: '', name: 'board', component: () => import('../views/BoardHomeView.vue') },
                 { path: 'settings', name: 'settings', component: () => import('../views/SettingsView.vue') },
                 // Calls diagnostics for any signed-in user (not linked from the menu).
-                { path: 'calls-check', name: 'calls-check', component: () => import('../views/CallsCheckView.vue') },
+                {
+                    path: 'calls-check',
+                    name: 'calls-check',
+                    component: () => import('../views/CallsCheckView.vue')
+                },
                 {
                     path: 'admin/users',
                     name: 'adminUsers',
                     component: () => import('../views/AdminUsersView.vue'),
                     meta: { requiresGlobalAdmin: true },
                 },
-                { path: 'projects/:id', name: 'project', component: () => import('../views/ProjectView.vue') },
+                {
+                    path: 'projects/:id',
+                    name: 'project',
+                    component: () => import('../views/ProjectView.vue')
+                },
                 {
                     path: ':pathMatch(.*)*',
                     name: 'notFound',

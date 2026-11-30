@@ -240,7 +240,7 @@ const openSettings = (event: Event) => {
                     @click="drawerOpen = !drawerOpen"
                 />
                 <RouterLink to="/" class="font-semibold">
-<!--                    <i class="fa-solid fa-dharmachakra"></i>-->
+                    <!--                    <i class="fa-solid fa-dharmachakra"></i>-->
                     <i class="fa-solid fa-spinner fa-xl dark:text-yellow-400 text-blue-600"></i>
                 </RouterLink>
                 <RouterLink to="/" class="font-semibold">
@@ -483,12 +483,14 @@ const openSettings = (event: Event) => {
                                 type="button"
                                 class="cursor-pointer px-2.5 py-1 text-xs transition-colors"
                                 :class="events.unseenOnly ? 'text-muted hover:text-body' : 'bg-raised font-medium text-strong'"
-                                @click="events.setFilters(events.projectFilter, false)">All</button>
+                                @click="events.setFilters(events.projectFilter, false)">All
+                            </button>
                             <button
                                 type="button"
                                 class="cursor-pointer px-2.5 py-1 text-xs transition-colors"
                                 :class="events.unseenOnly ? 'bg-raised font-medium text-strong' : 'text-muted hover:text-body'"
-                                @click="events.setFilters(events.projectFilter, true)">Unseen</button>
+                                @click="events.setFilters(events.projectFilter, true)">Unseen
+                            </button>
                         </div>
                         <Select
                             :model-value="events.projectFilter ?? ''"
@@ -513,11 +515,7 @@ const openSettings = (event: Event) => {
                 </p>
                 <Button
                     v-if="events.unseenOnly || events.projectFilter !== null"
-                    severity="secondary"
-                    text
-                    size="small"
-                    class="mt-2"
-                    label="Clear filters"
+                    severity="secondary" text size="small" class="mt-2" label="Clear filters"
                     @click="events.setFilters(null, false)"/>
             </template>
             <ul v-else class="space-y-1">
