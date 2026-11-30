@@ -103,3 +103,26 @@ input:-webkit-autofill:focus {
     box-shadow: 0 0 0 1000px var(--app-raised) inset;
     caret-color: var(--app-strong);
 }
+
+/* github-markdown-css keys its palette off prefers-color-scheme; remap it to the
+   app tokens so embedded markdown follows the .dark/.light class instead. */
+.markdown-body {
+    box-sizing: border-box;
+    /*min-width: 200px;*/
+    /*max-width: 980px;*/
+    margin: 0 auto;
+    /*@apply p-3 max-md:p-1;*/
+    color-scheme: inherit;
+    --fgColor-default: var(--app-body);
+    --fgColor-muted: var(--app-muted);
+    --fgColor-accent: var(--app-brand-text);
+    --fgColor-danger: var(--app-danger-text);
+    --bgColor-default: transparent;
+    --bgColor-muted: var(--app-raised);
+    --bgColor-neutral-muted: var(--app-active);
+    --borderColor-default: var(--app-line-strong);
+    --borderColor-muted: var(--app-line);
+    --borderColor-neutral-muted: var(--app-line-strong);
+    --borderColor-accent-emphasis: var(--app-brand);
+    --focus-outlineColor: var(--app-brand);
+}

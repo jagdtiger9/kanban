@@ -1693,6 +1693,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"github-markdown-css@npm:^5.9.0":
+  version: 5.9.0
+  resolution: "github-markdown-css@npm:5.9.0"
+  checksum: 10c0/406f3a95bc8909d970b04e657083fbbc548c7e13c53e85c9fe46cbdc070d530b4b42b5a48363dd3775330b30fb88330df5854c62af8dd93ed5818be845c36e19
+  languageName: node
+  linkType: hard
+
 "graceful-fs@npm:^4.2.4, graceful-fs@npm:^4.2.6":
   version: 4.2.12
   resolution: "graceful-fs@npm:4.2.12"
@@ -1734,6 +1741,7 @@ __metadata:
     "@vitejs/plugin-vue": "npm:^6.0.0"
     centrifuge: "npm:^5.8.0"
     dompurify: "npm:^3.4.17"
+    github-markdown-css: "npm:^5.9.0"
     marked: "npm:^18.2.0"
     md-editor-v3: "npm:^5.2.2"
     pinia: "npm:^3.0.0"

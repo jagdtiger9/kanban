@@ -338,7 +338,7 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
         <div>
             <Textarea
                 v-model="newComment"
-                rows="3"
+                rows="5"
                 class="w-full resize-none"
                 placeholder="Write a comment… (markdown supported)"
             />
@@ -411,7 +411,7 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
                         <span class="ml-auto shrink-0 text-xs text-faint">{{ formatTime(item.comment.createdAt) }}</span>
                     </div>
                     <div v-if="editingId === item.comment.id" class="pl-8">
-                        <Textarea v-model="editBody" rows="3" class="w-full resize-none" autofocus/>
+                        <Textarea v-model="editBody" rows="5" class="w-full resize-none" autofocus/>
                         <div class="mt-1.5 flex justify-end gap-2">
                             <Button
                                 label="Save" size="small" outlined
@@ -422,7 +422,7 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
                     </div>
                     <div
                         v-else
-                        :class="['pl-8 text-body', MARKDOWN_CLASS]"
+                        :class="['p-3 pl-8 markdown-body', MARKDOWN_CLASS]"
                         v-html="renderMarkdown(item.comment.body)"/>
                     <div
                         v-if="item.comment.attachments.length > 0"

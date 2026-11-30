@@ -714,7 +714,7 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
                         <template v-else>
                             <div
                                 v-if="description !== ''"
-                                :class="['rounded-lg px-3 py-2 bg-raised/50', { 'cursor-text hover:bg-raised': canManage }, MARKDOWN_CLASS]"
+                                :class="['markdown-body rounded-lg p-3 bg-raised/50!', { 'cursor-text hover:bg-raised': canManage }, MARKDOWN_CLASS]"
                                 @click="canManage && startEditDescription($event)"
                                 v-html="renderMarkdown(description)"/>
                             <div

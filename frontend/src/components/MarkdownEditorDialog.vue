@@ -24,7 +24,7 @@ const draft = ref(props.text)
         <div class="grid gap-4 lg:grid-cols-2">
             <MdEditor v-model="draft" height="60vh"/>
             <div
-                :class="['h-[60vh] overflow-y-auto rounded-lg border border-line px-3 py-2 text-body', MARKDOWN_CLASS]"
+                :class="['h-[60vh] w-full overflow-y-auto rounded-lg border border-line p-3 markdown-body', MARKDOWN_CLASS]"
                 v-html="renderMarkdown(draft)"/>
         </div>
 

@@ -176,33 +176,25 @@ function askDelete(post: NewsPostPayload): void {
             <div class="mx-auto max-w-3xl space-y-3">
                 <div
                     v-if="error"
-                    class="flex items-center justify-between gap-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-danger-text"
-                >
+                    class="flex items-center justify-between gap-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-danger-text">
                     <span>{{ error }}</span>
                     <Button
-                        v-if="posts.length === 0"
-                        severity="secondary"
-                        text
-                        size="small"
-                        label="Retry"
-                        class="shrink-0"
-                        @click="retry"
-                    />
+                        v-if="posts.length === 0" @click="retry"
+                        severity="secondary" text size="small" label="Retry"
+                        class="shrink-0"/>
                 </div>
 
                 <article
                     v-for="post in posts"
                     :key="post.id"
-                    class="rounded-xl border border-line bg-panel/60 px-4 py-3"
-                >
+                    class="rounded-xl border border-line bg-panel/60 px-4 py-3">
                     <header class="mb-1.5 flex items-start gap-2">
                         <UserAvatar
                             :user-id="post.authorId"
                             :name="post.authorName"
                             :avatar-version="post.authorAvatarVersion"
                             :color="post.authorAvatarColor"
-                            size="md"
-                        />
+                            size="md"/>
                         <div class="min-w-0">
                             <div class="flex items-center gap-2">
                                 <span class="truncate font-medium">{{ post.authorName }}</span>
@@ -214,19 +206,11 @@ function askDelete(post: NewsPostPayload): void {
                         </div>
                         <div v-if="canModify(post) && editingId !== post.id" class="ml-auto flex shrink-0 gap-1">
                             <Button
-                                severity="secondary"
-                                text
-                                size="small"
-                                label="Edit"
-                                @click="startEdit(post)"
-                            />
+                                severity="secondary" text size="small" label="Edit"
+                                @click="startEdit(post)"/>
                             <Button
-                                severity="danger"
-                                text
-                                size="small"
-                                label="Delete"
-                                @click="askDelete(post)"
-                            />
+                                severity="danger" text size="small" label="Delete"
+                                @click="askDelete(post)"/>
                         </div>
                     </header>
 
@@ -236,29 +220,23 @@ function askDelete(post: NewsPostPayload): void {
                             <Button
                                 label="Save"
                                 :disabled="savingId !== null || editBody.trim() === ''"
-                                @click="saveEdit(post)"
-                            />
+                                @click="saveEdit(post)"/>
                             <Button severity="secondary" label="Cancel" @click="cancelEdit"/>
                         </div>
                     </div>
                     <div
                         v-else
-                        :class="['text-body', MARKDOWN_CLASS]"
-                        v-html="renderMarkdown(post.body)"
-                    />
+                        :class="['markdown-body', MARKDOWN_CLASS]"
+                        v-html="renderMarkdown(post.body)"/>
                 </article>
 
                 <p v-if="loading" class="py-2 text-center text-xs text-faint">Loading…</p>
-                <p
-                    v-else-if="posts.length === 0 && !error"
-                    class="py-8 text-center text-faint"
-                >
+                <p v-else-if="posts.length === 0 && !error"
+                   class="py-8 text-center text-faint">
                     No posts yet.
                 </p>
-                <p
-                    v-else-if="loadedAll && posts.length > 0"
-                    class="py-2 text-center text-xs text-faint"
-                >
+                <p v-else-if="loadedAll && posts.length > 0"
+                   class="py-2 text-center text-xs text-faint">
                     You're all caught up.
                 </p>
             </div>
@@ -269,18 +247,13 @@ function askDelete(post: NewsPostPayload): void {
                 <MdEditor v-model="composer">
                     <template #actions>
                         <Button
-                            severity="secondary"
-                            size="small"
-                            label="Clear"
+                            severity="secondary" size="small" label="Clear"
                             :disabled="posting || composer === ''"
-                            @click="composer = ''"
-                        />
+                            @click="composer = ''"/>
                         <Button
-                            size="small"
-                            label="Publish"
+                            size="small" label="Publish"
                             :disabled="posting || composer.trim() === ''"
-                            @click="submitPost"
-                        />
+                            @click="submitPost"/>
                     </template>
                 </MdEditor>
             </div>

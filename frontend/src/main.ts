@@ -8,6 +8,7 @@ import router from './router'
 import { preset } from './primevue/preset'
 import { themePreset } from './primevue/primeTheme'
 import '@fortawesome/fontawesome-free/css/all.min.css'
+import 'github-markdown-css/github-markdown.css'
 import './style.css'
 
 const app = createApp(App)
