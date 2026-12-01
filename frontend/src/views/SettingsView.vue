@@ -4,6 +4,7 @@ import Button from 'primevue/button'
 import ColorPicker from 'primevue/colorpicker'
 import Password from 'primevue/password'
 import McpSettings from '../components/McpSettings.vue'
+import OAuthConnections from '../components/OAuthConnections.vue'
 import { useAuthStore } from '../stores/auth'
 import { ApiError } from '../api/client'
 import { AVATAR_ACCEPT, MAX_AVATAR_BYTES } from '../utils/attachments'
@@ -288,5 +289,6 @@ async function submit(): Promise<void> {
         </div>
 
         <McpSettings/>
+        <OAuthConnections/>
     </main>
 </template>

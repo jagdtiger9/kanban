@@ -38,6 +38,8 @@ const router = createRouter({
         { path: '/login', name: 'login', component: () => import('../views/LoginView.vue') },
         { path: '/register', name: 'register', component: () => import('../views/RegisterView.vue') },
         { path: '/confirm/:token', name: 'confirm', component: () => import('../views/ConfirmView.vue') },
+        // OAuth consent screen: the authorization endpoint web connectors (ChatGPT, Claude) open
+        { path: '/oauth/authorize', name: 'oauthAuthorize', component: () => import('../views/OAuthConsentView.vue') },
     ],
 })
 
@@ -47,7 +49,8 @@ router.beforeEach(async (to) => {
         await auth.fetchMe()
     }
     if (!auth.isAuth && to.name !== 'login' && to.name !== 'register' && to.name !== 'confirm') {
-        return { name: 'login' }
+        // come back here after signing in (the OAuth consent screen needs this)
+        return to.name === 'board' ? { name: 'login' } : { name: 'login', query: { redirect: to.fullPath } }
     }
     if (auth.isAuth && (to.name === 'login' || to.name === 'register' || to.name === 'confirm')) {
         return { name: 'board' }

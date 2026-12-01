@@ -55,6 +55,18 @@ return App::config([
                     'prefix' => 'App\\News\\Domain\\Entity',
                     'is_bundle' => false,
                 ],
+                'App\\Mcp' => [
+                    'type' => 'attribute',
+                    'dir' => '%kernel.project_dir%/src/Mcp/Domain/Entity',
+                    'prefix' => 'App\\Mcp\\Domain\\Entity',
+                    'is_bundle' => false,
+                ],
+                'App\\OAuth' => [
+                    'type' => 'attribute',
+                    'dir' => '%kernel.project_dir%/src/OAuth/Domain/Entity',
+                    'prefix' => 'App\\OAuth\\Domain\\Entity',
+                    'is_bundle' => false,
+                ],
                 'App\\Shared' => [
                     'type' => 'attribute',
                     'dir' => '%kernel.project_dir%/src/Shared/Domain/Entity',

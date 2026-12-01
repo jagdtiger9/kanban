@@ -39,7 +39,10 @@ final class McpEndpointTest extends DatabaseTestCase
 
         $response = $this->client->getResponse();
         self::assertSame(401, $response->getStatusCode());
-        self::assertSame('Bearer', $response->headers->get('WWW-Authenticate'));
+        self::assertSame(
+            'Bearer resource_metadata="http://localhost/api/mcp/oauth-protected-resource"',
+            $response->headers->get('WWW-Authenticate'),
+        );
         self::assertStringContainsString('application/json', (string)$response->headers->get('Content-Type'));
     }
 

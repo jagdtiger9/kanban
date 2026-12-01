@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Infrastructure\Tool;
 
+use App\Board\Domain\Entity\Attachment;
 use App\Board\Domain\Entity\Card;
 use App\Board\Domain\Entity\Label;
 use App\User\Domain\Entity\User;
@@ -14,9 +15,11 @@ use App\User\Domain\Entity\User;
 final class McpPresenter
 {
     /**
+     * @param array{id: string, name: string}|null $executor
+     *
      * @return array<string, mixed>
      */
-    public static function card(Card $card, bool $withDescription, bool $canEdit): array
+    public static function card(Card $card, bool $withDescription, bool $canEdit, string $cardUrl, ?array $executor): array
     {
         $payload = [
             'id' => (string)$card->id(),
@@ -35,9 +38,13 @@ final class McpPresenter
                 static fn(User $user): array => ['id' => (string)$user->id(), 'name' => $user->displayName()],
                 array_values($card->assignees()->toArray()),
             ),
+            // the one person doing the card; may differ from the assignees
+            'executor' => $executor,
             'creatorId' => (string)$card->creatorId(),
             'updatedAt' => $card->updatedAt()->format(\DateTimeInterface::ATOM),
             'archived' => $card->isArchived(),
+            // opens the board with this card's dialog, ready to share with the user
+            'cardUrl' => $cardUrl,
         ];
 
         if ($withDescription) {
@@ -45,5 +52,18 @@ final class McpPresenter
         }
 
         return $payload;
+    }
+
+    /**
+     * @return array{id: string, name: string, mimeType: string, size: int}
+     */
+    public static function attachment(Attachment $attachment): array
+    {
+        return [
+            'id' => (string)$attachment->id(),
+            'name' => $attachment->originalName(),
+            'mimeType' => $attachment->mimeType(),
+            'size' => $attachment->sizeBytes(),
+        ];
     }
 }

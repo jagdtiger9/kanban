@@ -12,6 +12,7 @@ use App\Board\Domain\Entity\Column;
 use App\Board\Domain\Entity\Label;
 use App\Project\Application\Message\Query\GetProjectQuery;
 use App\Project\Domain\Enum\MemberRole;
+use App\User\Domain\Repository\UserRepository;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 
@@ -22,10 +23,42 @@ use Ramsey\Uuid\UuidInterface;
  */
 final class CardContext
 {
+    /** @var array<string, string> */
+    private array $userNames = [];
+
     public function __construct(
         private McpToolRunner $runner,
         private CardGuard $cardGuard,
+        private UserRepository $userRepository,
     ) {
+    }
+
+    /**
+     * The card as tools return it: rights, link and executor resolved for the actor.
+     *
+     * @return array<string, mixed>
+     */
+    public function present(Card $card, string $actorId, bool $withDescription, ?string $projectId = null): array
+    {
+        $executorId = $card->executorId();
+
+        return McpPresenter::card(
+            $card,
+            $withDescription,
+            $this->canEdit($card, $actorId),
+            $this->runner->cardUrl($projectId ?? $this->projectId($card), (string)$card->id()),
+            $executorId === null ? null : ['id' => $executorId->toString(), 'name' => $this->userName($executorId)],
+        );
+    }
+
+    public function userName(UuidInterface $userId): string
+    {
+        $key = $userId->toString();
+        if (!isset($this->userNames[$key])) {
+            $this->userNames[$key] = $this->userRepository->findById(Uuid::fromString($key))?->displayName() ?? 'unknown';
+        }
+
+        return $this->userNames[$key];
     }
 
     public function card(string $cardId, string $actorId): Card
@@ -81,6 +114,17 @@ final class CardContext
             static fn(array $member): array => [$member['displayName'], $member['userId']],
             $project['members'],
         ));
+    }
+
+    /**
+     * @return list<string> canonical user ids of the current project members
+     */
+    public function memberIds(string $projectId, string $actorId): array
+    {
+        /** @var array{members: list<array{userId: UuidInterface}>} $project */
+        $project = $this->runner->query(new GetProjectQuery($projectId, $actorId));
+
+        return array_map(static fn(array $member): string => $member['userId']->toString(), $project['members']);
     }
 
     /**

@@ -4,24 +4,31 @@ declare(strict_types=1);
 
 namespace App\Mcp\Infrastructure\Tool;
 
+use App\Board\Application\Message\Command\AddCardAttachmentCommand;
 use App\Board\Application\Message\Command\CreateCardCommand;
+use App\Board\Application\Message\Command\CreateColumnCommand;
 use App\Board\Application\Message\Command\CreateCommentCommand;
 use App\Board\Application\Message\Command\MoveCardCommand;
 use App\Board\Application\Message\Command\SetCardAssigneesCommand;
 use App\Board\Application\Message\Command\SetCardDueDateCommand;
 use App\Board\Application\Message\Command\SetCardLabelsCommand;
 use App\Board\Application\Message\Command\UpdateCardContentCommand;
+use App\Board\Domain\Entity\Attachment;
 use App\Board\Domain\Entity\Card;
+use App\Board\Domain\Entity\Column;
 use App\Board\Domain\Entity\Comment;
 use App\Board\Domain\Entity\Label;
 use App\Board\Domain\Exception\ColumnNotFoundException;
 use App\Board\Domain\Exception\LabelNotFoundException;
+use App\Project\Domain\Exception\ProjectForbiddenException;
 use App\Project\Domain\Exception\ProjectMemberNotFoundException;
 use App\User\Domain\Entity\User;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
 use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Ramsey\Uuid\Uuid;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
  * One tool = one change, applied fully or not at all. Lists (labels, assignees) change one
@@ -30,10 +37,57 @@ use Mcp\Schema\ToolAnnotations;
  */
 final class WriteTools
 {
+    private const array FILE_SCHEMA = [
+        'type' => 'object',
+        'properties' => [
+            'name' => ['type' => 'string', 'description' => 'File name with extension, e.g. photo.png'],
+            'contentBase64' => ['type' => 'string', 'description' => 'File contents, base64'],
+        ],
+        'required' => ['name', 'contentBase64'],
+    ];
+
     public function __construct(
         private McpToolRunner $runner,
         private CardContext $context,
+        private McpFiles $files,
     ) {
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    #[McpTool(
+        name: 'create_column',
+        description: 'Add a column at the end of a project board. Only a project admin may. Check get_board first: if a column with the same or a similar name exists, ask before adding another.',
+        annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false),
+    )]
+    public function createColumn(
+        #[Schema(description: 'Project id from list_projects', format: 'uuid')]
+        string $projectId,
+        #[Schema(description: 'Column name, up to 100 characters')]
+        string $name,
+        #[Schema(description: 'task (default) or sticker (a column of sticker notes)', enum: ['task', 'sticker'])]
+        string $kind = 'task',
+    ): array {
+        try {
+            /** @var Column $column */
+            $column = $this->runner->command(new CreateColumnCommand($projectId, $name, $kind, $this->runner->actorId()));
+        } catch (ToolCallException $e) {
+            if ($e->getPrevious() instanceof ProjectForbiddenException) {
+                throw new ToolCallException('Only a project admin may add columns.', previous: $e);
+            }
+            throw $e;
+        }
+
+        return [
+            'column' => [
+                'id' => (string)$column->id(),
+                'name' => $column->name(),
+                'kind' => $column->kind()->value,
+                'position' => $column->position(),
+            ],
+            'url' => $this->runner->projectUrl($projectId),
+        ];
     }
 
     /**
@@ -165,7 +219,7 @@ final class WriteTools
         #[Schema(description: 'Label id from get_board', format: 'uuid')]
         string $labelId,
     ): array {
-        return $this->changeLabels($cardId, $labelId, true);
+        return $this->changeLabels($cardId, self::canonicalId($labelId), true);
     }
 
     /**
@@ -182,7 +236,7 @@ final class WriteTools
         #[Schema(description: 'Label id', format: 'uuid')]
         string $labelId,
     ): array {
-        return $this->changeLabels($cardId, $labelId, false);
+        return $this->changeLabels($cardId, self::canonicalId($labelId), false);
     }
 
     /**
@@ -199,7 +253,7 @@ final class WriteTools
         #[Schema(description: 'Member user id from get_board', format: 'uuid')]
         string $userId,
     ): array {
-        return $this->changeAssignees($cardId, $userId, true);
+        return $this->changeAssignees($cardId, self::canonicalId($userId), true);
     }
 
     /**
@@ -216,7 +270,7 @@ final class WriteTools
         #[Schema(description: 'User id', format: 'uuid')]
         string $userId,
     ): array {
-        return $this->changeAssignees($cardId, $userId, false);
+        return $this->changeAssignees($cardId, self::canonicalId($userId), false);
     }
 
     /**
@@ -258,7 +312,7 @@ final class WriteTools
      */
     #[McpTool(
         name: 'add_comment',
-        description: 'Add a markdown comment to a card; any project member may comment on any card. Comments cannot be edited or deleted through MCP: if you wrote the text yourself (not dictated by the user), show it and get confirmation first.',
+        description: 'Add a markdown comment to a card, optionally with up to 5 files (images, PDF, txt, csv, md, json; up to 10 MB each through MCP); any project member may comment on any card. Comments cannot be edited or deleted through MCP: if you wrote the text yourself (not dictated by the user), show it and get confirmation first.',
         annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false),
     )]
     public function addComment(
@@ -266,9 +320,26 @@ final class WriteTools
         string $cardId,
         #[Schema(description: 'Markdown text, up to 10000 characters')]
         string $body,
+        #[Schema(
+            description: 'Files to attach to the comment; omit for none',
+            items: self::FILE_SCHEMA,
+            maxItems: 5,
+        )]
+        ?array $files = null,
     ): array {
-        /** @var Comment $comment */
-        $comment = $this->runner->command(new CreateCommentCommand($cardId, $body, $this->runner->actorId()));
+        try {
+            $uploads = array_map(fn(mixed $file): UploadedFile => $this->upload($file), array_values($files ?? []));
+            /** @var array{comment: Comment, attachments: list<Attachment>} $result */
+            $result = $this->runner->command(new CreateCommentCommand(
+                $cardId,
+                $body,
+                attachments: $uploads,
+                actorId: $this->runner->actorId(),
+            ));
+        } finally {
+            $this->files->cleanup();
+        }
+        $comment = $result['comment'];
 
         return [
             'comment' => [
@@ -276,8 +347,39 @@ final class WriteTools
                 'cardId' => (string)$comment->cardId(),
                 'body' => $comment->body(),
                 'createdAt' => $comment->createdAt()->format(\DateTimeInterface::ATOM),
+                'attachments' => array_map(McpPresenter::attachment(...), $result['attachments']),
             ],
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    #[McpTool(
+        name: 'add_card_attachment',
+        description: 'Attach one file to a card (the card\'s files block under the description, not a comment). Images, PDF, txt, csv, md, json; up to 10 MB through MCP. Any project member may. To attach a file to a comment, use add_comment with files.',
+        annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false),
+    )]
+    public function addCardAttachment(
+        #[Schema(description: 'Card id', format: 'uuid')]
+        string $cardId,
+        #[Schema(description: 'File name with extension, e.g. report.pdf')]
+        string $name,
+        #[Schema(description: 'File contents, base64')]
+        string $contentBase64,
+    ): array {
+        try {
+            /** @var Attachment $attachment */
+            $attachment = $this->runner->command(new AddCardAttachmentCommand(
+                $cardId,
+                $this->files->upload($name, $contentBase64),
+                $this->runner->actorId(),
+            ));
+        } finally {
+            $this->files->cleanup();
+        }
+
+        return ['attachment' => McpPresenter::attachment($attachment)];
     }
 
     /**
@@ -333,10 +435,7 @@ final class WriteTools
             $this->runner->command(new SetCardAssigneesCommand($cardId, $ids, $actorId));
         } catch (ToolCallException $e) {
             if ($e->getPrevious() instanceof ProjectMemberNotFoundException) {
-                throw new ToolCallException(
-                    'This user is not a member of the project. ' . $this->context->membersHint($this->context->projectId($card), $actorId),
-                    previous: $e,
-                );
+                throw new ToolCallException($this->notAMemberMessage($card, $ids, $userId, $add, $actorId), previous: $e);
             }
             throw $e;
         }
@@ -345,10 +444,56 @@ final class WriteTools
     }
 
     /**
+     * Board checks every id in the list it gets, so the refusal may be about someone already
+     * on the card — a former project member — rather than the user being assigned. MCP
+     * does not unassign anyone silently: it names them so the user can fix it on the site.
+     *
+     * @param list<string> $ids
+     */
+    private function notAMemberMessage(Card $card, array $ids, string $userId, bool $add, string $actorId): string
+    {
+        $projectId = $this->context->projectId($card);
+        $members = $this->context->memberIds($projectId, $actorId);
+        $former = array_values(array_filter(
+            $ids,
+            static fn(string $id): bool => !in_array($id, $members, true) && !($add && $id === $userId),
+        ));
+
+        if ($former !== [] && (!$add || in_array($userId, $members, true))) {
+            return sprintf(
+                'A former project member is still assigned to this card: %s. Board rejects changes to the assignees until they are removed — ask the user to remove them on the site: %s',
+                implode(', ', array_map(fn(string $id): string => sprintf('"%s" (%s)', $this->context->userName(Uuid::fromString($id)), $id), $former)),
+                $this->runner->cardUrl($projectId, (string)$card->id()),
+            );
+        }
+
+        return 'This user is not a member of the project. ' . $this->context->membersHint($projectId, $actorId);
+    }
+
+    private function upload(mixed $file): UploadedFile
+    {
+        if (!is_array($file) || !is_string($file['name'] ?? null) || !is_string($file['contentBase64'] ?? null)) {
+            throw new ToolCallException('Each file needs a name and contentBase64.');
+        }
+
+        return $this->files->upload($file['name'], $file['contentBase64']);
+    }
+
+    /** Ids the way Board stores them (lower case), so the comparison does not depend on the agent's spelling. */
+    private static function canonicalId(string $id): string
+    {
+        if (!Uuid::isValid($id)) {
+            throw new ToolCallException(sprintf('"%s" is not a valid id. Take ids from get_board.', $id));
+        }
+
+        return Uuid::fromString($id)->toString();
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function cardResult(Card $card, string $actorId, bool $withDescription): array
     {
-        return ['card' => McpPresenter::card($card, $withDescription, $this->context->canEdit($card, $actorId))];
+        return ['card' => $this->context->present($card, $actorId, $withDescription)];
     }
 }
