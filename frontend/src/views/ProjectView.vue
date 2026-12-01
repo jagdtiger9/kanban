@@ -954,9 +954,11 @@ function openUsersDialog(): void {
                                             :style="{ backgroundColor: labelColor(labelId) ?? '#52525b' }"/>
                                         </div>
                                         <div class="flex items-start gap-2">
-                                            <button type="button"
-                                                    class="min-w-0 flex-1 cursor-pointer rounded-sm text-left break-words line-clamp-2 focus-visible:outline-2 focus-visible:outline-brand"
-                                                    :class="{ 'line-through text-muted': card.occurrence?.state === 'completed' }">
+                                            <button
+                                                type="button"
+                                                class="min-w-0 flex-1 cursor-pointer rounded-sm text-left break-words line-clamp-2 focus-visible:outline-2 focus-visible:outline-brand"
+                                                :class="{ 'line-through text-muted': card.occurrence?.state === 'completed' }"
+                                                :title="card.title">
                                                 {{ card.title }}
                                             </button>
                                             <span
