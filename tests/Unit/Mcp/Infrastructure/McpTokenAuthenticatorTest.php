@@ -69,6 +69,18 @@ final class McpTokenAuthenticatorTest extends TestCase
         self::assertSame([['oauth-access-token', 'https://kanban.example/api/mcp']], $oauth->calls);
     }
 
+    public function testTheAuthSchemeIsCaseInsensitive(): void
+    {
+        $userId = Uuid::uuid4();
+        $oauth = new RecordingAccessTokenVerifier($userId);
+        $request = Request::create('https://kanban.example/api/mcp', 'POST', server: ['HTTP_AUTHORIZATION' => 'bEARER oauth-access-token']);
+
+        $passport = $this->authenticator([$oauth])->authenticate($request);
+
+        self::assertSame($userId->toString(), $passport->getBadge(UserBadge::class)?->getUserIdentifier());
+        self::assertSame([['oauth-access-token', 'https://kanban.example/api/mcp']], $oauth->calls);
+    }
+
     public function testMissingTokenIsReportedAsMissing(): void
     {
         try {

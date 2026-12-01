@@ -10,8 +10,8 @@ use App\OAuth\Application\MessageHandler\DecideAuthorizationCommandHandler;
 use App\OAuth\Application\MessageHandler\IssueTokenCommandHandler;
 use App\OAuth\Application\Service\AuthorizationRequestValidator;
 use App\OAuth\Application\Service\IssuedTokens;
+use App\OAuth\Application\Service\TokenResult;
 use App\OAuth\Domain\Entity\OAuthClient;
-use App\OAuth\Domain\Exception\OAuthException;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\Clock\MockClock;
@@ -44,7 +44,7 @@ final class OAuthScenario
         return new AuthorizationRequestValidator($this->clients, new FixedProtectedResources());
     }
 
-    public function decide(bool $approve = true, string $state = 'st-1'): string
+    public function decide(string $decision = DecideAuthorizationCommand::ALLOW, string $state = 'st-1', ?string $accountId = null): string
     {
         $handler = new DecideAuthorizationCommandHandler($this->validator(), $this->codes, $this->clock);
 
@@ -56,7 +56,8 @@ final class OAuthScenario
             codeChallengeMethod: 'S256',
             resource: FixedProtectedResources::RESOURCE,
             state: $state,
-            approve: $approve,
+            decision: $decision,
+            accountId: $accountId ?? $this->userId->toString(),
             actorId: $this->userId->toString(),
         ));
     }
@@ -69,14 +70,19 @@ final class OAuthScenario
         return (string)$query['code'];
     }
 
-    public function token(IssueTokenCommand $command): IssuedTokens|OAuthException
+    public function token(IssueTokenCommand $command): TokenResult
     {
         $handler = new IssueTokenCommandHandler($this->clients, $this->codes, $this->tokens, new FixedProtectedResources(), $this->clock);
 
         return $handler($command);
     }
 
-    public function exchange(string $code, string $verifier = Pkce::VERIFIER): IssuedTokens|OAuthException
+    public function exchange(string $code, string $verifier = Pkce::VERIFIER): IssuedTokens
+    {
+        return $this->exchangeResult($code, $verifier)->tokensOrThrow();
+    }
+
+    public function exchangeResult(string $code, string $verifier = Pkce::VERIFIER): TokenResult
     {
         return $this->token(new IssueTokenCommand(
             grantType: 'authorization_code',
@@ -88,7 +94,12 @@ final class OAuthScenario
         ));
     }
 
-    public function refresh(string $refreshToken): IssuedTokens|OAuthException
+    public function refresh(string $refreshToken): IssuedTokens
+    {
+        return $this->refreshResult($refreshToken)->tokensOrThrow();
+    }
+
+    public function refreshResult(string $refreshToken): TokenResult
     {
         return $this->token(new IssueTokenCommand(
             grantType: 'refresh_token',

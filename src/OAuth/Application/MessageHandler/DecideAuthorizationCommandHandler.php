@@ -7,6 +7,7 @@ namespace App\OAuth\Application\MessageHandler;
 use App\OAuth\Application\Message\Command\DecideAuthorizationCommand;
 use App\OAuth\Application\Service\AuthorizationRequestValidator;
 use App\OAuth\Domain\Entity\AuthorizationCode;
+use App\OAuth\Domain\Exception\OAuthException;
 use App\OAuth\Domain\Repository\AuthorizationCodeRepository;
 use App\OAuth\Domain\ValueObject\OAuthSecret;
 use Psr\Clock\ClockInterface;
@@ -26,6 +27,13 @@ final class DecideAuthorizationCommandHandler
     /** @return string where the browser goes next: the client's redirect URI with the answer */
     public function __invoke(DecideAuthorizationCommand $command): string
     {
+        if (!in_array($command->decision, [DecideAuthorizationCommand::ALLOW, DecideAuthorizationCommand::DENY], true)) {
+            throw OAuthException::invalidRequest('decision must be "allow" or "deny"');
+        }
+        // the session switched to another account after the screen was shown
+        if ($command->accountId !== $command->actorId) {
+            throw OAuthException::invalidRequest('The signed-in account has changed. Open the connection again.');
+        }
         $request = $this->validator->validate(
             $command->clientId,
             $command->redirectUri,
@@ -35,7 +43,7 @@ final class DecideAuthorizationCommandHandler
             $command->resource,
         );
 
-        if (!$command->approve) {
+        if ($command->decision === DecideAuthorizationCommand::DENY) {
             return self::withQuery($request->redirectUri, ['error' => 'access_denied', 'state' => $command->state]);
         }
 

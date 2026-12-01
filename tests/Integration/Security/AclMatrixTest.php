@@ -84,7 +84,8 @@ final class AclMatrixTest extends DatabaseTestCase
                 $path,
                 [],
                 [],
-                ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'],
+                // the SPA is a browser: same-origin fetches carry Sec-Fetch-Site
+                ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_SEC_FETCH_SITE' => 'same-origin'],
                 $body === null ? null : json_encode($body, JSON_THROW_ON_ERROR),
             );
         } else {

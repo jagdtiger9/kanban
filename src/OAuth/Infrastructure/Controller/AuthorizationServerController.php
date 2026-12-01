@@ -7,8 +7,7 @@ namespace App\OAuth\Infrastructure\Controller;
 use Aljerom\SymfonyBoilerplate\CQRS\CommandBus;
 use App\OAuth\Application\Message\Command\IssueTokenCommand;
 use App\OAuth\Application\Message\Command\RegisterClientCommand;
-use App\OAuth\Application\Service\IssuedTokens;
-use App\OAuth\Domain\Exception\OAuthException;
+use App\OAuth\Application\Service\TokenResult;
 use App\OAuth\Infrastructure\Http\OAuthEndpoints;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -50,13 +49,11 @@ final class AuthorizationServerController extends AbstractController
 
     public function token(IssueTokenCommand $command): JsonResponse
     {
-        /** @var IssuedTokens|OAuthException $result */
+        /** @var TokenResult $result */
         $result = $this->commandBus->dispatch($command);
-        if ($result instanceof OAuthException) {
-            throw $result;
-        }
+        $tokens = $result->tokensOrThrow();
 
-        return $this->json($result->toArray(), Response::HTTP_OK, ['Cache-Control' => 'no-store', 'Pragma' => 'no-cache']);
+        return $this->json($tokens->toArray(), Response::HTTP_OK, ['Cache-Control' => 'no-store', 'Pragma' => 'no-cache']);
     }
 
     private function request(): Request

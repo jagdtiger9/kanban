@@ -19,7 +19,7 @@ final class InMemoryAuthorizationCodeRepository implements AuthorizationCodeRepo
         }
     }
 
-    public function findByHash(string $codeHash): ?AuthorizationCode
+    public function findByHashForUpdate(string $codeHash): ?AuthorizationCode
     {
         foreach ($this->codes as $code) {
             // the hash has no getter: the domain never needs to hand it out

@@ -7,6 +7,7 @@ namespace App\OAuth\Infrastructure\Doctrine;
 use App\OAuth\Domain\Entity\AuthorizationCode;
 use App\OAuth\Domain\Repository\AuthorizationCodeRepository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
@@ -28,9 +29,9 @@ final class DoctrineAuthorizationCodeRepository extends ServiceEntityRepository 
         $em->flush();
     }
 
-    public function findByHash(string $codeHash): ?AuthorizationCode
+    public function findByHashForUpdate(string $codeHash): ?AuthorizationCode
     {
-        return $this->find($codeHash);
+        return $this->find($codeHash, LockMode::PESSIMISTIC_WRITE);
     }
 
     public function deleteCreatedBefore(\DateTimeImmutable $moment): int
