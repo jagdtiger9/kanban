@@ -5,7 +5,7 @@ import NewsFeed from '../components/NewsFeed.vue'
 <template>
     <main class="flex min-w-0 flex-1 flex-col">
         <div class="border-b border-line px-4 py-3 sm:px-6 sm:py-4">
-            <h1 class="text-xl font-semibold sm:text-2xl">News</h1>
+            <h1 class="text-xl font-semibold sm:text-2xl">Feed</h1>
             <p class="mt-1 text-muted">News feed - updates, announces.</p>
         </div>
         <NewsFeed/>

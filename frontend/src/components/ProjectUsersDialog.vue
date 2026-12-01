@@ -27,13 +27,21 @@ const presenceShown = computed(() => props.presenceAvailable === true)
 
 const sortedMembers = computed(() =>
     [...members.value].sort((a, b) => {
+        // Online members count as "now", so they lead the list.
         const online = Number(isOnline(b.userId)) - Number(isOnline(a.userId))
-        return online !== 0 ? online : a.displayName.localeCompare(b.displayName)
+        if (online !== 0) return online
+        const recency = lastSeenRank(b) - lastSeenRank(a)
+        return recency !== 0 ? recency : a.displayName.localeCompare(b.displayName)
     }),
 )
 
 function isOnline(userId: string): boolean {
     return props.onlineUserIds.has(userId)
+}
+
+function lastSeenRank(member: MemberPayload): number {
+    // Never-seen members rank lowest; every real timestamp is after the epoch.
+    return member.lastSeenAt === null ? 0 : Date.parse(member.lastSeenAt)
 }
 
 function lastSeenLabel(member: MemberPayload): string {
