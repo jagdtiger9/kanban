@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\OAuth\Application\Service;
 
-use App\Mcp\Application\Port\AccessTokenVerifier;
 use App\OAuth\Domain\Repository\OAuthTokenRepository;
 use App\OAuth\Domain\ValueObject\OAuthSecret;
+use App\Shared\Application\Security\AccessTokenVerifier;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\UuidInterface;
 

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Mcp\Infrastructure\Security;
 
-use App\Mcp\Application\Port\AccessTokenVerifier;
 use App\Mcp\Application\Service\McpTokenVerifier;
 use App\Mcp\Domain\ValueObject\McpTokenFormat;
+use App\Shared\Application\Security\AccessTokenVerifier;
 use App\Shared\Infrastructure\Security\SecurityUser;
 use App\User\Domain\Repository\UserRepository;
 use Ramsey\Uuid\Uuid;

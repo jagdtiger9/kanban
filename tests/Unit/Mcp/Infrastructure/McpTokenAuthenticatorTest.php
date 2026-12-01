@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Mcp\Infrastructure;
 
-use App\Mcp\Application\Port\AccessTokenVerifier;
 use App\Mcp\Application\Service\McpTokenVerifier;
 use App\Mcp\Domain\ValueObject\McpToken;
 use App\Mcp\Domain\ValueObject\McpTokenFormat;
 use App\Mcp\Infrastructure\Security\McpTokenAuthenticator;
+use App\Shared\Application\Security\AccessTokenVerifier;
 use App\Tests\Unit\Mcp\Application\InMemoryMcpTokenRepository;
 use App\User\Domain\Repository\UserRepository;
 use PHPUnit\Framework\TestCase;
