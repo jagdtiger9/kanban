@@ -85,6 +85,10 @@ const actionError = ref<string | null>(null)
 
 const isAdmin = computed(() => detail.value?.project.role === 'admin')
 
+function formatTime(iso: string): string {
+    return new Date(iso).toLocaleString()
+}
+
 const memberNames = computed(() => {
     const names = new Map<string, string>()
     for (const member of detail.value?.members ?? []) {
@@ -951,7 +955,7 @@ function openUsersDialog(): void {
                                         </div>
                                         <div class="flex items-start gap-2">
                                             <button type="button"
-                                                    class="min-w-0 flex-1 cursor-pointer rounded-sm text-left break-words focus-visible:outline-2 focus-visible:outline-brand"
+                                                    class="min-w-0 flex-1 cursor-pointer rounded-sm text-left break-words line-clamp-2 focus-visible:outline-2 focus-visible:outline-brand"
                                                     :class="{ 'line-through text-muted': card.occurrence?.state === 'completed' }">
                                                 {{ card.title }}
                                             </button>
@@ -991,6 +995,7 @@ function openUsersDialog(): void {
                                             <span v-if="card.archived" class="rounded bg-active px-1.5 py-0.5 text-body">
                                                 Archived
                                             </span>
+                                            <span class="ml-auto shrink-0 text-xs text-faint">{{ formatTime(card.updatedAt) }}</span>
                                             <CardPeople
                                                 :card-title="card.title"
                                                 :creator-id="card.creatorId"

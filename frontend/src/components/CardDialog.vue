@@ -652,27 +652,39 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
     await saveDescription()
     markdownOpen.value = false
 }
+
+function formatTime(iso: string): string {
+    return new Date(iso).toLocaleString()
+}
 </script>
 
 <template>
     <Modal size="xl" @close="requestClose">
         <template #title>
-            <div v-if="editingTitle" class="flex flex-wrap gap-1 md:gap-3">
-                    <Textarea
-                        v-model="titleDraft"
-                        rows="1" auto-resize maxlength="255"
-                        class="w-full resize-none text-lg font-medium"
-                        id="card-title" autofocus
-                        @keyup.enter="saveTitle" @keyup.esc="cancelEditTitle"/>
-                <Button label="Save" size="small" outlined
-                        :disabled="titleSaving || titleDraft.trim() === ''" @click="saveTitle"/>
-                <Button severity="secondary" label="Cancel" size="small" @click="cancelEditTitle"/>
-            </div>
-            <div v-else
-                 class="cursor-text rounded px-1 hover:bg-raised w-fit font-medium text-lg leading-tight"
-                 title="Click to edit the title"
-                 @click="startEditTitle">
-                {{ title }}
+            <div class="flex flex-wrap justify-between items-center gap-2">
+                <div class="grow">
+                    <div v-if="editingTitle" class="flex gap-1 flex-wrap md:flex-nowrap md:gap-3">
+                        <Textarea
+                            v-model="titleDraft"
+                            rows="1" auto-resize maxlength="255"
+                            class="w-full resize-none text-lg font-medium"
+                            id="card-title" autofocus
+                            @keyup.enter="saveTitle" @keyup.esc="cancelEditTitle"/>
+                        <Button label="Save" size="small" outlined
+                                :disabled="titleSaving || titleDraft.trim() === ''" @click="saveTitle"/>
+                        <Button severity="secondary" label="Cancel" size="small" @click="cancelEditTitle"/>
+                    </div>
+                    <div v-else
+                         class="cursor-text rounded px-1 hover:bg-raised w-fit font-medium text-lg leading-tight"
+                         title="Click to edit the title"
+                         @click="startEditTitle">
+                        {{ title }}
+                    </div>
+                </div>
+                <div class="ml-auto shrink-0 text-xs text-faint">
+                    <div>created: {{ formatTime(card.createdAt) }}</div>
+                    <div>updated: {{ formatTime(card.updatedAt) }}</div>
+                </div>
             </div>
         </template>
         <div>
