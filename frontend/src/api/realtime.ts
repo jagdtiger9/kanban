@@ -11,3 +11,7 @@ export interface RealtimeTokenPayload {
 export function getRealtimeToken(projectId: string): Promise<RealtimeTokenPayload> {
     return api<RealtimeTokenPayload>(`/realtime/token?projectId=${encodeURIComponent(projectId)}`)
 }
+
+export function getOnlinePresenceToken(): Promise<RealtimeTokenPayload> {
+    return api<RealtimeTokenPayload>('/realtime/online-token')
+}

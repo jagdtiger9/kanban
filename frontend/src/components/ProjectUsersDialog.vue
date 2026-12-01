@@ -37,9 +37,9 @@ function isOnline(userId: string): boolean {
 }
 
 function lastSeenLabel(member: MemberPayload): string {
-    if (member.lastSeenAt === null) return 'Never online'
+    if (member.lastSeenAt === null) return 'Never on this board'
     const relative = relativeTime(member.lastSeenAt)
-    return relative === '' ? 'Last seen unknown' : `Last seen ${relative}`
+    return relative === '' ? 'Last board visit unknown' : `Last on this board ${relative}`
 }
 
 async function loadMembers(): Promise<void> {
@@ -67,7 +67,7 @@ onMounted(loadMembers)
                 Checking online status…
             </p>
             <p v-else-if="presenceAvailable === false" class="rounded-lg bg-raised px-3 py-2 text-xs text-faint">
-                Online status is unavailable. Last seen times are still shown.
+                Online status is unavailable. Last board visits are still shown.
             </p>
 
             <p v-if="loading" class="text-faint">Loading…</p>

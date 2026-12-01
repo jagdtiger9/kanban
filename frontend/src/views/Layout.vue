@@ -20,6 +20,7 @@ import { useAuthStore } from '../stores/auth'
 import { useProjectsStore } from '../stores/projects'
 import { useUserEventsStore } from '../stores/userEvents'
 import { useUserRealtime } from '../composables/useUserRealtime'
+import { useOnlinePresence } from '../composables/useOnlinePresence'
 import { useTheme } from '../composables/useTheme'
 import { relativeTime } from '../utils/dates'
 import { isGlobalAdmin } from '../utils/roles'
@@ -37,6 +38,7 @@ const { isDark, toggleTheme } = useTheme()
 const notificationsOpen = ref(false)
 
 useUserRealtime(computed(() => auth.user?.id ?? null))
+useOnlinePresence(computed(() => auth.user?.id ?? null))
 
 watch(
     () => events.unreadCount,

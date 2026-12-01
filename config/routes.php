@@ -9,6 +9,7 @@ use App\Call\Infrastructure\Controller\CallController;
 use App\Common\Infrastructure\Controller\PingController;
 use App\Mcp\Infrastructure\Controller\McpTokenController;
 use App\News\Infrastructure\Controller\NewsController;
+use App\Presence\Infrastructure\Controller\OnlinePresenceController;
 use App\Project\Infrastructure\Controller\ProjectController;
 use App\User\Infrastructure\Controller\AuthController;
 use App\User\Infrastructure\Controller\UserAvatarController;
@@ -205,6 +206,11 @@ $config = Routes::config([
     'api_user_realtime_token' => [
         'path' => '/api/realtime/user-token',
         'controller' => [UserRealtimeController::class, 'token'],
+        'methods' => ['GET'],
+    ],
+    'api_online_presence_token' => [
+        'path' => '/api/realtime/online-token',
+        'controller' => [OnlinePresenceController::class, 'token'],
         'methods' => ['GET'],
     ],
     'api_user_events_list' => [

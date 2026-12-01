@@ -26,6 +26,7 @@ import { useBoardRealtime, type RealtimeChange } from '../composables/useBoardRe
 import { usePresenceHeartbeat } from '../composables/usePresenceHeartbeat'
 import { useTabActivity } from '../composables/useTabActivity'
 import { useAuthStore } from '../stores/auth'
+import { usePresenceStore } from '../stores/presence'
 import UserAvatar from "../components/UserAvatar.vue";
 
 const CARD_EVENT_VERBS: Record<string, string> = {
@@ -190,11 +191,8 @@ const realtimeTick = ref(0)
 let dragging = false
 
 const { isTabActive } = useTabActivity({ idleTimeoutMs: null })
-const {
-    onlineUserIds,
-    presenceAvailable,
-    refreshPresence
-} = useBoardRealtime(projectId, isTabActive, refreshFromRealtime, () => !dragging)
+const presence = usePresenceStore()
+useBoardRealtime(projectId, isTabActive, refreshFromRealtime, () => !dragging)
 usePresenceHeartbeat(projectId, isTabActive)
 
 async function refreshFromRealtime(change: RealtimeChange): Promise<void> {
@@ -769,7 +767,6 @@ function closeCard(): void {
 
 function openUsersDialog(): void {
     showUsersDialog.value = true
-    void refreshPresence()
 }
 </script>
 
@@ -1100,8 +1097,8 @@ function openUsersDialog(): void {
         <ProjectUsersDialog
             v-if="showUsersDialog"
             :project-id="projectId"
-            :online-user-ids="onlineUserIds"
-            :presence-available="presenceAvailable"
+            :online-user-ids="presence.onlineUserIds"
+            :presence-available="presence.available"
             @close="showUsersDialog = false"
         />
     </main>

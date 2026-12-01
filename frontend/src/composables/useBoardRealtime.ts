@@ -1,26 +1,11 @@
-import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
-import {
-    Centrifuge,
-    type ClientInfo,
-    type JoinContext,
-    type LeaveContext,
-    type PublicationContext,
-    type Subscription,
-} from 'centrifuge'
+import { onBeforeUnmount, watch, type Ref } from 'vue'
+import { Centrifuge, type PublicationContext, type Subscription } from 'centrifuge'
 import { getRealtimeToken, type RealtimeTokenPayload } from '../api/realtime'
 
 export interface RealtimeChange {
     event: string
     actorId: string | null
     cardId: string | null
-}
-
-export interface BoardRealtime {
-    /** User IDs with at least one live connection on this project's channel. */
-    onlineUserIds: Ref<ReadonlySet<string>>
-    /** null while the first presence lookup runs, false when the server refuses presence. */
-    presenceAvailable: Ref<boolean | null>
-    refreshPresence: () => Promise<void>
 }
 
 const REFRESH_DELAY_MS = 300
@@ -37,56 +22,21 @@ function parseChange(data: unknown): RealtimeChange | null {
     }
 }
 
+/**
+ * Subscribes to the project's board channel for change events while the tab is
+ * active. Online presence is tracked separately by `useOnlinePresence`.
+ */
 export function useBoardRealtime(
     projectId: Ref<string>,
-    isActive: Ref<boolean>,
+    isTabActive: Ref<boolean>,
     onChange: (change: RealtimeChange) => void,
     canRefresh: () => boolean = () => true,
-): BoardRealtime {
-    const onlineUserIds = ref<ReadonlySet<string>>(new Set())
-    const presenceAvailable = ref<boolean | null>(null)
-
+): void {
     let client: Centrifuge | null = null
     let subscription: Subscription | null = null
     let refreshTimer: ReturnType<typeof setTimeout> | null = null
     let pendingChange: RealtimeChange | null = null
     let generation = 0
-
-    // One user can hold several connections (tabs). Presence is per connection,
-    // so online users are the distinct users across the present client IDs.
-    let presentClients = new Map<string, string>()
-
-    function publishPresence(): void {
-        onlineUserIds.value = new Set([...presentClients.values()].filter((userId) => userId !== ''))
-    }
-
-    function applyPresence(clients: Record<string, ClientInfo>): void {
-        presentClients = new Map(Object.values(clients).map((info) => [info.client, info.user]))
-        publishPresence()
-    }
-
-    async function refreshPresence(): Promise<void> {
-        const active = subscription
-        const current = generation
-        if (active === null) {
-            presenceAvailable.value = false
-            return
-        }
-        if (active.state !== 'subscribed') {
-            // A pending (re)subscribe will refresh presence on its `subscribed` event.
-            presenceAvailable.value = null
-            return
-        }
-        try {
-            const result = await active.presence()
-            if (current !== generation) return
-            applyPresence(result.clients)
-            presenceAvailable.value = true
-        } catch {
-            if (current !== generation) return
-            presenceAvailable.value = false
-        }
-    }
 
     function schedule(change: RealtimeChange): void {
         pendingChange = change
@@ -113,9 +63,6 @@ export function useBoardRealtime(
             refreshTimer = null
         }
         pendingChange = null
-        presentClients = new Map()
-        onlineUserIds.value = new Set()
-        presenceAvailable.value = null
         client?.disconnect()
         client = null
         subscription = null
@@ -142,24 +89,14 @@ export function useBoardRealtime(
             token: initial.subscriptionToken,
             getToken: async () => (await fetchToken(id)).subscriptionToken,
             recoverable: true,
-            joinLeave: true,
         })
         let subscribedOnce = false
         active.on('subscribed', () => {
-            void refreshPresence()
             if (subscribedOnce) {
                 schedule({ event: 'reconnect', actorId: null, cardId: null })
                 return
             }
             subscribedOnce = true
-        })
-        active.on('join', (ctx: JoinContext) => {
-            presentClients.set(ctx.info.client, ctx.info.user)
-            publishPresence()
-        })
-        active.on('leave', (ctx: LeaveContext) => {
-            presentClients.delete(ctx.info.client)
-            publishPresence()
         })
         active.on('publication', (ctx: PublicationContext) => {
             const change = parseChange(ctx.data)
@@ -167,22 +104,19 @@ export function useBoardRealtime(
         })
         client = instance
         subscription = active
-        if (isActive.value) active.subscribe()
+        if (isTabActive.value) active.subscribe()
         instance.connect()
     }
 
-    watch(isActive, (active) => {
+    watch(isTabActive, (active) => {
         if (subscription === null) return
         if (active) {
             subscription.subscribe()
             return
         }
-        // Dropping the subscription removes this client from the channel presence;
-        // the position is kept, so a resubscribe recovers missed publications.
+        // Dropping the subscription removes this client from the channel; the
+        // position is kept, so a resubscribe recovers missed publications.
         subscription.unsubscribe()
-        presentClients = new Map()
-        publishPresence()
-        presenceAvailable.value = null
     })
 
     watch(
@@ -195,6 +129,4 @@ export function useBoardRealtime(
     )
 
     onBeforeUnmount(teardown)
-
-    return { onlineUserIds, presenceAvailable, refreshPresence }
 }
