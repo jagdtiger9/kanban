@@ -35,4 +35,23 @@ final class DoctrineBoardRepository extends ServiceEntityRepository implements B
     {
         return $this->findOneBy(['projectId' => $projectId]);
     }
+
+    public function findByProjects(array $projectIds): array
+    {
+        if ($projectIds === []) {
+            return [];
+        }
+        $boards = $this->createQueryBuilder('b')
+            ->where('b.projectId IN (:projectIds)')
+            ->setParameter('projectIds', $projectIds)
+            ->getQuery()
+            ->getResult();
+
+        $byProject = [];
+        foreach ($boards as $board) {
+            $byProject[(string) $board->projectId()] = $board;
+        }
+
+        return $byProject;
+    }
 }

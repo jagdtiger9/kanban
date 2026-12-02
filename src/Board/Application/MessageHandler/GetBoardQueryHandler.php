@@ -13,6 +13,7 @@ use App\Board\Domain\Repository\BoardRepository;
 use App\Board\Domain\Repository\CardActivityRepository;
 use App\Board\Domain\Repository\CardOccurrenceRepository;
 use App\Board\Domain\Repository\CardRepository;
+use App\Board\Domain\Repository\ColumnDailySettingRepository;
 use App\Board\Domain\Repository\ColumnRepository;
 use App\Board\Domain\Repository\LabelRepository;
 use App\Board\Domain\Repository\ProjectViewRepository;
@@ -36,13 +37,14 @@ final class GetBoardQueryHandler
         private ProjectViewRepository $projectViewRepository,
         private CardActivityRepository $cardActivityRepository,
         private CardOccurrenceRepository $occurrenceRepository,
+        private ColumnDailySettingRepository $dailySettingRepository,
         private OccurrenceCalculator $calculator,
         private MembershipGuard $guard,
     ) {
     }
 
     /**
-     * @return array{boardId: UuidInterface, columns: list<Column>, cards: list<Card>, labels: list<Label>, unseenCounts: array<string, int>, occurrences: array<string, array{state: string, period: string}>}
+     * @return array{boardId: UuidInterface, columns: list<Column>, cards: list<Card>, labels: list<Label>, unseenCounts: array<string, int>, occurrences: array<string, array{state: string, period: string}>, dailySettings: array<string, string>}
      */
     public function __invoke(GetBoardQuery $query): array
     {
@@ -90,7 +92,21 @@ final class GetBoardQueryHandler
                 $baseline->firstSeenAt(),
             ),
             'occurrences' => $this->occurrences($cards),
+            'dailySettings' => $this->dailySettings($actorId),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function dailySettings(UuidInterface $actorId): array
+    {
+        $settings = [];
+        foreach ($this->dailySettingRepository->findByUser($actorId) as $setting) {
+            $settings[(string) $setting->columnId()] = $setting->mode()->value;
+        }
+
+        return $settings;
     }
 
     /**

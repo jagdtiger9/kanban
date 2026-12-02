@@ -10,18 +10,17 @@ import Select from 'primevue/select'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import * as boardApi from '../api/board'
-import type { BoardCardPayload, CardPayload, ColumnKind, ColumnPayload, LabelPayload } from '../api/board'
+import type { BoardCardPayload, CardPayload, ColumnKind, ColumnPayload, DailyTasksMode, LabelPayload } from '../api/board'
 import * as projectsApi from '../api/projects'
 import type { ProjectDetail } from '../api/projects'
 import { ApiError } from '../api/client'
+import BoardColumn from '../components/BoardColumn.vue'
 import CallBadge from '../call/CallBadge.vue'
 import CallButton from '../call/CallButton.vue'
 import CardDialog from '../components/CardDialog.vue'
-import CardPeople from '../components/CardPeople.vue'
 import LabelsDialog from '../components/LabelsDialog.vue'
 import ProjectUsersDialog from '../components/ProjectUsersDialog.vue'
 import RenameColumnDialog from '../components/RenameColumnDialog.vue'
-import StickerCard from '../components/StickerCard.vue'
 import { useBoardRealtime, type RealtimeChange } from '../composables/useBoardRealtime'
 import { usePresenceHeartbeat } from '../composables/usePresenceHeartbeat'
 import { useTabActivity } from '../composables/useTabActivity'
@@ -85,10 +84,6 @@ const actionError = ref<string | null>(null)
 
 const isAdmin = computed(() => detail.value?.project.role === 'admin')
 
-function formatTime(iso: string): string {
-    return new Date(iso).toLocaleString()
-}
-
 const memberNames = computed(() => {
     const names = new Map<string, string>()
     for (const member of detail.value?.members ?? []) {
@@ -129,10 +124,6 @@ const labelNames = computed(() => {
     return names
 })
 
-function labelColor(labelId: string): string | undefined {
-    return labelColors.value.get(labelId)
-}
-
 function columnCards(columnId: string): BoardCardPayload[] {
     return cards.value
         .filter((card) => card.columnId === columnId && !card.archived)
@@ -156,10 +147,6 @@ function columnUnseen(columnId: string): number {
     return unseenByColumn.value.get(columnId) ?? 0
 }
 
-function unseenLabel(count: number): string {
-    return count === 1 ? '1 new event' : `${count} new events`
-}
-
 const boardEl = ref<HTMLElement | null>(null)
 let sortable: Sortable | null = null
 const cardSortables: Sortable[] = []
@@ -174,7 +161,6 @@ const COLUMN_KINDS: { label: string; value: ColumnKind }[] = [
 ]
 
 const addingCardColumnId = ref<string | null>(null)
-const newCardTitle = ref('')
 
 const openColumnMenuId = ref<string | null>(null)
 const cardMenuPopover = ref<InstanceType<typeof Popover> | null>(null)
@@ -235,17 +221,6 @@ function markSeen(cardId: string): Promise<void> {
 
 function canToggleCompletion(card: BoardCardPayload): boolean {
     return card.executorId === null || card.executorId === auth.user?.id
-}
-
-function occurrenceTitle(card: BoardCardPayload): string {
-    const occurrence = card.occurrence
-    if (occurrence === null) return ''
-    if (occurrence.state === 'pending') {
-        return canToggleCompletion(card)
-            ? `Mark completed for ${occurrence.period}`
-            : `Waiting to be completed for ${occurrence.period}`
-    }
-    return canToggleCompletion(card) ? 'Mark uncompleted' : `Completed for ${occurrence.period}`
 }
 
 async function toggleOccurrence(card: BoardCardPayload): Promise<void> {
@@ -529,6 +504,20 @@ function toggleColumnMenu(column: ColumnPayload): void {
     openColumnMenuId.value = openColumnMenuId.value === column.id ? null : column.id
 }
 
+async function setDailyTasks(column: ColumnPayload, mode: DailyTasksMode | null): Promise<void> {
+    openColumnMenuId.value = null
+    if (column.dailyTasks === mode) return
+    actionError.value = null
+    const previous = column.dailyTasks
+    column.dailyTasks = mode
+    try {
+        await boardApi.setColumnDailyTasks(column.id, mode)
+    } catch (e) {
+        column.dailyTasks = previous
+        actionError.value = e instanceof ApiError ? e.message : 'Failed to update daily tasks'
+    }
+}
+
 async function addColumn(): Promise<void> {
     const name = newColumnName.value.trim()
     if (name === '') return
@@ -608,20 +597,18 @@ async function purgeColumn(column: ColumnPayload): Promise<void> {
 
 function startAddCard(columnId: string): void {
     addingCardColumnId.value = columnId
-    newCardTitle.value = ''
 }
 
 function cancelAddCard(): void {
     addingCardColumnId.value = null
-    newCardTitle.value = ''
 }
 
-async function addCard(columnId: string): Promise<void> {
-    const title = newCardTitle.value.trim()
-    if (title === '') return
+async function addCard(columnId: string, title: string): Promise<void> {
+    const trimmed = title.trim()
+    if (trimmed === '') return
     actionError.value = null
     try {
-        const card = await boardApi.createCard(columnId, title)
+        const card = await boardApi.createCard(columnId, trimmed)
         cards.value.push({ ...card, unseenCount: 0, occurrence: null })
         cancelAddCard()
     } catch (e) {
@@ -730,7 +717,6 @@ watch(projectId, async () => {
     newColumnName.value = ''
     newColumnKind.value = 'task'
     addingCardColumnId.value = null
-    newCardTitle.value = ''
     showArchived.value = false
     activeCard.value = null
     showLabelsDialog.value = false
@@ -890,151 +876,33 @@ function openUsersDialog(): void {
                         </div>
                     </div>
                 </div>
-                <div
+                <BoardColumn
                     v-for="column in columns" :key="column.id"
-                    class="board-column relative flex max-h-full w-full shrink-0 snap-start flex-col rounded-xl bg-panel sm:w-72">
-                    <div class="flex items-center border-b border-line">
-                        <div class="column-drag-handle flex min-w-0 flex-1 items-center gap-2 cursor-grab px-3 py-2 active:cursor-grabbing">
-                            <i v-if="column.kind === 'sticker'" class="fa-solid fa-note-sticky shrink-0 text-xs text-muted" title="Sticker column" aria-hidden="true"/>
-                            <span class="min-w-0 truncate font-semibold">{{ column.name }}</span>
-                            <span
-                                v-if="columnUnseen(column.id) > 0"
-                                class="shrink-0 rounded-full bg-brand/15 px-1.5 py-0.5 text-xs font-medium text-brand-text"
-                                :aria-label="unseenLabel(columnUnseen(column.id))">{{ columnUnseen(column.id) }}</span>
-                        </div>
-                        <Button
-                            label="⋯" aria-label="Column actions"
-                            severity="secondary" size="small" text
-                            @click.stop="toggleColumnMenu(column)"/>
-                        <div
-                            v-if="openColumnMenuId === column.id"
-                            class="absolute right-2 top-10 z-10 w-40 rounded-lg border border-line-strong bg-raised py-1 shadow-xl">
-                            <Button
-                                severity="secondary" text size="small" class="w-full justify-start" label="Rename"
-                                @click="renameTarget = column"/>
-                            <Button
-                                v-if="column.kind === 'sticker' && columnCards(column.id).length > 0"
-                                severity="danger" text size="small" class="w-full justify-start" label="Remove all cards"
-                                @click="askPurgeColumn(column)"/>
-                            <Button
-                                v-if="isAdmin"
-                                severity="danger" text size="small" class="w-full justify-start" label="Delete"
-                                @click="askDelete(column)"/>
-                        </div>
-                    </div>
-                    <div class="flex min-h-0 flex-col gap-1 p-2">
-                        <div
-                            :data-column-id="column.id"
-                            :data-column-kind="column.kind"
-                            class="card-list -mx-1 flex min-h-10 flex-col gap-1.5 overflow-y-auto px-1 pb-1">
-                            <template v-if="column.kind === 'sticker'">
-                                <StickerCard
-                                    v-for="card in columnCards(column.id)"
-                                    :key="card.id"
-                                    :card="card"
-                                    :can-toggle="canToggleCompletion(card)"
-                                    @toggle="toggleSticker(card)"
-                                    @open="setActiveCard(card)"
-                                    @remove="askDeleteSticker(card)"/>
-                            </template>
-                            <template v-else>
-                                <Card
-                                    v-for="card in columnCards(column.id)"
-                                    :key="card.id"
-                                    class="board-card w-full shrink-0 cursor-pointer rounded-lg border border-line bg-raised shadow-card transition-colors hover:border-line-emphasis"
-                                    :class="{ 'opacity-50': card.archived }"
-                                    :data-card-id="card.id"
-                                    @click="setActiveCard(card)">
-                                    <template #content>
-                                        <div v-if="card.labelIds.length > 0" class="mb-1.5 flex flex-wrap gap-1">
-                                        <span
-                                            v-for="labelId in card.labelIds" :key="labelId"
-                                            class="h-2 w-6 rounded-sm"
-                                            :title="labelNames.get(labelId)"
-                                            :style="{ backgroundColor: labelColor(labelId) ?? '#52525b' }"/>
-                                        </div>
-                                        <div class="flex items-start gap-2">
-                                            <button
-                                                type="button"
-                                                class="min-w-0 flex-1 cursor-pointer rounded-sm text-left break-words line-clamp-2 focus-visible:outline-2 focus-visible:outline-brand"
-                                                :class="{ 'line-through text-muted': card.occurrence?.state === 'completed' }"
-                                                :title="card.title">
-                                                {{ card.title }}
-                                            </button>
-                                            <span
-                                                v-if="card.unseenCount > 0"
-                                                class="mt-0.5 shrink-0 rounded-full bg-brand/15 px-1.5 py-0.5 text-xs font-semibold text-brand-text"
-                                                :title="unseenLabel(card.unseenCount)"
-                                                :aria-label="unseenLabel(card.unseenCount)">{{ card.unseenCount }}</span>
-                                            <template v-if="card.occurrence !== null">
-                                                <button
-                                                    v-if="canToggleCompletion(card)"
-                                                    type="button"
-                                                    class="occurrence-pill mt-0.5 shrink-0 cursor-pointer rounded-full px-1.5 py-0.5 text-sm font-semibold"
-                                                    :class="card.occurrence.state === 'pending' ? 'bg-brand/15 text-brand-text' : 'bg-active text-muted'"
-                                                    :title="occurrenceTitle(card)"
-                                                    :aria-label="occurrenceTitle(card)"
-                                                    @click.stop="toggleOccurrence(card)">
-                                                    <i :class="card.occurrence.state === 'pending' ? 'fa-regular fa-circle-check' : 'fa-solid fa-circle-check'" aria-hidden="true"/>
-                                                </button>
-                                                <span
-                                                    v-else
-                                                    class="occurrence-pill mt-0.5 shrink-0 rounded-full px-1.5 py-0.5 text-sm font-semibold"
-                                                    :class="card.occurrence.state === 'pending' ? 'bg-brand/15 text-brand-text' : 'bg-active text-muted'"
-                                                    :title="occurrenceTitle(card)"
-                                                    :aria-label="occurrenceTitle(card)">
-                                                    <i :class="card.occurrence.state === 'pending' ? 'fa-regular fa-circle-check' : 'fa-solid fa-circle-check'" aria-hidden="true"/>
-                                                </span>
-                                            </template>
-                                            <Button
-                                                class="card-menu -my-1 -mr-1 shrink-0"
-                                                label="⋯" aria-label="Card actions"
-                                                severity="secondary" size="small" text
-                                                @click.stop="toggleCardMenu($event, card)"/>
-                                        </div>
-                                        <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
-                                            <span v-if="card.dueDate">Due {{ card.dueDate }}</span>
-                                            <span v-if="card.archived" class="rounded bg-active px-1.5 py-0.5 text-body">
-                                                Archived
-                                            </span>
-                                            <span class="ml-auto shrink-0 text-xs text-faint">
-                                                {{ formatTime(card.createdAt) }}
-                                            </span>
-                                            <CardPeople
-                                                :card-title="card.title"
-                                                :creator-id="card.creatorId"
-                                                :executor-id="card.executorId"
-                                                :assignee-ids="card.assigneeIds"
-                                                :member-names="memberNames"
-                                                :member-avatars="memberAvatars"
-                                                :member-colors="memberColors"/>
-                                        </div>
-                                    </template>
-                                </Card>
-                            </template>
-                            <p v-if="columnCards(column.id).length === 0" class="px-2 py-1 text-xs text-faint">
-                                {{ column.kind === 'sticker' ? 'No stickers yet' : 'No cards yet' }}
-                            </p>
-                        </div>
-
-                        <div v-if="addingCardColumnId === column.id" class="mt-1">
-                            <InputText
-                                v-model="newCardTitle"
-                                class="w-full" autofocus
-                                :placeholder="column.kind === 'sticker' ? 'Sticker text' : 'Card title'"
-                                @keydown.enter="addCard(column.id)" @keydown.esc="cancelAddCard"/>
-                            <div class="mt-1.5 flex gap-2">
-                                <Button label="Add" size="small" :disabled="newCardTitle.trim() === ''" @click="addCard(column.id)"/>
-                                <Button severity="secondary" size="small" label="Cancel" @click="cancelAddCard"/>
-                            </div>
-                        </div>
-                        <Button
-                            v-else @click="startAddCard(column.id)"
-                            severity="secondary" text size="small"
-                            :label="column.kind === 'sticker' ? '+ Add sticker' : '+ Add card'"
-                            class="mt-1 w-full justify-start text-body hover:bg-raised"/>
-                    </div>
-                </div>
+                    :column="column"
+                    :cards="columnCards(column.id)"
+                    :unseen-count="columnUnseen(column.id)"
+                    :menu-open="openColumnMenuId === column.id"
+                    :adding-card="addingCardColumnId === column.id"
+                    :is-admin="isAdmin"
+                    :current-user-id="auth.user?.id ?? null"
+                    :member-names="memberNames"
+                    :member-avatars="memberAvatars"
+                    :member-colors="memberColors"
+                    :label-names="labelNames"
+                    :label-colors="labelColors"
+                    @toggle-menu="toggleColumnMenu(column)"
+                    @rename="renameTarget = column"
+                    @set-daily-mode="setDailyTasks(column, $event)"
+                    @purge="askPurgeColumn(column)"
+                    @delete="askDelete(column)"
+                    @open-card="setActiveCard"
+                    @toggle-card-menu="toggleCardMenu"
+                    @toggle-occurrence="toggleOccurrence"
+                    @toggle-sticker="toggleSticker"
+                    @delete-sticker="askDeleteSticker"
+                    @start-add-card="startAddCard(column.id)"
+                    @add-card="addCard"
+                    @cancel-add-card="cancelAddCard"/>
 
                 <div v-if="addingColumn" class="w-full shrink-0 snap-start rounded-xl border border-line-strong bg-panel p-2 sm:w-72">
                     <InputText

@@ -18,5 +18,15 @@ interface CardRepository
     /** @return list<Card> ordered by position */
     public function findByColumn(UuidInterface $columnId): array;
 
+    /**
+     * Active cards (neither archived nor completed) in the given columns,
+     * with assignees fetched eagerly.
+     *
+     * @param list<UuidInterface> $columnIds
+     *
+     * @return list<Card> ordered by position
+     */
+    public function findActiveByColumns(array $columnIds, bool $recurringOnly = false): array;
+
     public function countByColumn(UuidInterface $columnId): int;
 }

@@ -36,6 +36,26 @@ final class DoctrineColumnRepository extends ServiceEntityRepository implements 
         return $this->findBy(['boardId' => $boardId], ['position' => 'ASC']);
     }
 
+    public function findByBoards(array $boardIds): array
+    {
+        if ($boardIds === []) {
+            return [];
+        }
+        $columns = $this->createQueryBuilder('c')
+            ->where('c.boardId IN (:boardIds)')
+            ->setParameter('boardIds', $boardIds)
+            ->orderBy('c.position', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        $byBoard = [];
+        foreach ($columns as $column) {
+            $byBoard[(string) $column->boardId()][] = $column;
+        }
+
+        return $byBoard;
+    }
+
     public function remove(Column $column): void
     {
         $em = $this->getEntityManager();

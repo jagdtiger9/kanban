@@ -9,12 +9,15 @@ use App\Board\Application\MessageHandler\GetBoardQueryHandler;
 use App\Board\Domain\Entity\Board;
 use App\Board\Domain\Entity\Card;
 use App\Board\Domain\Entity\Column;
+use App\Board\Domain\Entity\ColumnDailySetting;
 use App\Board\Domain\Entity\Label;
 use App\Board\Domain\Entity\ProjectView;
+use App\Board\Domain\Enum\DailyTasksMode;
 use App\Board\Domain\Repository\BoardRepository;
 use App\Board\Domain\Repository\CardActivityRepository;
 use App\Board\Domain\Repository\CardOccurrenceRepository;
 use App\Board\Domain\Repository\CardRepository;
+use App\Board\Domain\Repository\ColumnDailySettingRepository;
 use App\Board\Domain\Repository\ColumnRepository;
 use App\Board\Domain\Repository\LabelRepository;
 use App\Board\Domain\Repository\ProjectViewRepository;
@@ -43,6 +46,7 @@ final class GetBoardQueryHandlerTest extends TestCase
     private ProjectViewRepository $projectViewRepository;
     private CardActivityRepository $cardActivityRepository;
     private CardOccurrenceRepository $occurrenceRepository;
+    private ColumnDailySettingRepository $dailySettingRepository;
     private ProjectMemberRepository $memberRepository;
     private UserRepository $userRepository;
 
@@ -56,6 +60,7 @@ final class GetBoardQueryHandlerTest extends TestCase
         $this->projectViewRepository = $this->createMock(ProjectViewRepository::class);
         $this->cardActivityRepository = $this->createMock(CardActivityRepository::class);
         $this->occurrenceRepository = $this->createMock(CardOccurrenceRepository::class);
+        $this->dailySettingRepository = $this->createMock(ColumnDailySettingRepository::class);
         $this->memberRepository = $this->createMock(ProjectMemberRepository::class);
         $this->userRepository = $this->createMock(UserRepository::class);
     }
@@ -75,6 +80,7 @@ final class GetBoardQueryHandlerTest extends TestCase
         ?ProjectView $baseline = null,
         ?\Closure $countUnseen = null,
         ?\Closure $completedPeriods = null,
+        ?\Closure $dailySettings = null,
     ): GetBoardQueryHandler {
         $this->projectRepository->method('findById')->willReturn($project);
         $this->boardRepository->method('findByProject')->willReturn($board);
@@ -91,6 +97,9 @@ final class GetBoardQueryHandlerTest extends TestCase
         $this->occurrenceRepository->method('findCompletedPeriodsByCards')->willReturnCallback(
             $completedPeriods ?? static fn(): array => [],
         );
+        $this->dailySettingRepository->method('findByUser')->willReturnCallback(
+            $dailySettings ?? static fn(): array => [],
+        );
 
         return new GetBoardQueryHandler(
             $this->projectRepository,
@@ -101,6 +110,7 @@ final class GetBoardQueryHandlerTest extends TestCase
             $this->projectViewRepository,
             $this->cardActivityRepository,
             $this->occurrenceRepository,
+            $this->dailySettingRepository,
             new OccurrenceCalculator(),
             new MembershipGuard($this->memberRepository, $this->userRepository),
         );
@@ -127,6 +137,29 @@ final class GetBoardQueryHandlerTest extends TestCase
         self::assertSame($labels, $result['labels']);
         self::assertSame([], $result['unseenCounts']);
         self::assertSame([], $result['occurrences']);
+        self::assertSame([], $result['dailySettings']);
+    }
+
+    public function testReturnsViewerDailySettings(): void
+    {
+        $project = Project::create(Uuid::uuid4(), 'P');
+        $board = Board::create(Uuid::uuid4(), $project->id(), 'P');
+        $actorId = Uuid::uuid4();
+        $member = ProjectMember::create(Uuid::uuid4(), $project->id(), $actorId, MemberRole::Member);
+        $column = Column::create(Uuid::uuid4(), $board->id(), 'To Do', 0);
+        $setting = ColumnDailySetting::create(Uuid::uuid4(), $actorId, $column->id(), DailyTasksMode::Assigned);
+
+        $result = $this->handler(
+            $project,
+            $board,
+            $member,
+            [$column],
+            [],
+            [],
+            dailySettings: static fn(): array => [$setting],
+        )->__invoke(new GetBoardQuery((string) $project->id(), (string) $actorId));
+
+        self::assertSame([(string) $column->id() => 'assigned'], $result['dailySettings']);
     }
 
     public function testCreatesBaselineAndReturnsUnseenCountsOnFirstLoad(): void

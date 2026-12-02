@@ -3,11 +3,14 @@ import type { AttachmentPayload } from './attachments'
 
 export type ColumnKind = 'task' | 'sticker'
 
+export type DailyTasksMode = 'all' | 'assigned'
+
 export interface ColumnPayload {
     id: string
     name: string
     position: number
     kind: ColumnKind
+    dailyTasks: DailyTasksMode | null
     createdAt: string
 }
 
@@ -97,6 +100,21 @@ export function deleteColumn(columnId: string): Promise<void> {
 
 export function purgeColumnCards(columnId: string): Promise<void> {
     return api<void>(`/columns/${columnId}/cards`, { method: 'DELETE' })
+}
+
+export interface ColumnDailyTasksPayload {
+    columnId: string
+    dailyTasks: DailyTasksMode | null
+}
+
+export function setColumnDailyTasks(
+    columnId: string,
+    dailyTasks: DailyTasksMode | null,
+): Promise<ColumnDailyTasksPayload> {
+    return api<ColumnDailyTasksPayload>(`/columns/${columnId}/daily-tasks`, {
+        method: 'PUT',
+        body: JSON.stringify({ dailyTasks }),
+    })
 }
 
 export function reorderColumn(columnId: string, targetIndex: number): Promise<void> {

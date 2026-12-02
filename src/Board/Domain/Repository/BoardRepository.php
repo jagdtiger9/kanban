@@ -14,4 +14,11 @@ interface BoardRepository
     public function findById(UuidInterface $id): ?Board;
 
     public function findByProject(UuidInterface $projectId): ?Board;
+
+    /**
+     * @param list<UuidInterface> $projectIds
+     *
+     * @return array<string, Board> keyed by project id
+     */
+    public function findByProjects(array $projectIds): array;
 }

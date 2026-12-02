@@ -7,6 +7,7 @@ use App\Board\Infrastructure\Controller\BoardController;
 use App\Board\Infrastructure\Controller\RealtimeController;
 use App\Call\Infrastructure\Controller\CallController;
 use App\Common\Infrastructure\Controller\PingController;
+use App\Daily\Infrastructure\Controller\DailyController;
 use App\Mcp\Infrastructure\Controller\McpTokenController;
 use App\Mcp\Infrastructure\Controller\ProtectedResourceController;
 use App\OAuth\Infrastructure\Controller\AuthorizationServerController;
@@ -259,6 +260,11 @@ $config = Routes::config([
         'controller' => [BoardController::class, 'get'],
         'methods' => ['GET'],
     ],
+    'api_daily_get' => [
+        'path' => '/api/daily',
+        'controller' => [DailyController::class, 'get'],
+        'methods' => ['GET'],
+    ],
     'api_realtime_token' => [
         'path' => '/api/realtime/token',
         'controller' => [RealtimeController::class, 'token'],
@@ -363,6 +369,11 @@ $config = Routes::config([
         'path' => '/api/columns/{columnId}/cards',
         'controller' => [BoardController::class, 'purgeColumnCards'],
         'methods' => ['DELETE'],
+    ],
+    'api_column_daily_tasks' => [
+        'path' => '/api/columns/{columnId}/daily-tasks',
+        'controller' => [BoardController::class, 'setColumnDailyTasks'],
+        'methods' => ['PUT'],
     ],
     'api_card_create' => [
         'path' => '/api/columns/{columnId}/cards',

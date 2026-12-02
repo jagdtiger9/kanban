@@ -31,6 +31,7 @@ use App\Board\Application\Message\Command\SetCardLabelsCommand;
 use App\Board\Application\Message\Command\SetCardLinkedCardCommand;
 use App\Board\Application\Message\Command\SetCardRecurrenceCommand;
 use App\Board\Application\Message\Command\SetChecklistItemDoneCommand;
+use App\Board\Application\Message\Command\SetColumnDailySettingCommand;
 use App\Board\Application\Message\Command\UncompleteCardCommand;
 use App\Board\Application\Message\Command\UpdateCardContentCommand;
 use App\Board\Application\Message\Command\UpdateCommentCommand;
@@ -69,7 +70,10 @@ final class BoardController extends AbstractController
         return $this->json([
             'boardId' => (string)$result['boardId'],
             'columns' => array_map(
-                fn(Column $column): array => $this->columnPayload($column),
+                fn(Column $column): array => $this->columnPayload(
+                    $column,
+                    $result['dailySettings'][(string)$column->id()] ?? null,
+                ),
                 $result['columns'],
             ),
             'cards' => array_map(
@@ -148,6 +152,13 @@ final class BoardController extends AbstractController
         $command->actorId = $this->actorId($security);
 
         return $this->json($this->columnPayload($this->commandBus->dispatch($command)));
+    }
+
+    public function setColumnDailyTasks(SetColumnDailySettingCommand $command, Security $security): JsonResponse
+    {
+        $command->actorId = $this->actorId($security);
+
+        return $this->json($this->commandBus->dispatch($command));
     }
 
     public function deleteColumn(DeleteColumnCommand $command, Security $security): Response
@@ -388,13 +399,14 @@ final class BoardController extends AbstractController
     /**
      * @return array{id: string, name: string, position: int, kind: string, createdAt: string}
      */
-    private function columnPayload(Column $column): array
+    private function columnPayload(Column $column, ?string $dailyTasks = null): array
     {
         return [
             'id' => (string)$column->id(),
             'name' => $column->name(),
             'position' => $column->position(),
             'kind' => $column->kind()->value,
+            'dailyTasks' => $dailyTasks,
             'createdAt' => $column->createdAt()->format(\DateTimeInterface::ATOM),
         ];
     }

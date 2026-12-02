@@ -39,6 +39,31 @@ final class DoctrineColumnRepositoryTest extends DatabaseTestCase
         ));
     }
 
+    public function testFindByBoardsGroupsByBoardAndOrdersByPosition(): void
+    {
+        $boardA = Uuid::uuid4();
+        $boardB = Uuid::uuid4();
+        $a2 = Column::create(Uuid::uuid4(), $boardA, 'A second', 2);
+        $a0 = Column::create(Uuid::uuid4(), $boardA, 'A first', 0);
+        $b0 = Column::create(Uuid::uuid4(), $boardB, 'B first', 0);
+        foreach ([$a2, $a0, $b0] as $column) {
+            $this->repo->save($column);
+        }
+        $this->em()->clear();
+
+        $grouped = $this->repo->findByBoards([$boardA, $boardB]);
+
+        self::assertSame(['A first', 'A second'], array_map(
+            static fn(Column $c): string => $c->name(),
+            $grouped[(string) $boardA],
+        ));
+        self::assertSame(['B first'], array_map(
+            static fn(Column $c): string => $c->name(),
+            $grouped[(string) $boardB],
+        ));
+        self::assertSame([], $this->repo->findByBoards([]));
+    }
+
     public function testKindRoundTrip(): void
     {
         $boardId = Uuid::uuid4();

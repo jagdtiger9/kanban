@@ -203,6 +203,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_user_events_unread_count' => self::userRoute(200),
             'api_user_events_seen' => self::userRoute(204),
             'api_user_events_item_seen' => self::userRoute(204),
+            'api_daily_get' => self::userRoute(200),
 
             // Public
             'api_ping' => self::publicRoute(200),
@@ -245,6 +246,9 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_label_update' => self::memberRoute(200),
             // Sticker cards are member-managed: any member may purge a sticker column.
             'api_column_cards_purge' => self::memberRoute(204),
+            // Daily column flags are stored per user; a global admin without a
+            // membership has nowhere to store the flag.
+            'api_column_daily_tasks' => ['anon' => 401, 'outsider' => 403, 'member' => 200, 'other' => 200, 'admin' => 200, 'global' => 403, 'news' => 403],
             // Favourites are stored on the actor's own membership row; a global
             // admin without a membership has nowhere to store the flag.
             'api_project_set_favourite' => ['anon' => 401, 'outsider' => 403, 'member' => 204, 'other' => 204, 'admin' => 204, 'global' => 403, 'news' => 403],
@@ -539,6 +543,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_user_events_unread_count' => ['GET', '/api/user-events/unread-count', null],
             'api_user_events_seen' => ['POST', '/api/user-events/seen', null],
             'api_user_events_item_seen' => ['POST', '/api/user-events/' . Uuid::uuid4() . '/seen', null],
+            'api_daily_get' => ['GET', '/api/daily', null],
             'api_auth_password' => ['POST', '/api/auth/password', ['currentPassword' => 'secret123', 'newPassword' => 'newsecret123', 'newPasswordConfirmation' => 'newsecret123']],
             'api_user_avatar_update' => ['POST', '/api/users/me/avatar', null, ['file' => $this->uploadedImageFile()]],
             'api_user_avatar_delete' => ['DELETE', '/api/users/me/avatar', null],
@@ -564,6 +569,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_call_decline' => ['POST', "/api/projects/$project/call/decline", ['fromUserId' => $memberId]],
             'api_column_create' => ['POST', "/api/projects/$project/columns", ['name' => 'New column']],
             'api_column_rename' => ['PUT', "/api/columns/$column", ['name' => 'Renamed column']],
+            'api_column_daily_tasks' => ['PUT', "/api/columns/$column/daily-tasks", ['dailyTasks' => 'all']],
             'api_column_reorder' => ['PUT', "/api/columns/$column/reorder", ['targetIndex' => 1]],
             'api_card_create' => ['POST', "/api/columns/$column/cards", ['title' => 'Created card']],
             'api_card_get' => ['GET', "/api/cards/$card", null],

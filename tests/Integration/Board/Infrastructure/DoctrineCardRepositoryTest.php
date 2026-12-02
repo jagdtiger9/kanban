@@ -16,6 +16,7 @@ use App\Board\Domain\ValueObject\RecurrenceRule;
 use App\Tests\Integration\DatabaseTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Repository\UserRepository;
+use Doctrine\ORM\PersistentCollection;
 use Ramsey\Uuid\Uuid;
 
 final class DoctrineCardRepositoryTest extends DatabaseTestCase
@@ -199,6 +200,57 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
         self::assertNull($this->cards->findById($cardId));
         self::assertNotNull($this->labels->findById($label->id()));
         self::assertNotNull($this->users->findById($user->id()));
+    }
+
+    public function testFindActiveByColumnsFiltersAndFetchesAssignees(): void
+    {
+        $column = $this->column();
+        $otherColumn = Column::create(Uuid::uuid4(), $column->boardId(), 'Done', 1);
+        $this->columns->save($otherColumn);
+        $user = User::create(Uuid::uuid4(), 'eve@example.com', 'hash', 'Eve');
+        $this->users->save($user);
+
+        $active = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'Active', '', 0);
+        $active->assign($user);
+        $completed = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'Completed', '', 1);
+        $completed->complete($user->id());
+        $archived = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'Archived', '', 2);
+        $archived->archive();
+        $elsewhere = Card::create(Uuid::uuid4(), $otherColumn->id(), Uuid::uuid4(), 'Elsewhere', '', 0);
+        foreach ([$active, $completed, $archived, $elsewhere] as $card) {
+            $this->cards->save($card);
+        }
+        $this->em()->clear();
+
+        $cards = $this->cards->findActiveByColumns([$column->id()]);
+
+        self::assertSame(['Active'], array_map(
+            static fn(Card $c): string => $c->title(),
+            $cards,
+        ));
+        $assignees = $cards[0]->assignees();
+        self::assertInstanceOf(PersistentCollection::class, $assignees);
+        self::assertTrue($assignees->isInitialized());
+        self::assertCount(1, $assignees);
+        self::assertSame([], $this->cards->findActiveByColumns([]));
+    }
+
+    public function testFindActiveByColumnsCanLimitToRecurringCards(): void
+    {
+        $column = $this->column();
+        $plain = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'Plain', '', 0);
+        $recurring = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'Recurring', '', 1);
+        $recurring->changeRecurrence(RecurrenceRule::weekly([1]));
+        $this->cards->save($plain);
+        $this->cards->save($recurring);
+        $this->em()->clear();
+
+        $cards = $this->cards->findActiveByColumns([$column->id()], true);
+
+        self::assertSame(['Recurring'], array_map(
+            static fn(Card $c): string => $c->title(),
+            $cards,
+        ));
     }
 
     private function column(): Column

@@ -16,5 +16,12 @@ interface ColumnRepository
     /** @return list<Column> ordered by position */
     public function findByBoard(UuidInterface $boardId): array;
 
+    /**
+     * @param list<UuidInterface> $boardIds
+     *
+     * @return array<string, list<Column>> keyed by board id, ordered by position
+     */
+    public function findByBoards(array $boardIds): array;
+
     public function remove(Column $column): void;
 }

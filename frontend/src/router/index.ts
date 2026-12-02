@@ -10,6 +10,7 @@ const router = createRouter({
             component: () => import('../views/Layout.vue'),
             children: [
                 { path: '', name: 'board', component: () => import('../views/BoardHomeView.vue') },
+                { path: 'daily', name: 'daily', component: () => import('../views/DailyView.vue') },
                 { path: 'settings', name: 'settings', component: () => import('../views/SettingsView.vue') },
                 // Calls diagnostics for any signed-in user (not linked from the menu).
                 {

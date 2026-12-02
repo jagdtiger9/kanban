@@ -24,6 +24,7 @@ import { useOnlinePresence } from '../composables/useOnlinePresence'
 import { useTheme } from '../composables/useTheme'
 import { relativeTime } from '../utils/dates'
 import { isGlobalAdmin } from '../utils/roles'
+import { userEventVerb } from '../utils/userEventVerbs'
 
 type ApiState = 'checking' | 'ok' | 'down'
 
@@ -52,26 +53,6 @@ watch(notificationsOpen, async (open) => {
     if (!open) return
     if (!events.initialized) await events.load()
 })
-
-const USER_EVENT_VERBS: Record<string, (item: UserEventItem) => string> = {
-    'card.created': (item) => `created “${item.cardTitle ?? 'a card'}”`,
-    'card.assigned': (item) => `assigned you to “${item.cardTitle ?? 'a card'}”`,
-    'card.unassigned': (item) => `unassigned you from “${item.cardTitle ?? 'a card'}”`,
-    'card.executor_assigned': (item) => `made you the executor of “${item.cardTitle ?? 'a card'}”`,
-    'card.executor_unassigned': (item) => `removed you as executor of “${item.cardTitle ?? 'a card'}”`,
-    'comment.created': (item) => `commented on “${item.cardTitle ?? 'a card'}”`,
-    'project.member_role_changed': (item) =>
-        item.role !== null
-            ? `changed your role in ${item.projectName ?? 'a project'} to ${item.role}`
-            : `changed your role in ${item.projectName ?? 'a project'}`,
-    'project.archived': (item) => `archived ${item.projectName ?? 'a project'}`,
-    'project.restored': (item) => `restored ${item.projectName ?? 'a project'}`,
-}
-
-function verb(item: UserEventItem): string {
-    const format = USER_EVENT_VERBS[item.type]
-    return format !== undefined ? format(item) : 'sent you an update'
-}
 
 function openNotifications(): void {
     notificationsOpen.value = true
@@ -246,7 +227,7 @@ const openSettings = (event: Event) => {
                     <i class="fa-solid fa-spinner fa-xl dark:text-yellow-400 text-blue-600"></i>
                 </RouterLink>
                 <RouterLink to="/" class="font-semibold">
-                    Flow keeper
+                    Flow sweeper
                 </RouterLink>
             </div>
             <div class="lg:hidden">
@@ -423,6 +404,12 @@ const openSettings = (event: Event) => {
                 </template>
 
                 <RouterLink
+                    to="/daily"
+                    class="text-body transition-colors hover:border-line-emphasis hover:text-strong">
+                    Daily
+                </RouterLink>
+
+                <RouterLink
                     v-if="isAdmin"
                     to="/admin/users"
                     class="text-body transition-colors hover:border-line-emphasis hover:text-strong">
@@ -532,7 +519,7 @@ const openSettings = (event: Event) => {
                         @click="openEvent(item)">
                         <span class="block text-sm leading-snug text-body">
                             <span class="font-medium text-strong">{{ item.actorName ?? 'Someone' }}</span>
-                            {{ verb(item) }}
+                            {{ userEventVerb(item) }}
                         </span>
                         <span class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-faint">
                             <span

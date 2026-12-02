@@ -34,4 +34,22 @@ final class DoctrineBoardRepositoryTest extends DatabaseTestCase
 
         self::assertNull($this->repo->findByProject(Uuid::uuid4()));
     }
+
+    public function testFindByProjectsKeysBoardsByProjectId(): void
+    {
+        $projectA = Uuid::uuid4();
+        $projectB = Uuid::uuid4();
+        $boardA = Board::create(Uuid::uuid4(), $projectA, 'A');
+        $boardB = Board::create(Uuid::uuid4(), $projectB, 'B');
+        $this->repo->save($boardA);
+        $this->repo->save($boardB);
+        $this->em()->clear();
+
+        $boards = $this->repo->findByProjects([$projectA, $projectB, Uuid::uuid4()]);
+
+        self::assertCount(2, $boards);
+        self::assertTrue($boards[(string) $projectA]->id()->equals($boardA->id()));
+        self::assertTrue($boards[(string) $projectB]->id()->equals($boardB->id()));
+        self::assertSame([], $this->repo->findByProjects([]));
+    }
 }
