@@ -682,8 +682,7 @@ function formatTime(iso: string): string {
                     </div>
                 </div>
                 <div class="ml-auto shrink-0 text-xs text-faint">
-                    <div>created: {{ formatTime(card.createdAt) }}</div>
-                    <div>updated: {{ formatTime(card.updatedAt) }}</div>
+                    <div>{{ formatTime(card.createdAt) }}</div>
                 </div>
             </div>
         </template>

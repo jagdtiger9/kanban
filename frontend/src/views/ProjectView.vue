@@ -997,7 +997,9 @@ function openUsersDialog(): void {
                                             <span v-if="card.archived" class="rounded bg-active px-1.5 py-0.5 text-body">
                                                 Archived
                                             </span>
-                                            <span class="ml-auto shrink-0 text-xs text-faint">{{ formatTime(card.updatedAt) }}</span>
+                                            <span class="ml-auto shrink-0 text-xs text-faint">
+                                                {{ formatTime(card.createdAt) }}
+                                            </span>
                                             <CardPeople
                                                 :card-title="card.title"
                                                 :creator-id="card.creatorId"
