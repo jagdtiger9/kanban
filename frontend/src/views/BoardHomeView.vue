@@ -46,8 +46,10 @@ function onCreated(id: string): void {
         <div class="border-b border-line px-4 py-3 sm:px-6 sm:py-4">
             <p class="text-lg text-muted">Keep your daily tasks flow in check.</p>
         </div>
-        <div class="flex min-h-0 flex-1 flex-col lg:flex-row">
-            <section class="flex max-h-96 min-h-0 shrink-0 flex-col border-b border-line lg:max-h-none lg:w-80 lg:border-r lg:border-b-0">
+        <div
+            class="flex w-full min-h-0 max-w-7xl flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-6 lg:grid lg:grid-cols-12 lg:overflow-hidden">
+            <section
+                class="flex max-h-96 min-h-0 shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-card lg:col-span-3 lg:max-h-none">
                 <header class="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
                     <h2 class="font-semibold">Today</h2>
                     <RouterLink to="/daily" class="text-brand-text hover:underline">Daily view</RouterLink>
@@ -65,15 +67,22 @@ function onCreated(id: string): void {
                     <DailyTasksBlock v-else :daily="daily" compact/>
                 </div>
             </section>
-            <section class="flex max-h-96 min-h-0 shrink-0 flex-col border-b border-line lg:max-h-none lg:w-80 lg:border-r lg:border-b-0">
+            <section
+                class="flex max-h-96 min-h-0 shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-card lg:col-span-3 lg:max-h-none">
                 <header class="border-b border-line px-4 py-3">
-                    <h2 class="text font-semibold">Start new project</h2>
+                    <h2 class="font-semibold">Start new project</h2>
                 </header>
                 <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
                     <ProjectTemplatesBlock @select="openCreate"/>
                 </div>
             </section>
-            <NewsFeed/>
+            <section
+                class="flex h-120 min-h-0 shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-card lg:col-span-6 lg:h-auto">
+                <header class="border-b border-line px-4 py-3">
+                    <h2 class="font-semibold">Feed</h2>
+                </header>
+                <NewsFeed class="min-h-0 flex-1"/>
+            </section>
         </div>
         <ProjectCreateDialog
             v-if="createTemplate !== null"
