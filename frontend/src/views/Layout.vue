@@ -6,7 +6,6 @@ import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
 import Select from 'primevue/select'
 import { useConfirm } from 'primevue/useconfirm'
-import commandDeckLogo from '../assets/brand/command-deck.svg'
 import { ApiError, ping } from '../api/client'
 import type { ProjectPayload } from '../api/projects'
 import type { UserEventItem } from '../api/userEvents'
@@ -227,7 +226,7 @@ const openSettings = (event: Event) => {
                     <i class="fa-solid fa-spinner fa-xl dark:text-yellow-400 text-blue-600"></i>
                 </RouterLink>
                 <RouterLink to="/" class="font-semibold">
-                    Flow sweeper
+                    Flow keeper
                 </RouterLink>
             </div>
             <div class="lg:hidden">

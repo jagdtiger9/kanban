@@ -16,7 +16,7 @@ const emit = defineEmits<{ select: [id: ProjectTemplateId] }>()
             <i class="mt-0.5 text-muted" :class="tpl.icon" aria-hidden="true"></i>
             <span class="min-w-0 flex-1">
                 <span class="block font-medium text-strong">{{ tpl.title }}</span>
-                <span class="block text-xs text-faint">{{ tpl.description }}</span>
+                <span class="block text-faint">{{ tpl.description }}</span>
             </span>
         </button>
     </div>

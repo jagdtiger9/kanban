@@ -44,14 +44,13 @@ function onCreated(id: string): void {
 <template>
     <main class="flex min-w-0 flex-1 flex-col">
         <div class="border-b border-line px-4 py-3 sm:px-6 sm:py-4">
-<!--            <h1 class="text-xl font-semibold sm:text-2xl">Home</h1>-->
-            <p class="mt-1 text-muted">Keep your daily tasks flow in check - one sweep at a time.</p>
+            <p class="text-lg text-muted">Keep your daily tasks flow in check.</p>
         </div>
         <div class="flex min-h-0 flex-1 flex-col lg:flex-row">
             <section class="flex max-h-96 min-h-0 shrink-0 flex-col border-b border-line lg:max-h-none lg:w-80 lg:border-r lg:border-b-0">
                 <header class="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
-                    <h2 class="text-sm font-semibold">Today</h2>
-                    <RouterLink to="/daily" class="text-xs text-brand-text hover:underline">Daily view</RouterLink>
+                    <h2 class="font-semibold">Today</h2>
+                    <RouterLink to="/daily" class="text-brand-text hover:underline">Daily view</RouterLink>
                 </header>
                 <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
                     <div
@@ -68,7 +67,7 @@ function onCreated(id: string): void {
             </section>
             <section class="flex max-h-96 min-h-0 shrink-0 flex-col border-b border-line lg:max-h-none lg:w-80 lg:border-r lg:border-b-0">
                 <header class="border-b border-line px-4 py-3">
-                    <h2 class="text-sm font-semibold">Start new project</h2>
+                    <h2 class="text font-semibold">Start new project</h2>
                 </header>
                 <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
                     <ProjectTemplatesBlock @select="openCreate"/>

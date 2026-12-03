@@ -52,7 +52,7 @@ final class DoctrineUserEventRepository extends ServiceEntityRepository implemen
             ->getQuery()
             ->getSingleScalarResult();
 
-        return (int) $count > 0;
+        return (int)$count > 0;
     }
 
     public function findPageForUser(
@@ -98,7 +98,7 @@ final class DoctrineUserEventRepository extends ServiceEntityRepository implemen
             ->getQuery()
             ->getSingleScalarResult();
 
-        return (int) $count;
+        return (int)$count;
     }
 
     public function markAllSeen(UuidInterface $userId, \DateTimeImmutable $seenAt): void
