@@ -13,5 +13,7 @@ interface CardParticipantsProvider
 
     public function creatorId(UuidInterface $cardId): ?UuidInterface;
 
+    public function executorId(UuidInterface $cardId): ?UuidInterface;
+
     public function projectId(UuidInterface $cardId): ?UuidInterface;
 }

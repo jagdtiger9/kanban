@@ -368,8 +368,8 @@ domain-event contracts, the outbox listener and publisher, and the event bus.
 1. Record a domain event from the entity method that changes state, carrying the actor
    id and the ids of the users it addresses.
 2. Add a `UserEvent/Domain/Service/Rule` class implementing `RecipientRule`
-   (`supports`, `type`, `recipients`) and a case in `UserEventType`; the rule is
-   autoconfigured by the `user_event.recipient_rule` tag.
+   (`supports`, `type`, `recipients`) and a case in `UserEventType`; add the class to
+   the explicit rule list in `RecipientResolver`'s arguments in `config/services.php`.
 3. Add one `#[AsMessageHandler]` method per event to `UserEventFanOutHandler`; extend
    `UserEventContextProvider` only if the payload needs a new display lookup.
 4. Map the new type to a verb in `Layout.vue` (`USER_EVENT_VERBS`); the resolver drops

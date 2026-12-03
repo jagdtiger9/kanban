@@ -10,7 +10,6 @@ use App\UserEvent\Domain\Enum\UserEventType;
 use App\UserEvent\Domain\Port\CardParticipantsProvider;
 use App\UserEvent\Domain\Service\RecipientRule;
 use Ramsey\Uuid\Uuid;
-use Ramsey\Uuid\UuidInterface;
 
 final class CommentCreatedRule implements RecipientRule
 {
@@ -39,6 +38,10 @@ final class CommentCreatedRule implements RecipientRule
         $creatorId = $this->participants->creatorId($cardId);
         if ($creatorId !== null) {
             $userIds[] = $creatorId;
+        }
+        $executorId = $this->participants->executorId($cardId);
+        if ($executorId !== null) {
+            $userIds[] = $executorId;
         }
 
         return $userIds;

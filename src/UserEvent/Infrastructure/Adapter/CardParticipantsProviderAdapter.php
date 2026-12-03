@@ -42,6 +42,11 @@ final class CardParticipantsProviderAdapter implements CardParticipantsProvider
         return $this->cards->findById($cardId)?->creatorId();
     }
 
+    public function executorId(UuidInterface $cardId): ?UuidInterface
+    {
+        return $this->cards->findById($cardId)?->executorId();
+    }
+
     public function projectId(UuidInterface $cardId): ?UuidInterface
     {
         $card = $this->cards->findById($cardId);

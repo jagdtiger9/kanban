@@ -30,27 +30,48 @@ final class CommentCreatedRuleTest extends TestCase
         );
     }
 
-    public function testRecipientsUnionAssigneesAndCreator(): void
+    public function testRecipientsUnionAssigneesCreatorAndExecutor(): void
     {
         $assignee = Uuid::uuid4();
         $creator = Uuid::uuid4();
+        $executor = Uuid::uuid4();
         $participants = $this->createMock(CardParticipantsProvider::class);
         $participants->method('assigneeIds')->willReturn([$assignee]);
         $participants->method('creatorId')->willReturn($creator);
+        $participants->method('executorId')->willReturn($executor);
+        $event = new CommentCreated((string) Uuid::uuid4(), (string) Uuid::uuid4(), (string) Uuid::uuid4());
+
+        $recipients = (new CommentCreatedRule($participants))->recipients($event);
+
+        self::assertCount(3, $recipients);
+        self::assertTrue($assignee->equals($recipients[0]));
+        self::assertTrue($creator->equals($recipients[1]));
+        self::assertTrue($executor->equals($recipients[2]));
+    }
+
+    public function testRecipientsWithoutCreatorKeepExecutor(): void
+    {
+        $assignee = Uuid::uuid4();
+        $executor = Uuid::uuid4();
+        $participants = $this->createMock(CardParticipantsProvider::class);
+        $participants->method('assigneeIds')->willReturn([$assignee]);
+        $participants->method('creatorId')->willReturn(null);
+        $participants->method('executorId')->willReturn($executor);
         $event = new CommentCreated((string) Uuid::uuid4(), (string) Uuid::uuid4(), (string) Uuid::uuid4());
 
         $recipients = (new CommentCreatedRule($participants))->recipients($event);
 
         self::assertCount(2, $recipients);
         self::assertTrue($assignee->equals($recipients[0]));
-        self::assertTrue($creator->equals($recipients[1]));
+        self::assertTrue($executor->equals($recipients[1]));
     }
 
-    public function testRecipientsWithoutCreatorAreAssigneesOnly(): void
+    public function testRecipientsWithoutCreatorOrExecutorAreAssigneesOnly(): void
     {
         $participants = $this->createMock(CardParticipantsProvider::class);
         $participants->method('assigneeIds')->willReturn([Uuid::uuid4()]);
         $participants->method('creatorId')->willReturn(null);
+        $participants->method('executorId')->willReturn(null);
         $event = new CommentCreated((string) Uuid::uuid4(), (string) Uuid::uuid4(), (string) Uuid::uuid4());
 
         self::assertCount(1, (new CommentCreatedRule($participants))->recipients($event));

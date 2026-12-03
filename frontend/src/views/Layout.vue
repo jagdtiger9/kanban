@@ -23,6 +23,7 @@ import { useOnlinePresence } from '../composables/useOnlinePresence'
 import { useTheme } from '../composables/useTheme'
 import { relativeTime } from '../utils/dates'
 import { isGlobalAdmin } from '../utils/roles'
+import { USER_EVENT_GUIDE } from '../utils/userEventGuide'
 import { userEventVerb } from '../utils/userEventVerbs'
 
 type ApiState = 'checking' | 'ok' | 'down'
@@ -55,6 +56,12 @@ watch(notificationsOpen, async (open) => {
 
 function openNotifications(): void {
     notificationsOpen.value = true
+}
+
+const eventGuideRef = ref<InstanceType<typeof Popover> | null>(null)
+
+function openEventGuide(event: Event): void {
+    eventGuideRef.value?.toggle(event)
 }
 
 function openEvent(item: UserEventItem): void {
@@ -456,7 +463,18 @@ const openSettings = (event: Event) => {
             <template #header>
                 <div class="flex w-full flex-col gap-2">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="font-semibold text-strong">Notifications</span>
+                        <div class="flex items-center gap-1">
+                            <span class="font-semibold text-strong">Notifications</span>
+                            <Button
+                                severity="secondary"
+                                text
+                                rounded
+                                size="small"
+                                icon="fa-solid fa-circle-info"
+                                aria-label="What notifications you receive"
+                                title="What notifications you receive"
+                                @click="openEventGuide"/>
+                        </div>
                         <Button
                             v-if="events.unreadCount > 0"
                             severity="secondary"
@@ -549,6 +567,17 @@ const openSettings = (event: Event) => {
                     @click="events.loadMore()"/>
             </div>
         </Drawer>
+
+        <Popover ref="eventGuideRef" class="w-100 max-w-[90vw]" :pt="{ content: 'p-3' }">
+            <p class="text-sm font-semibold text-strong">What you get notified about</p>
+            <p class="mt-0.5 text-xs text-muted">You never receive notifications for your own actions.</p>
+            <dl class="mt-3 space-y-2">
+                <div v-for="entry in USER_EVENT_GUIDE" :key="entry.type">
+                    <dt class="text-sm text-body">{{ entry.label }}</dt>
+                    <dd class="text-xs text-faint">{{ entry.recipients }}</dd>
+                </div>
+            </dl>
+        </Popover>
 
         <Popover ref="settingsRef">
             <div class="flex flex-col gap-3">

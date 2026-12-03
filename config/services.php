@@ -9,13 +9,20 @@ use App\Shared\Infrastructure\Doctrine\DoctrineEventRepository;
 use App\Shared\Infrastructure\Media\GdImageProcessor;
 use App\Shared\Infrastructure\Storage\LocalFileStorage;
 use App\UserEvent\Domain\Service\RecipientResolver;
-use App\UserEvent\Domain\Service\RecipientRule;
+use App\UserEvent\Domain\Service\Rule\CardAssignedRule;
+use App\UserEvent\Domain\Service\Rule\CardCreatedRule;
+use App\UserEvent\Domain\Service\Rule\CardExecutorAssignedRule;
+use App\UserEvent\Domain\Service\Rule\CardExecutorUnassignedRule;
+use App\UserEvent\Domain\Service\Rule\CardUnassignedRule;
+use App\UserEvent\Domain\Service\Rule\CommentCreatedRule;
+use App\UserEvent\Domain\Service\Rule\ProjectArchivedRule;
+use App\UserEvent\Domain\Service\Rule\ProjectMemberRoleChangedRule;
+use App\UserEvent\Domain\Service\Rule\ProjectRestoredRule;
 use Redis;
 use Symfony\Component\HttpFoundation\Session\Storage\Handler\RedisSessionHandler;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\env;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
-use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
 # This file is the entry point to configure your own services.
 # Files in the packages/ subdirectory configure your dependencies.
@@ -41,11 +48,18 @@ return App::config([
         // this creates a service per class whose id is the fully-qualified class name
         'App\\' => ['resource' => '../src/'],
 
-        '_instanceof' => [
-            RecipientRule::class => ['tags' => ['user_event.recipient_rule']],
-        ],
         RecipientResolver::class => [
-            'arguments' => [tagged_iterator('user_event.recipient_rule')],
+            'arguments' => [[
+                service(CardCreatedRule::class),
+                service(CardAssignedRule::class),
+                service(CardUnassignedRule::class),
+                service(CardExecutorAssignedRule::class),
+                service(CardExecutorUnassignedRule::class),
+                service(CommentCreatedRule::class),
+                service(ProjectMemberRoleChangedRule::class),
+                service(ProjectArchivedRule::class),
+                service(ProjectRestoredRule::class),
+            ]],
         ],
 
         Redis::class => [
