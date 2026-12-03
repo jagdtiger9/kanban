@@ -289,16 +289,16 @@ const openSettings = (event: Event) => {
                  class="fixed inset-0 z-30 bg-black/60 lg:hidden"/>
             <aside
                 id="app-drawer"
-                class="fixed inset-y-0 left-0 z-40 flex w-72 max-w-[calc(100vw-3rem)] shrink-0 flex-col overflow-y-auto border-r border-line bg-panel p-4 transition-transform duration-200 lg:static lg:z-auto lg:w-60 lg:max-w-none lg:translate-x-0 lg:bg-panel/40"
-                :class="drawerOpen ? 'translate-x-0' : '-translate-x-full'">
-                <div class="mb-4 flex items-center justify-between lg:hidden">
+                class="fixed inset-y-0 left-0 z-40 flex w-72 max-w-[calc(100vw-3rem)] shrink-0 flex-col gap-4 overflow-y-auto border-r border-line bg-panel p-4 transition-transform duration-200 lg:static lg:z-auto lg:w-60 lg:bg-panel/40"
+                :class="{ 'max-lg:-translate-x-full': !drawerOpen }">
+                <div class="flex items-center justify-between lg:hidden">
                     <h2 class="text-xs font-semibold uppercase tracking-wider text-faint">Menu</h2>
                     <Button
                         @click="drawerOpen = false"
                         aria-label="Close menu" severity="secondary" text size="small" label="✕"/>
                 </div>
 
-                <div class="mb-4 flex items-center gap-3 border-b border-line pb-3 lg:hidden">
+                <div class="flex items-center gap-3 border-b border-line pb-3 lg:hidden">
                     <UserAvatar
                         :user-id="auth.user?.id ?? ''"
                         :name="auth.user?.displayName ?? null"
@@ -312,7 +312,7 @@ const openSettings = (event: Event) => {
                         :title="apiState === 'ok' ? 'api ok' : apiState === 'down' ? 'api down' : 'checking api…'"/>
                 </div>
 
-                <ul v-if="projects.favouriteProjects.length > 0" class="mb-3 space-y-0.5">
+                <ul v-if="projects.favouriteProjects.length > 0" class="space-y-0.5">
                     <ProjectListItem
                         v-for="project in projects.favouriteProjects"
                         :key="project.id"
@@ -325,10 +325,10 @@ const openSettings = (event: Event) => {
                         @delete="askDelete(project)"/>
                 </ul>
 
-                <div class="mb-3 flex items-center justify-between">
+                <div class="flex items-center justify-between">
                     <button
                         type="button"
-                        class="flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-muted hover:text-body"
+                        class="flex cursor-pointer items-center gap-1.5 font-semibold text-muted hover:text-body"
                         :aria-expanded="!projectsCollapsed" aria-controls="other-projects"
                         @click="projectsCollapsed = !projectsCollapsed">
                         <span class="w-4 text-base leading-none">{{ projectsCollapsed ? '▸' : '▾' }}</span>
@@ -344,12 +344,12 @@ const openSettings = (event: Event) => {
                 </div>
 
                 <p v-if="actionError"
-                   class="mb-3 rounded-lg border border-danger/40 bg-danger/10 px-2 py-1.5 text-xs text-danger-text">
+                   class="rounded-lg border border-danger/40 bg-danger/10 px-2 py-1.5 text-xs text-danger-text">
                     {{ actionError }}
                 </p>
 
                 <p v-if="projects.error"
-                   class="mb-3 rounded-lg border border-danger/40 bg-danger/10 px-2 py-1.5 text-xs text-danger-text">
+                   class="rounded-lg border border-danger/40 bg-danger/10 px-2 py-1.5 text-xs text-danger-text">
                     {{ projects.error }}
                     <Button
                         severity="secondary"
@@ -374,7 +374,7 @@ const openSettings = (event: Event) => {
                             @delete="askDelete(project)"/>
                     </ul>
                     <div v-if="projects.activeProjects.length === 0"
-                         class="rounded-lg border border-dashed border-line-strong px-3 py-4 text-center">
+                         class="rounded-lg border border-dashed border-line-strong px-3text-center">
                         <p class="text-faint">No projects yet.</p>
                         <Button
                             text
@@ -386,7 +386,7 @@ const openSettings = (event: Event) => {
                 </template>
 
                 <template v-if="projects.archivedProjects.length > 0">
-                    <h2 class="mb-2 mt-5 text-xs font-semibold uppercase tracking-wider text-faint">Archived</h2>
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-faint">Archived</h2>
                     <ul class="space-y-0.5">
                         <li v-for="project in projects.archivedProjects"
                             :key="project.id"
@@ -405,7 +405,7 @@ const openSettings = (event: Event) => {
                 <RouterLink
                     to="/daily"
                     class="text-body transition-colors hover:border-line-emphasis hover:text-strong">
-                    Daily
+                    Today
                 </RouterLink>
 
                 <RouterLink
@@ -415,7 +415,7 @@ const openSettings = (event: Event) => {
                     Users
                 </RouterLink>
 
-                <div class="mt-auto space-y-1 border-t border-line pt-4 lg:hidden">
+                <div class="mt-auto space-y-1 border-t border-line lg:hidden">
                     <RouterLink
                         to="/settings"
                         class="block rounded-lg px-2 py-2 text-body transition-colors hover:bg-raised hover:text-strong">

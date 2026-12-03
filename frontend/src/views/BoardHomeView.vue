@@ -52,7 +52,7 @@ function onCreated(id: string): void {
                 class="flex max-h-96 min-h-0 shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-card lg:col-span-3 lg:max-h-none">
                 <header class="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
                     <h2 class="font-semibold">Today</h2>
-                    <RouterLink to="/daily" class="text-brand-text hover:underline">Daily view</RouterLink>
+                    <RouterLink to="/daily" class="text-brand-text hover:underline">Today view</RouterLink>
                 </header>
                 <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
                     <div
