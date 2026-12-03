@@ -13,7 +13,9 @@ final class CreateProjectCommand implements Command
         #[Assert\NotBlank]
         #[Assert\Length(max: 100)]
         public string $name,
-        public string $actorId,
+        #[Assert\Choice(choices: ['kanban', 'todo-stickers', 'recurrent'])]
+        public ?string $template = null,
+        public string $actorId = '',
     ) {
     }
 }

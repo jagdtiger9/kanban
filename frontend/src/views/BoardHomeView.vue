@@ -1,14 +1,21 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import { getDaily } from '../api/daily'
 import type { DailyPayload } from '../api/daily'
+import type { ProjectTemplateId } from '../api/projects'
 import DailyTasksBlock from '../components/DailyTasksBlock.vue'
 import NewsFeed from '../components/NewsFeed.vue'
+import ProjectCreateDialog from '../components/ProjectCreateDialog.vue'
+import ProjectTemplatesBlock from '../components/ProjectTemplatesBlock.vue'
+
+const router = useRouter()
 
 const daily = ref<DailyPayload | null>(null)
 const loading = ref(false)
 const error = ref<string | null>(null)
+const createTemplate = ref<ProjectTemplateId | null>(null)
 
 async function loadDaily(): Promise<void> {
     if (loading.value) return
@@ -24,6 +31,14 @@ async function loadDaily(): Promise<void> {
 }
 
 onMounted(loadDaily)
+
+function openCreate(id: ProjectTemplateId): void {
+    createTemplate.value = id
+}
+
+function onCreated(id: string): void {
+    void router.push({ name: 'project', params: { id } })
+}
 </script>
 
 <template>
@@ -51,7 +66,20 @@ onMounted(loadDaily)
                     <DailyTasksBlock v-else :daily="daily" compact/>
                 </div>
             </section>
+            <section class="flex max-h-96 min-h-0 shrink-0 flex-col border-b border-line lg:max-h-none lg:w-80 lg:border-r lg:border-b-0">
+                <header class="border-b border-line px-4 py-3">
+                    <h2 class="text-sm font-semibold">Start new project</h2>
+                </header>
+                <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+                    <ProjectTemplatesBlock @select="openCreate"/>
+                </div>
+            </section>
             <NewsFeed/>
         </div>
+        <ProjectCreateDialog
+            v-if="createTemplate !== null"
+            :template="createTemplate"
+            @close="createTemplate = null"
+            @created="onCreated"/>
     </main>
 </template>

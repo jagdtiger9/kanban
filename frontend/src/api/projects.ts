@@ -2,6 +2,8 @@ import { api } from './client'
 
 export type MemberRole = 'admin' | 'member'
 
+export type ProjectTemplateId = 'kanban' | 'todo-stickers' | 'recurrent'
+
 export interface ProjectPayload {
     id: string
     name: string
@@ -39,10 +41,10 @@ export function listProjects(): Promise<ProjectPayload[]> {
     return api<ProjectPayload[]>('/projects')
 }
 
-export function createProject(name: string): Promise<ProjectPayload> {
+export function createProject(name: string, template?: ProjectTemplateId): Promise<ProjectPayload> {
     return api<ProjectPayload>('/projects', {
         method: 'POST',
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, template }),
     })
 }
 

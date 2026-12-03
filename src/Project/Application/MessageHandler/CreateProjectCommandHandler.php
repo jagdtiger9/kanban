@@ -12,6 +12,7 @@ use App\Project\Application\Message\Command\CreateProjectCommand;
 use App\Project\Domain\Entity\Project;
 use App\Project\Domain\Entity\ProjectMember;
 use App\Project\Domain\Enum\MemberRole;
+use App\Project\Domain\Enum\ProjectTemplate;
 use App\Project\Domain\Repository\ProjectMemberRepository;
 use App\Project\Domain\Repository\ProjectRepository;
 use Ramsey\Uuid\Uuid;
@@ -20,8 +21,6 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 #[AsMessageHandler]
 final class CreateProjectCommandHandler
 {
-    private const DEFAULT_COLUMNS = ['To Do', 'In Progress', 'Done'];
-
     public function __construct(
         private ProjectRepository $projectRepository,
         private BoardRepository $boardRepository,
@@ -38,8 +37,14 @@ final class CreateProjectCommandHandler
         $board = Board::create(Uuid::uuid4(), $project->id(), $project->name());
         $this->boardRepository->save($board);
 
-        foreach (self::DEFAULT_COLUMNS as $position => $name) {
-            $this->columnRepository->save(Column::create(Uuid::uuid4(), $board->id(), $name, $position));
+        $template = $command->template === null
+            ? ProjectTemplate::Kanban
+            : ProjectTemplate::from($command->template);
+
+        foreach ($template->columns() as $position => $column) {
+            $this->columnRepository->save(
+                Column::create(Uuid::uuid4(), $board->id(), $column->name, $position, $column->kind),
+            );
         }
 
         $this->projectMemberRepository->save(

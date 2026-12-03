@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import * as projectsApi from '../api/projects'
-import type { ProjectPayload } from '../api/projects'
+import type { ProjectPayload, ProjectTemplateId } from '../api/projects'
 
 export const useProjectsStore = defineStore('projects', () => {
     const projects = ref<ProjectPayload[]>([])
@@ -24,8 +24,8 @@ export const useProjectsStore = defineStore('projects', () => {
         }
     }
 
-    async function createProject(name: string): Promise<ProjectPayload> {
-        const project = await projectsApi.createProject(name)
+    async function createProject(name: string, template?: ProjectTemplateId): Promise<ProjectPayload> {
+        const project = await projectsApi.createProject(name, template)
         projects.value.push(project)
 
         return project
