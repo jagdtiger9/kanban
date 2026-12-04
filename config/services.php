@@ -37,29 +37,35 @@ return App::config([
         'centrifugo_token_secret' => env('CENTRIFUGO_TOKEN_SECRET'),
         'centrifugo_url' => env('CENTRIFUGO_URL'),
         'centrifugo_api_key' => env('CENTRIFUGO_API_KEY'),
+        'mailer.mailer_from' => env('MAILER_FROM'),
     ],
     'services' => [
         // default configuration for services in *this* file
         '_defaults' => [
             'autowire' => true,
             'autoconfigure' => true,
+            'bind' => [
+                '$mailerFrom' => '%env(MAILER_FROM)%',
+            ]
         ],
         // makes classes in src/ available to be used as services
         // this creates a service per class whose id is the fully-qualified class name
         'App\\' => ['resource' => '../src/'],
 
         RecipientResolver::class => [
-            'arguments' => [[
-                service(CardCreatedRule::class),
-                service(CardAssignedRule::class),
-                service(CardUnassignedRule::class),
-                service(CardExecutorAssignedRule::class),
-                service(CardExecutorUnassignedRule::class),
-                service(CommentCreatedRule::class),
-                service(ProjectMemberRoleChangedRule::class),
-                service(ProjectArchivedRule::class),
-                service(ProjectRestoredRule::class),
-            ]],
+            'arguments' => [
+                [
+                    service(CardCreatedRule::class),
+                    service(CardAssignedRule::class),
+                    service(CardUnassignedRule::class),
+                    service(CardExecutorAssignedRule::class),
+                    service(CardExecutorUnassignedRule::class),
+                    service(CommentCreatedRule::class),
+                    service(ProjectMemberRoleChangedRule::class),
+                    service(ProjectArchivedRule::class),
+                    service(ProjectRestoredRule::class),
+                ]
+            ],
         ],
 
         Redis::class => [

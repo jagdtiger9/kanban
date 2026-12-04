@@ -19,6 +19,7 @@ final class TestMail extends Command
 {
     public function __construct(
         private MailerInterface $mailer,
+        private string $mailerFrom,
     ) {
         parent::__construct();
     }
@@ -42,7 +43,7 @@ final class TestMail extends Command
 
         try {
             $email = new Email()
-                ->from('hello@example.com')
+                ->from($this->mailerFrom)
                 ->to($email)
                 ->subject('Hi from Flowkeeper!')
                 ->text('Test message.')
@@ -50,6 +51,7 @@ final class TestMail extends Command
 
             $this->mailer->send($email);
         } catch (TransportExceptionInterface $e) {
+            dump($e->getMessage(), $e->getDebug());
             return self::FAILURE;
         }
 

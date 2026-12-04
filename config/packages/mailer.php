@@ -10,8 +10,11 @@ return App::config([
             'dsn' => env('MAILER_DSN'),
             'message_bus' => false,
             'envelope' => [
-                'sender' => 'info@flowkeeper.day',
+                'sender' => env('MAILER_FROM'),
             ],
+            'headers' => [
+                'From' => env('MAILER_FROM'),
+            ]
         ],
     ],
 ]);
