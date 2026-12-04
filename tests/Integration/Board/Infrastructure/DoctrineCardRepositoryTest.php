@@ -235,6 +235,25 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
         self::assertSame([], $this->cards->findActiveByColumns([]));
     }
 
+    public function testFindActiveByColumnsExcludesDrafts(): void
+    {
+        $column = $this->column();
+
+        $active = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'Active', '', 0);
+        $draft = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'Draft', '', 1, null, true);
+        $this->cards->save($active);
+        $this->cards->save($draft);
+        $this->em()->clear();
+
+        $cards = $this->cards->findActiveByColumns([$column->id()]);
+
+        self::assertSame(['Active'], array_map(
+            static fn(Card $c): string => $c->title(),
+            $cards,
+        ));
+        self::assertCount(2, $this->cards->findByColumn($column->id()));
+    }
+
     public function testFindActiveByColumnsCanLimitToRecurringCards(): void
     {
         $column = $this->column();

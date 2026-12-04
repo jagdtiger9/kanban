@@ -54,6 +54,7 @@ final class DoctrineCardRepository extends ServiceEntityRepository implements Ca
             ->where('c.columnId IN (:columnIds)')
             ->andWhere('c.archivedAt IS NULL')
             ->andWhere('c.completedAt IS NULL')
+            ->andWhere('c.isDraft = false')
             ->setParameter('columnIds', $columnIds)
             ->orderBy('c.position', 'ASC');
 

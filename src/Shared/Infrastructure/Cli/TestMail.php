@@ -49,7 +49,7 @@ final class TestMail extends Command
                 ->html('<p>HTML-версия <strong>письма</strong>.</p>');
 
             $this->mailer->send($email);
-        } catch (TransportExceptionInterface) {
+        } catch (TransportExceptionInterface $e) {
             return self::FAILURE;
         }
 

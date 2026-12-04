@@ -22,6 +22,7 @@ use App\Board\Domain\Event\CardRecurrenceChanged;
 use App\Board\Domain\Event\CardRestored;
 use App\Board\Domain\Event\CardUnassigned;
 use App\Board\Domain\Event\CardUncompleted;
+use App\Board\Domain\Exception\CardAlreadyPublishedException;
 use App\Board\Domain\Exception\CardLinkException;
 use App\Board\Domain\Exception\ChecklistItemNotFoundException;
 use App\Board\Domain\Exception\ChecklistLimitException;
@@ -62,6 +63,87 @@ final class CardTest extends TestCase
         self::assertInstanceOf(CardCreated::class, $events[0]);
         self::assertSame($cardId->toString(), $events[0]->cardId);
         self::assertSame($creatorId->toString(), $events[0]->actorId);
+    }
+
+    public function testDraftCreateRecordsNoEvents(): void
+    {
+        $card = Card::create(Uuid::uuid4(), Uuid::uuid4(), Uuid::uuid4(), 'Title', '', 0, null, true);
+
+        self::assertTrue($card->isDraft());
+        self::assertSame([], $card->releaseEvents());
+    }
+
+    public function testDraftMutationsRecordNoEvents(): void
+    {
+        $card = Card::create(Uuid::uuid4(), Uuid::uuid4(), Uuid::uuid4(), 'Title', '', 0, null, true);
+        $actorId = Uuid::uuid4();
+
+        $card->changeTitle('New Title', $actorId);
+        $card->changeDescription('New description', $actorId);
+        $card->changeDueDate(new \DateTimeImmutable('2026-12-01'), $actorId);
+        $card->addChecklistItem(Uuid::uuid4(), 'Item', $actorId);
+        $card->complete($actorId);
+        $card->uncomplete($actorId);
+        $card->archive();
+        $card->restore();
+        $card->changeRecurrence(RecurrenceRule::weekly([1]), $actorId);
+
+        self::assertSame([], $card->releaseEvents());
+        self::assertSame('New Title', $card->title());
+    }
+
+    public function testPublishResetsCreatedAtAndRecordsCardCreatedForCreator(): void
+    {
+        $creatorId = Uuid::uuid4();
+        $card = Card::create(Uuid::uuid4(), Uuid::uuid4(), $creatorId, 'Title', '', 0, null, true);
+        $originalCreatedAt = $card->createdAt();
+
+        usleep(1000);
+        $card->publish();
+
+        self::assertFalse($card->isDraft());
+        self::assertGreaterThan($originalCreatedAt, $card->createdAt());
+        self::assertSame($card->createdAt(), $card->updatedAt());
+
+        $events = $card->releaseEvents();
+        self::assertCount(1, $events);
+        self::assertInstanceOf(CardCreated::class, $events[0]);
+        self::assertSame($card->id()->toString(), $events[0]->aggregateRootId);
+        self::assertSame($creatorId->toString(), $events[0]->actorId);
+    }
+
+    public function testPublishUsesActorAsEventActor(): void
+    {
+        $card = Card::create(Uuid::uuid4(), Uuid::uuid4(), Uuid::uuid4(), 'Title', '', 0, null, true);
+        $actorId = Uuid::uuid4();
+
+        $card->publish($actorId);
+
+        $events = $card->releaseEvents();
+        self::assertCount(1, $events);
+        self::assertSame($actorId->toString(), $events[0]->actorId);
+    }
+
+    public function testEventsRecordAgainAfterPublish(): void
+    {
+        $card = Card::create(Uuid::uuid4(), Uuid::uuid4(), Uuid::uuid4(), 'Title', '', 0, null, true);
+        $card->publish();
+        $card->releaseEvents();
+
+        $card->changeTitle('New Title');
+
+        $events = $card->releaseEvents();
+        self::assertCount(1, $events);
+        self::assertInstanceOf(CardFieldChanged::class, $events[0]);
+    }
+
+    public function testPublishThrowsWhenCardIsAlreadyPublished(): void
+    {
+        $card = $this->createCard();
+
+        $this->expectException(CardAlreadyPublishedException::class);
+
+        $card->publish();
     }
 
     public function testCreateRejectsEmptyTitle(): void

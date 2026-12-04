@@ -12,6 +12,7 @@ export interface ProjectPayload {
     role?: MemberRole
     memberCount?: number
     isFavourite?: boolean
+    info?: string
 }
 
 export interface MemberPayload {
@@ -26,7 +27,7 @@ export interface MemberPayload {
 }
 
 export interface ProjectDetail {
-    project: ProjectPayload
+    project: ProjectPayload & { info: string }
     boardId: string
     members: MemberPayload[]
 }
@@ -56,6 +57,13 @@ export function renameProject(id: string, name: string): Promise<ProjectPayload>
     return api<ProjectPayload>(`/projects/${id}`, {
         method: 'PUT',
         body: JSON.stringify({ name }),
+    })
+}
+
+export function updateProjectInfo(id: string, info: string): Promise<ProjectPayload> {
+    return api<ProjectPayload>(`/projects/${id}/info`, {
+        method: 'PUT',
+        body: JSON.stringify({ info }),
     })
 }
 

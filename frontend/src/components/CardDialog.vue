@@ -555,6 +555,19 @@ async function restore(): Promise<void> {
     }
 }
 
+async function publish(): Promise<void> {
+    saving.value = true
+    error.value = null
+    try {
+        await boardApi.publishCard(props.card.id)
+        emit('updated', { draft: false })
+    } catch (e) {
+        error.value = e instanceof ApiError ? e.message : 'Failed to publish card'
+    } finally {
+        saving.value = false
+    }
+}
+
 function askDelete(): void {
     confirm.require({
         header: 'Delete card',
@@ -695,6 +708,11 @@ function formatTime(iso: string): string {
             <div v-if="props.card.archived"
                  class="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-warn-text">
                 This card is archived.
+            </div>
+
+            <div v-if="props.card.draft"
+                 class="rounded-lg border border-brand/40 bg-brand/10 px-3 py-2 text-brand-text">
+                This card is a draft — only you can see it.
             </div>
 
             <div v-if="detailError"
@@ -959,6 +977,12 @@ function formatTime(iso: string): string {
                         </div>
                     </div>
                     <div v-if="canManage || isSticker" class="flex items-center gap-2">
+                        <Button
+                            v-if="!isSticker && props.card.draft"
+                            size="small"
+                            label="Publish"
+                            @click="publish"
+                        />
                         <Button
                             v-if="isSticker"
                             severity="danger"

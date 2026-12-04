@@ -282,6 +282,30 @@ final class GetBoardQueryHandlerTest extends TestCase
         self::assertSame([$active, $archived], $result['cards']);
     }
 
+    public function testShowsOwnDraftsAndHidesOtherMembersDrafts(): void
+    {
+        $project = Project::create(Uuid::uuid4(), 'P');
+        $board = Board::create(Uuid::uuid4(), $project->id(), 'P');
+        $actorId = Uuid::uuid4();
+        $member = ProjectMember::create(Uuid::uuid4(), $project->id(), $actorId, MemberRole::Member);
+        $column = Column::create(Uuid::uuid4(), $board->id(), 'To Do', 0);
+
+        $ownDraft = Card::create(Uuid::uuid4(), $column->id(), $actorId, 'Mine', '', 0, null, true);
+        $otherDraft = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'Other', '', 1, null, true);
+        $regular = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'Regular', '', 2);
+
+        $result = $this->handler(
+            $project,
+            $board,
+            $member,
+            [$column],
+            [(string) $column->id() => [$ownDraft, $otherDraft, $regular]],
+            [],
+        )->__invoke(new GetBoardQuery((string) $project->id(), (string) $actorId));
+
+        self::assertSame([$ownDraft, $regular], $result['cards']);
+    }
+
     public function testComputesOccurrencesForRecurringCardsOnly(): void
     {
         $project = Project::create(Uuid::uuid4(), 'P');

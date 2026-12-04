@@ -8,6 +8,7 @@ use Aljerom\SymfonyBoilerplate\Request\ValidationException;
 use App\Board\Domain\Exception\AttachmentForbiddenException;
 use App\Board\Domain\Exception\AttachmentLimitException;
 use App\Board\Domain\Exception\AttachmentNotFoundException;
+use App\Board\Domain\Exception\CardAlreadyPublishedException;
 use App\Board\Domain\Exception\CardForbiddenException;
 use App\Board\Domain\Exception\CardKindMismatchException;
 use App\Board\Domain\Exception\CardLinkException;
@@ -156,6 +157,7 @@ final class ApiExceptionResponseSubscriber implements EventSubscriberInterface
             || $throwable instanceof ProjectMemberAlreadyExistsException
             || $throwable instanceof ColumnNotEmptyException
             || $throwable instanceof CardNotArchivedException
+            || $throwable instanceof CardAlreadyPublishedException
             || $throwable instanceof UserAlreadyConfirmedException
             || $throwable instanceof AttachmentLimitException
         ) {

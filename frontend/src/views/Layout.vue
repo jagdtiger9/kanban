@@ -12,6 +12,7 @@ import type { UserEventItem } from '../api/userEvents'
 import MembersDialog from '../components/MembersDialog.vue'
 import CallLayer from '../call/CallLayer.vue'
 import ProjectCreateDialog from '../components/ProjectCreateDialog.vue'
+import ProjectInfoDialog from '../components/ProjectInfoDialog.vue'
 import ProjectListItem from '../components/ProjectListItem.vue'
 import RenameProjectDialog from '../components/RenameProjectDialog.vue'
 import UserAvatar from '../components/UserAvatar.vue'
@@ -90,6 +91,7 @@ const isAdmin = computed(() => isGlobalAdmin(auth.user))
 const showCreate = ref(false)
 const renameTarget = ref<ProjectPayload | null>(null)
 const membersTarget = ref<ProjectPayload | null>(null)
+const infoTarget = ref<ProjectPayload | null>(null)
 const actionError = ref<string | null>(null)
 const projectsCollapsed = ref(true)
 const drawerOpen = ref(false)
@@ -327,6 +329,7 @@ const openSettings = (event: Event) => {
                         :can-delete="isAdmin"
                         @favourite="onFavourite(project, $event)"
                         @members="membersTarget = project"
+                        @info="infoTarget = project"
                         @rename="renameTarget = project"
                         @archive="askArchive(project)"
                         @delete="askDelete(project)"/>
@@ -376,6 +379,7 @@ const openSettings = (event: Event) => {
                             :can-delete="isAdmin"
                             @favourite="onFavourite(project, $event)"
                             @members="membersTarget = project"
+                            @info="infoTarget = project"
                             @rename="renameTarget = project"
                             @archive="askArchive(project)"
                             @delete="askDelete(project)"/>
@@ -457,6 +461,7 @@ const openSettings = (event: Event) => {
             :initial-name="renameTarget.name"
             @close="renameTarget = null"/>
         <MembersDialog v-if="membersTarget" :project-id="membersTarget.id" @close="membersTarget = null"/>
+        <ProjectInfoDialog v-if="infoTarget" :project-id="infoTarget.id" @close="infoTarget = null"/>
         <CallLayer/>
 
         <Drawer v-model:visible="notificationsOpen" position="right" class="w-150 max-w-[90vw]">

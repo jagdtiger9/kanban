@@ -150,6 +150,11 @@ $config = Routes::config([
         'controller' => [ProjectController::class, 'rename'],
         'methods' => ['PUT'],
     ],
+    'api_project_update_info' => [
+        'path' => '/api/projects/{projectId}/info',
+        'controller' => [ProjectController::class, 'updateInfo'],
+        'methods' => ['PUT'],
+    ],
     'api_project_delete' => [
         'path' => '/api/projects/{projectId}',
         'controller' => [ProjectController::class, 'delete'],
@@ -393,6 +398,11 @@ $config = Routes::config([
     'api_card_restore' => [
         'path' => '/api/cards/{cardId}/restore',
         'controller' => [BoardController::class, 'restoreCard'],
+        'methods' => ['POST'],
+    ],
+    'api_card_publish' => [
+        'path' => '/api/cards/{cardId}/publish',
+        'controller' => [BoardController::class, 'publishCard'],
         'methods' => ['POST'],
     ],
     'api_card_delete' => [

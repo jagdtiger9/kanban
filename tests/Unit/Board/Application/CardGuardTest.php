@@ -124,6 +124,61 @@ final class CardGuardTest extends TestCase
         self::assertSame($card, $result);
     }
 
+    public function testRequireCardAllowsCreatorOfDraft(): void
+    {
+        $project = Project::create(Uuid::uuid4(), 'P');
+        $board = Board::create(Uuid::uuid4(), $project->id(), 'P');
+        $column = Column::create(Uuid::uuid4(), $board->id(), 'To Do', 0);
+        $actorId = Uuid::uuid4();
+        $card = Card::create(Uuid::uuid4(), $column->id(), $actorId, 'A', '', 0, null, true);
+        $member = ProjectMember::create(Uuid::uuid4(), $project->id(), $actorId, MemberRole::Member);
+
+        $result = $this->guard($card, $column, $board, $member)->requireCard($card->id(), $actorId);
+
+        self::assertSame($card, $result);
+    }
+
+    public function testRequireCardThrowsForOtherMemberOnDraft(): void
+    {
+        $project = Project::create(Uuid::uuid4(), 'P');
+        $board = Board::create(Uuid::uuid4(), $project->id(), 'P');
+        $column = Column::create(Uuid::uuid4(), $board->id(), 'To Do', 0);
+        $card = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'A', '', 0, null, true);
+        $otherId = Uuid::uuid4();
+        $member = ProjectMember::create(Uuid::uuid4(), $project->id(), $otherId, MemberRole::Member);
+
+        $this->expectException(CardForbiddenException::class);
+
+        $this->guard($card, $column, $board, $member)->requireCard($card->id(), $otherId);
+    }
+
+    public function testRequireCardThrowsForProjectAdminOnDraft(): void
+    {
+        $project = Project::create(Uuid::uuid4(), 'P');
+        $board = Board::create(Uuid::uuid4(), $project->id(), 'P');
+        $column = Column::create(Uuid::uuid4(), $board->id(), 'To Do', 0);
+        $card = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'A', '', 0, null, true);
+        $adminId = Uuid::uuid4();
+        $admin = ProjectMember::create(Uuid::uuid4(), $project->id(), $adminId, MemberRole::Admin);
+
+        $this->expectException(CardForbiddenException::class);
+
+        $this->guard($card, $column, $board, $admin)->requireCard($card->id(), $adminId);
+    }
+
+    public function testRequireCardThrowsForGlobalAdminOnDraft(): void
+    {
+        $project = Project::create(Uuid::uuid4(), 'P');
+        $board = Board::create(Uuid::uuid4(), $project->id(), 'P');
+        $column = Column::create(Uuid::uuid4(), $board->id(), 'To Do', 0);
+        $card = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'A', '', 0, null, true);
+        $admin = $this->globalAdmin();
+
+        $this->expectException(CardForbiddenException::class);
+
+        $this->guard($card, $column, $board, null, $admin)->requireCard($card->id(), $admin->id());
+    }
+
     public function testRequireCardThrowsWhenCardMissing(): void
     {
         $this->expectException(CardNotFoundException::class);

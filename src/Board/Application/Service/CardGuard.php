@@ -39,6 +39,9 @@ final class CardGuard
             throw new CardNotFoundException('Card not found');
         }
         $this->guard->requireMember($this->resolveBoard($card)->projectId(), $actorId);
+        if ($card->isDraft() && !$card->creatorId()->equals($actorId)) {
+            throw new CardForbiddenException('Draft cards are visible only to their creator');
+        }
 
         return $card;
     }

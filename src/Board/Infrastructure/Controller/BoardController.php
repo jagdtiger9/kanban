@@ -19,6 +19,7 @@ use App\Board\Application\Message\Command\DeleteCommentCommand;
 use App\Board\Application\Message\Command\DeleteLabelCommand;
 use App\Board\Application\Message\Command\MarkCardSeenCommand;
 use App\Board\Application\Message\Command\MoveCardCommand;
+use App\Board\Application\Message\Command\PublishCardCommand;
 use App\Board\Application\Message\Command\PurgeColumnCardsCommand;
 use App\Board\Application\Message\Command\RemoveChecklistItemCommand;
 use App\Board\Application\Message\Command\RenameColumnCommand;
@@ -187,7 +188,6 @@ final class BoardController extends AbstractController
 
     public function createCard(CreateCardCommand $command, Security $security): JsonResponse
     {
-        dd($command);
         $command->actorId = $this->actorId($security);
 
         return $this->json(
@@ -217,6 +217,13 @@ final class BoardController extends AbstractController
         $this->commandBus->dispatch($command);
 
         return new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
+    public function publishCard(PublishCardCommand $command, Security $security): JsonResponse
+    {
+        $command->actorId = $this->actorId($security);
+
+        return $this->json($this->cardPayload($this->commandBus->dispatch($command)));
     }
 
     public function deleteCard(DeleteCardCommand $command, Security $security): Response
@@ -430,6 +437,7 @@ final class BoardController extends AbstractController
      *     archived: bool,
      *     archivedAt: ?string,
      *     completedAt: ?string,
+     *     draft: bool,
      *     labelIds: list<string>,
      *     assigneeIds: list<string>,
      * }
@@ -453,6 +461,7 @@ final class BoardController extends AbstractController
             'archived' => $card->isArchived(),
             'archivedAt' => $card->archivedAt()?->format(\DateTimeInterface::ATOM),
             'completedAt' => $card->completedAt()?->format(\DateTimeInterface::ATOM),
+            'draft' => $card->isDraft(),
             'labelIds' => array_map(
                 static fn(Label $label): string => (string)$label->id(),
                 $card->labels()->toArray(),

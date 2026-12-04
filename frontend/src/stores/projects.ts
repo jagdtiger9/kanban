@@ -53,6 +53,11 @@ export const useProjectsStore = defineStore('projects', () => {
         patch(id, { isFavourite })
     }
 
+    async function updateProjectInfo(id: string, info: string): Promise<void> {
+        await projectsApi.updateProjectInfo(id, info)
+        patch(id, { info })
+    }
+
     function replace(updated: ProjectPayload): void {
         patch(updated.id, updated)
     }
@@ -79,5 +84,6 @@ export const useProjectsStore = defineStore('projects', () => {
         restoreProject,
         deleteProject,
         toggleFavourite,
+        updateProjectInfo,
     }
 })

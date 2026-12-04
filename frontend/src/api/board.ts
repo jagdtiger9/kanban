@@ -52,6 +52,7 @@ export interface CardPayload {
     archived: boolean
     archivedAt: string | null
     completedAt: string | null
+    draft: boolean
     labelIds: string[]
     assigneeIds: string[]
 }
@@ -144,6 +145,10 @@ export function archiveCard(cardId: string): Promise<void> {
 
 export function restoreCard(cardId: string): Promise<void> {
     return api<void>(`/cards/${cardId}/restore`, { method: 'POST' })
+}
+
+export function publishCard(cardId: string): Promise<CardPayload> {
+    return api<CardPayload>(`/cards/${cardId}/publish`, { method: 'POST' })
 }
 
 export function deleteCard(cardId: string): Promise<void> {

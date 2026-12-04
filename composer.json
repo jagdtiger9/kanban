@@ -16,6 +16,7 @@
         "nyholm/psr7": "^1.8",
         "ramsey/uuid": "^4.9",
         "ramsey/uuid-doctrine": "^2.1",
+        "symfony/amazon-mailer": "8.1.*",
         "symfony/amqp-messenger": "^8.1",
         "symfony/console": "8.1.*",
         "symfony/doctrine-messenger": "8.1.*",

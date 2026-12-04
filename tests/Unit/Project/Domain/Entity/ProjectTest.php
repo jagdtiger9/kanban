@@ -26,6 +26,35 @@ final class ProjectTest extends TestCase
         Project::create(Uuid::uuid4(), '   ');
     }
 
+    public function testInfoStartsEmpty(): void
+    {
+        $project = Project::create(Uuid::uuid4(), 'My Project');
+
+        self::assertSame('', $project->info());
+    }
+
+    public function testChangeInfoSetsAndClears(): void
+    {
+        $project = Project::create(Uuid::uuid4(), 'My Project');
+
+        $project->changeInfo('# Workflow');
+        self::assertSame('# Workflow', $project->info());
+
+        $project->changeInfo('');
+        self::assertSame('', $project->info());
+        self::assertSame([], $project->releaseEvents());
+    }
+
+    public function testChangeInfoIsNoOpWhenUnchanged(): void
+    {
+        $project = Project::create(Uuid::uuid4(), 'My Project');
+        $project->changeInfo('# Workflow');
+
+        $project->changeInfo('# Workflow');
+
+        self::assertSame('# Workflow', $project->info());
+    }
+
     public function testArchiveIsIdempotent(): void
     {
         $project = Project::create(Uuid::uuid4(), 'My Project');

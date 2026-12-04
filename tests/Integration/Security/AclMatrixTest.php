@@ -259,6 +259,7 @@ final class AclMatrixTest extends DatabaseTestCase
 
             // Project admins
             'api_project_rename' => self::adminRoute(200),
+            'api_project_update_info' => self::adminRoute(200),
             'api_project_archive' => self::adminRoute(200),
             'api_project_restore' => self::adminRoute(200),
             'api_project_member_add' => self::adminRoute(201),
@@ -277,6 +278,8 @@ final class AclMatrixTest extends DatabaseTestCase
             // Deletion: task cards only after archiving, and only for the creator or
             // a project admin; the matrix route targets the archived fixture card.
             'api_card_delete' => ['anon' => 401, 'outsider' => 403, 'member' => 204, 'other' => 403, 'admin' => 204, 'global' => 204],
+            // Publish: creator only. A draft is invisible to everyone else, admins included.
+            'api_card_publish' => ['anon' => 401, 'outsider' => 403, 'member' => 200, 'other' => 403, 'admin' => 403, 'global' => 403, 'news' => 403],
 
             // Comment editor: author only, admins do not override
             'api_card_comment_update' => ['anon' => 401, 'outsider' => 403, 'member' => 200, 'other' => 403, 'admin' => 403, 'global' => 403],
@@ -367,7 +370,7 @@ final class AclMatrixTest extends DatabaseTestCase
      * with no project membership; news holds the news-maker role; outsider has no
      * access at all; candidate is unconfirmed with a pending token.
      *
-     * @return array{users: array<string, User>, projectId: string, columnId: string, column2Id: string, stickerColumnId: string, labelId: string, cardId: string, archivedCardId: string, stickerCardId: string, checklistItemId: string, commentId: string, newsPostId: string, fileAttachmentId: string, thumbnailAttachmentId: string, commentAttachmentId: string, confirmationToken: string}
+     * @return array{users: array<string, User>, projectId: string, columnId: string, column2Id: string, stickerColumnId: string, labelId: string, cardId: string, archivedCardId: string, stickerCardId: string, draftCardId: string, checklistItemId: string, commentId: string, newsPostId: string, fileAttachmentId: string, thumbnailAttachmentId: string, commentAttachmentId: string, confirmationToken: string}
      */
     private function seedFixture(): array
     {
@@ -424,6 +427,9 @@ final class AclMatrixTest extends DatabaseTestCase
 
         $stickerCard = Card::create(Uuid::uuid4(), $stickerColumn->id(), $users['member']->id(), 'Sticker card', '', 0);
         $this->repo(CardRepository::class)->save($stickerCard);
+
+        $draftCard = Card::create(Uuid::uuid4(), $todo->id(), $users['member']->id(), 'Draft card', '', 2, null, true);
+        $this->repo(CardRepository::class)->save($draftCard);
 
         $comment = Comment::create(Uuid::uuid4(), $card->id(), $users['member']->id(), 'Seed comment');
         $this->repo(CommentRepository::class)->save($comment);
@@ -495,6 +501,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'cardId' => (string)$card->id(),
             'archivedCardId' => (string)$archivedCard->id(),
             'stickerCardId' => (string)$stickerCard->id(),
+            'draftCardId' => (string)$draftCard->id(),
             'checklistItemId' => (string)$checklistItemId,
             'commentId' => (string)$comment->id(),
             'newsPostId' => (string)$newsPost->id(),
@@ -506,7 +513,7 @@ final class AclMatrixTest extends DatabaseTestCase
     }
 
     /**
-     * @param array{users: array<string, User>, projectId: string, columnId: string, column2Id: string, stickerColumnId: string, labelId: string, cardId: string, archivedCardId: string, stickerCardId: string, checklistItemId: string, commentId: string, newsPostId: string, fileAttachmentId: string, thumbnailAttachmentId: string, commentAttachmentId: string, confirmationToken: string} $fx
+     * @param array{users: array<string, User>, projectId: string, columnId: string, column2Id: string, stickerColumnId: string, labelId: string, cardId: string, archivedCardId: string, stickerCardId: string, draftCardId: string, checklistItemId: string, commentId: string, newsPostId: string, fileAttachmentId: string, thumbnailAttachmentId: string, commentAttachmentId: string, confirmationToken: string} $fx
      *
      * @return array<string, array{0: string, 1: string, 2: array<string, mixed>|null, 3?: array<string, UploadedFile>}>
      */
@@ -556,6 +563,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_ping' => ['GET', '/api/ping', null],
 
             'api_project_get' => ['GET', "/api/projects/$project", null],
+            'api_project_update_info' => ['PUT', "/api/projects/$project/info", ['info' => 'acl info']],
             'api_board_get' => ['GET', "/api/projects/$project/board", null],
             'api_realtime_token' => ['GET', "/api/realtime/token?projectId=$project", null],
             'api_call_join' => ['POST', "/api/projects/$project/call/join", ['sessionId' => 'acl-session-1']],
@@ -611,6 +619,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_card_update' => ['PUT', "/api/cards/$card", ['title' => 'Edited card', 'description' => '']],
             'api_card_archive' => ['DELETE', "/api/cards/$card", null],
             'api_card_restore' => ['POST', "/api/cards/$card/restore", null],
+            'api_card_publish' => ['POST', "/api/cards/{$fx['draftCardId']}/publish", null],
             'api_card_delete' => ['DELETE', "/api/cards/{$fx['archivedCardId']}/permanent", null],
 
             'api_card_comment_update' => ['PUT', "/api/comments/$comment", ['body' => 'Edited comment']],

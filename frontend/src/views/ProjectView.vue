@@ -19,6 +19,7 @@ import CallBadge from '../call/CallBadge.vue'
 import CallButton from '../call/CallButton.vue'
 import CardDialog from '../components/CardDialog.vue'
 import LabelsDialog from '../components/LabelsDialog.vue'
+import ProjectInfoDialog from '../components/ProjectInfoDialog.vue'
 import ProjectUsersDialog from '../components/ProjectUsersDialog.vue'
 import RenameColumnDialog from '../components/RenameColumnDialog.vue'
 import { type RealtimeChange, useBoardRealtime } from '../composables/useBoardRealtime'
@@ -26,6 +27,7 @@ import { usePresenceHeartbeat } from '../composables/usePresenceHeartbeat'
 import { useTabActivity } from '../composables/useTabActivity'
 import { useAuthStore } from '../stores/auth'
 import { usePresenceStore } from '../stores/presence'
+import { useProjectsStore } from '../stores/projects'
 
 const CARD_EVENT_VERBS: Record<string, string> = {
     'card.created': 'created',
@@ -71,6 +73,7 @@ const router = useRouter()
 const confirm = useConfirm()
 const toast = useToast()
 const auth = useAuthStore()
+const projects = useProjectsStore()
 const projectId = computed(() => route.params.id as string)
 
 const detail = ref<ProjectDetail | null>(null)
@@ -82,6 +85,16 @@ const error = ref<string | null>(null)
 const actionError = ref<string | null>(null)
 
 const isAdmin = computed(() => detail.value?.project.role === 'admin')
+
+// Info edits from the sidebar mutate the store; keep the open view in sync.
+watch(
+    () => projects.projects.find((p) => p.id === projectId.value)?.info,
+    (info) => {
+        if (info !== undefined && detail.value && detail.value.project.info !== info) {
+            detail.value.project.info = info
+        }
+    },
+)
 
 const memberNames = computed(() => {
     const names = new Map<string, string>()
@@ -170,6 +183,7 @@ const deleting = ref(false)
 const activeCard = ref<CardPayload | null>(null)
 const showLabelsDialog = ref(false)
 const showUsersDialog = ref(false)
+const infoOpen = ref(false)
 
 const cardIdFromRoute = computed<string | null>(() => {
     const value = route.query.card
@@ -775,6 +789,13 @@ function openUsersDialog(): void {
                         class="rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 text-xs text-warn-text">
                         Archived</span>
                     <div>
+                        <Button
+                            v-if="detail.project.info"
+                            severity="secondary" text size="small" class="fa-lg"
+                            title="Project info" aria-label="Project info"
+                            @click="infoOpen = true">
+                            <i class="fa-solid fa-circle-info"></i>
+                        </Button>
                         <CallButton v-if="!detail.project.archived" :project-id="projectId"/>
                         <Button
                             severity="info" text size="small" class="fa-lg"
@@ -977,5 +998,6 @@ function openUsersDialog(): void {
             :presence-available="presence.available"
             @close="showUsersDialog = false"
         />
+        <ProjectInfoDialog v-if="infoOpen" :project-id="projectId" @close="infoOpen = false"/>
     </main>
 </template>

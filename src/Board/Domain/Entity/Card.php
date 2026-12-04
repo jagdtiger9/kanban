@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Board\Domain\Entity;
 
 use Aljerom\SymfonyBoilerplate\DomainEvents\DomainEventAwareInterface;
+use Aljerom\SymfonyBoilerplate\DomainEvents\DomainEventInterface;
 use Aljerom\SymfonyBoilerplate\DomainEvents\EventStoreTrait;
 use App\Board\Domain\Event\CardArchived;
 use App\Board\Domain\Event\CardAssigned;
@@ -22,6 +23,7 @@ use App\Board\Domain\Event\CardRecurrenceChanged;
 use App\Board\Domain\Event\CardRestored;
 use App\Board\Domain\Event\CardUnassigned;
 use App\Board\Domain\Event\CardUncompleted;
+use App\Board\Domain\Exception\CardAlreadyPublishedException;
 use App\Board\Domain\Exception\CardLinkException;
 use App\Board\Domain\Exception\ChecklistItemNotFoundException;
 use App\Board\Domain\Exception\ChecklistLimitException;
@@ -96,6 +98,9 @@ final class Card implements DomainEventAwareInterface
     #[ORM\Column(type: 'uuid', nullable: true)]
     private ?UuidInterface $completedBy;
 
+    #[ORM\Column(type: Types::BOOLEAN)]
+    private bool $isDraft;
+
     /** @var Collection<int, Label> */
     #[ORM\ManyToMany(targetEntity: Label::class)]
     #[ORM\JoinTable(name: 'card_labels')]
@@ -119,6 +124,7 @@ final class Card implements DomainEventAwareInterface
         int $position,
         ?\DateTimeImmutable $dueDate,
         \DateTimeImmutable $createdAt,
+        bool $isDraft,
     ) {
         $this->id = $id;
         $this->columnId = $columnId;
@@ -136,6 +142,7 @@ final class Card implements DomainEventAwareInterface
         $this->archivedAt = null;
         $this->completedAt = null;
         $this->completedBy = null;
+        $this->isDraft = $isDraft;
         $this->labels = new ArrayCollection();
         $this->assignees = new ArrayCollection();
     }
@@ -148,6 +155,7 @@ final class Card implements DomainEventAwareInterface
         string $description,
         int $position,
         ?\DateTimeImmutable $dueDate = null,
+        bool $isDraft = false,
     ): self {
         $title = trim($title);
         if ($title === '') {
@@ -157,8 +165,8 @@ final class Card implements DomainEventAwareInterface
             throw new \InvalidArgumentException('Card position must not be negative');
         }
 
-        $card = new self($id, $columnId, $creatorId, $title, $description, $position, $dueDate, new \DateTimeImmutable());
-        $card->recordEvent(new CardCreated($id->toString(), $creatorId->toString()));
+        $card = new self($id, $columnId, $creatorId, $title, $description, $position, $dueDate, new \DateTimeImmutable(), $isDraft);
+        $card->record(new CardCreated($id->toString(), $creatorId->toString()));
 
         return $card;
     }
@@ -253,6 +261,24 @@ final class Card implements DomainEventAwareInterface
         return $this->completedBy;
     }
 
+    public function isDraft(): bool
+    {
+        return $this->isDraft;
+    }
+
+    public function publish(?UuidInterface $actorId = null): void
+    {
+        if (!$this->isDraft) {
+            throw new CardAlreadyPublishedException('Card is already published');
+        }
+
+        $now = new \DateTimeImmutable();
+        $this->isDraft = false;
+        $this->createdAt = $now;
+        $this->updatedAt = $now;
+        $this->record(new CardCreated($this->id->toString(), ($actorId ?? $this->creatorId)->toString()));
+    }
+
     /** @return Collection<int, Label> */
     public function labels(): Collection
     {
@@ -278,7 +304,7 @@ final class Card implements DomainEventAwareInterface
         $old = $this->title;
         $this->title = $title;
         $this->touch();
-        $this->recordEvent(new CardFieldChanged($this->id->toString(), 'title', $old, $title, $actorId?->toString()));
+        $this->record(new CardFieldChanged($this->id->toString(), 'title', $old, $title, $actorId?->toString()));
     }
 
     public function changeDescription(string $description, ?UuidInterface $actorId = null): void
@@ -290,7 +316,7 @@ final class Card implements DomainEventAwareInterface
         $old = $this->description;
         $this->description = $description;
         $this->touch();
-        $this->recordEvent(new CardFieldChanged($this->id->toString(), 'description', $old, $description, $actorId?->toString()));
+        $this->record(new CardFieldChanged($this->id->toString(), 'description', $old, $description, $actorId?->toString()));
     }
 
     public function changeDueDate(?\DateTimeImmutable $dueDate, ?UuidInterface $actorId = null): void
@@ -307,7 +333,7 @@ final class Card implements DomainEventAwareInterface
 
         $this->dueDate = $dueDate;
         $this->touch();
-        $this->recordEvent(new CardFieldChanged($this->id->toString(), 'due_date', $old, $new, $actorId?->toString()));
+        $this->record(new CardFieldChanged($this->id->toString(), 'due_date', $old, $new, $actorId?->toString()));
     }
 
     public function changeLinkedCard(?UuidInterface $linkedCardId, ?UuidInterface $actorId = null): void
@@ -324,7 +350,7 @@ final class Card implements DomainEventAwareInterface
 
         $this->linkedCardId = $linkedCardId;
         $this->touch();
-        $this->recordEvent(new CardFieldChanged($this->id->toString(), 'linked_card', $old, $new, $actorId?->toString()));
+        $this->record(new CardFieldChanged($this->id->toString(), 'linked_card', $old, $new, $actorId?->toString()));
     }
 
     public function changeRecurrence(?RecurrenceRule $recurrence, ?UuidInterface $actorId = null): void
@@ -344,7 +370,7 @@ final class Card implements DomainEventAwareInterface
         $this->recurrence = $recurrence?->toArray();
         $this->recurrenceRule = $recurrence;
         $this->touch();
-        $this->recordEvent(new CardRecurrenceChanged(
+        $this->record(new CardRecurrenceChanged(
             $this->id->toString(),
             $old?->kind()->value,
             $recurrence?->kind()->value,
@@ -370,7 +396,7 @@ final class Card implements DomainEventAwareInterface
         $checklist[] = ['id' => $itemId->toString(), 'text' => $text, 'done' => false];
         $this->checklist = $checklist;
         $this->touch();
-        $this->recordEvent(new CardChecklistChanged(
+        $this->record(new CardChecklistChanged(
             $this->id->toString(),
             CardChecklistChanged::ACTION_ADDED,
             $itemId->toString(),
@@ -394,7 +420,7 @@ final class Card implements DomainEventAwareInterface
             $checklist[$index]['done'] = $done;
             $this->checklist = $checklist;
             $this->touch();
-            $this->recordEvent(new CardChecklistChanged(
+            $this->record(new CardChecklistChanged(
                 $this->id->toString(),
                 CardChecklistChanged::ACTION_TOGGLED,
                 $item['id'],
@@ -420,7 +446,7 @@ final class Card implements DomainEventAwareInterface
             array_splice($checklist, $index, 1);
             $this->checklist = $checklist;
             $this->touch();
-            $this->recordEvent(new CardChecklistChanged(
+            $this->record(new CardChecklistChanged(
                 $this->id->toString(),
                 CardChecklistChanged::ACTION_REMOVED,
                 $item['id'],
@@ -444,7 +470,7 @@ final class Card implements DomainEventAwareInterface
             return;
         }
 
-        $this->recordEvent(new CardMoved(
+        $this->record(new CardMoved(
             $this->id->toString(),
             $this->columnId->toString(),
             $newColumnId->toString(),
@@ -472,7 +498,7 @@ final class Card implements DomainEventAwareInterface
         }
 
         $this->archivedAt = new \DateTimeImmutable();
-        $this->recordEvent(new CardArchived($this->id->toString(), $actorId?->toString()));
+        $this->record(new CardArchived($this->id->toString(), $actorId?->toString()));
     }
 
     public function restore(?UuidInterface $actorId = null): void
@@ -482,12 +508,12 @@ final class Card implements DomainEventAwareInterface
         }
 
         $this->archivedAt = null;
-        $this->recordEvent(new CardRestored($this->id->toString(), $actorId?->toString()));
+        $this->record(new CardRestored($this->id->toString(), $actorId?->toString()));
     }
 
     public function delete(?UuidInterface $actorId = null): void
     {
-        $this->recordEvent(new CardDeleted(
+        $this->record(new CardDeleted(
             $this->id->toString(),
             $this->columnId->toString(),
             $actorId?->toString(),
@@ -502,7 +528,7 @@ final class Card implements DomainEventAwareInterface
 
         $this->completedAt = new \DateTimeImmutable();
         $this->completedBy = $actorId;
-        $this->recordEvent(new CardCompleted($this->id->toString(), $actorId?->toString()));
+        $this->record(new CardCompleted($this->id->toString(), $actorId?->toString()));
     }
 
     public function uncomplete(?UuidInterface $actorId = null): void
@@ -513,7 +539,7 @@ final class Card implements DomainEventAwareInterface
 
         $this->completedAt = null;
         $this->completedBy = null;
-        $this->recordEvent(new CardUncompleted($this->id->toString(), $actorId?->toString()));
+        $this->record(new CardUncompleted($this->id->toString(), $actorId?->toString()));
     }
 
     public function addLabel(Label $label, ?UuidInterface $actorId = null): void
@@ -523,7 +549,7 @@ final class Card implements DomainEventAwareInterface
         }
 
         $this->labels->add($label);
-        $this->recordEvent(new CardLabelAdded($this->id->toString(), $label->id()->toString(), $label->name(), $actorId?->toString()));
+        $this->record(new CardLabelAdded($this->id->toString(), $label->id()->toString(), $label->name(), $actorId?->toString()));
     }
 
     public function removeLabel(Label $label, ?UuidInterface $actorId = null): void
@@ -533,7 +559,7 @@ final class Card implements DomainEventAwareInterface
         }
 
         $this->labels->removeElement($label);
-        $this->recordEvent(new CardLabelRemoved($this->id->toString(), $label->id()->toString(), $label->name(), $actorId?->toString()));
+        $this->record(new CardLabelRemoved($this->id->toString(), $label->id()->toString(), $label->name(), $actorId?->toString()));
     }
 
     public function assign(User $user, ?UuidInterface $actorId = null): void
@@ -543,7 +569,7 @@ final class Card implements DomainEventAwareInterface
         }
 
         $this->assignees->add($user);
-        $this->recordEvent(new CardAssigned($this->id->toString(), $user->id()->toString(), $user->displayName(), $actorId?->toString()));
+        $this->record(new CardAssigned($this->id->toString(), $user->id()->toString(), $user->displayName(), $actorId?->toString()));
     }
 
     public function unassign(User $user, ?UuidInterface $actorId = null): void
@@ -553,7 +579,7 @@ final class Card implements DomainEventAwareInterface
         }
 
         $this->assignees->removeElement($user);
-        $this->recordEvent(new CardUnassigned($this->id->toString(), $user->id()->toString(), $user->displayName(), $actorId?->toString()));
+        $this->record(new CardUnassigned($this->id->toString(), $user->id()->toString(), $user->displayName(), $actorId?->toString()));
     }
 
     public function assignExecutor(User $user, ?UuidInterface $actorId = null): void
@@ -563,7 +589,7 @@ final class Card implements DomainEventAwareInterface
         }
 
         $this->executorId = $user->id();
-        $this->recordEvent(new CardExecutorAssigned($this->id->toString(), $user->id()->toString(), $user->displayName(), $actorId?->toString()));
+        $this->record(new CardExecutorAssigned($this->id->toString(), $user->id()->toString(), $user->displayName(), $actorId?->toString()));
     }
 
     public function unassignExecutor(User $user, ?UuidInterface $actorId = null): void
@@ -573,7 +599,7 @@ final class Card implements DomainEventAwareInterface
         }
 
         $this->executorId = null;
-        $this->recordEvent(new CardExecutorUnassigned($this->id->toString(), $user->id()->toString(), $user->displayName(), $actorId?->toString()));
+        $this->record(new CardExecutorUnassigned($this->id->toString(), $user->id()->toString(), $user->displayName(), $actorId?->toString()));
     }
 
     private function clearDueDate(?UuidInterface $actorId): void
@@ -585,7 +611,7 @@ final class Card implements DomainEventAwareInterface
         $old = $this->dueDate->format('Y-m-d');
         $this->dueDate = null;
         $this->touch();
-        $this->recordEvent(new CardFieldChanged($this->id->toString(), 'due_date', $old, null, $actorId?->toString()));
+        $this->record(new CardFieldChanged($this->id->toString(), 'due_date', $old, null, $actorId?->toString()));
     }
 
     private function clearRecurrence(?UuidInterface $actorId): void
@@ -598,7 +624,16 @@ final class Card implements DomainEventAwareInterface
         $this->recurrence = null;
         $this->recurrenceRule = null;
         $this->touch();
-        $this->recordEvent(new CardRecurrenceChanged($this->id->toString(), $rule->kind()->value, null, $actorId?->toString()));
+        $this->record(new CardRecurrenceChanged($this->id->toString(), $rule->kind()->value, null, $actorId?->toString()));
+    }
+
+    private function record(DomainEventInterface $event): void
+    {
+        if ($this->isDraft) {
+            return;
+        }
+
+        $this->recordEvent($event);
     }
 
     private function touch(): void

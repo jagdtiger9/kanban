@@ -25,6 +25,9 @@ final class Project implements DomainEventAwareInterface
     #[ORM\Column(type: Types::STRING, length: 100)]
     private string $name;
 
+    #[ORM\Column(type: Types::TEXT, options: ['default' => ''])]
+    private string $info = '';
+
     #[ORM\Column(type: 'datetimetz_micro', columnDefinition: 'TIMESTAMP(6) WITH TIME ZONE')]
     private \DateTimeImmutable $createdAt;
 
@@ -76,6 +79,20 @@ final class Project implements DomainEventAwareInterface
     public function isArchived(): bool
     {
         return $this->archivedAt !== null;
+    }
+
+    public function info(): string
+    {
+        return $this->info;
+    }
+
+    public function changeInfo(string $info): void
+    {
+        if ($info === $this->info) {
+            return;
+        }
+
+        $this->info = $info;
     }
 
     public function rename(string $name): void

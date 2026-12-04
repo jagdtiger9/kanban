@@ -16,6 +16,7 @@ use App\Project\Application\Message\Command\RenameProjectCommand;
 use App\Project\Application\Message\Command\RestoreProjectCommand;
 use App\Project\Application\Message\Command\SetProjectFavouriteCommand;
 use App\Project\Application\Message\Command\TouchProjectPresenceCommand;
+use App\Project\Application\Message\Command\UpdateProjectInfoCommand;
 use App\Project\Application\Message\Query\GetProjectQuery;
 use App\Project\Application\Message\Query\ListProjectsQuery;
 use App\Project\Domain\Entity\Project;
@@ -69,7 +70,7 @@ final class ProjectController extends AbstractController
         $result = $this->queryBus->query($query);
 
         return $this->json([
-            'project' => $this->projectPayload($result['project'], $result['role']),
+            'project' => $this->projectPayload($result['project'], $result['role']) + ['info' => $result['project']->info()],
             'boardId' => (string)$result['boardId'],
             'members' => array_map(
                 fn(array $member): array => [
@@ -88,6 +89,13 @@ final class ProjectController extends AbstractController
     }
 
     public function rename(RenameProjectCommand $command, Security $security): JsonResponse
+    {
+        $command->actorId = $this->actorId($security);
+
+        return $this->json($this->projectPayload($this->commandBus->dispatch($command)));
+    }
+
+    public function updateInfo(UpdateProjectInfoCommand $command, Security $security): JsonResponse
     {
         $command->actorId = $this->actorId($security);
 

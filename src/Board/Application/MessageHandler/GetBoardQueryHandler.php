@@ -75,6 +75,9 @@ final class GetBoardQueryHandler
         $cards = [];
         foreach ($columns as $column) {
             foreach ($this->cardRepository->findByColumn($column->id()) as $card) {
+                if ($card->isDraft() && !$card->creatorId()->equals($actorId)) {
+                    continue;
+                }
                 if ($query->includeArchived || !$card->isArchived()) {
                     $cards[] = $card;
                 }

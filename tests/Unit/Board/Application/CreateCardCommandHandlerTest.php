@@ -9,7 +9,9 @@ use App\Board\Application\MessageHandler\CreateCardCommandHandler;
 use App\Board\Domain\Entity\Board;
 use App\Board\Domain\Entity\Card;
 use App\Board\Domain\Entity\Column;
+use App\Board\Domain\Enum\ColumnKind;
 use App\Board\Domain\Event\CardCreated;
+use App\Board\Domain\Exception\CardKindMismatchException;
 use App\Board\Domain\Exception\ColumnNotFoundException;
 use App\Board\Domain\Repository\BoardRepository;
 use App\Board\Domain\Repository\CardRepository;
@@ -107,6 +109,38 @@ final class CreateCardCommandHandlerTest extends TestCase
 
         self::assertSame(0, $result->position());
         self::assertInstanceOf(CardCreated::class, $result->releaseEvents()[0]);
+    }
+
+    public function testCreatesDraftCardWithoutEvents(): void
+    {
+        $project = Project::create(Uuid::uuid4(), 'P');
+        $board = Board::create(Uuid::uuid4(), $project->id(), 'P');
+        $column = Column::create(Uuid::uuid4(), $board->id(), 'To Do', 0);
+        $actorId = Uuid::uuid4();
+        $member = ProjectMember::create(Uuid::uuid4(), $project->id(), $actorId, MemberRole::Member);
+
+        $this->cardRepository->expects($this->once())->method('save');
+
+        $result = $this->handler($column, $board, $member, [])
+            ->__invoke(new CreateCardCommand((string) $column->id(), 'Draft', '', (string) $actorId, true));
+
+        self::assertTrue($result->isDraft());
+        self::assertSame([], $result->releaseEvents());
+    }
+
+    public function testThrowsForDraftInStickerColumn(): void
+    {
+        $project = Project::create(Uuid::uuid4(), 'P');
+        $board = Board::create(Uuid::uuid4(), $project->id(), 'P');
+        $column = Column::create(Uuid::uuid4(), $board->id(), 'Stickers', 0, ColumnKind::Sticker);
+        $actorId = Uuid::uuid4();
+        $member = ProjectMember::create(Uuid::uuid4(), $project->id(), $actorId, MemberRole::Member);
+
+        $this->cardRepository->expects($this->never())->method('save');
+        $this->expectException(CardKindMismatchException::class);
+
+        $this->handler($column, $board, $member, [])
+            ->__invoke(new CreateCardCommand((string) $column->id(), 'Draft', '', (string) $actorId, true));
     }
 
     public function testThrowsWhenColumnMissing(): void

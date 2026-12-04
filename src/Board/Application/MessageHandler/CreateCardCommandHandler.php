@@ -6,6 +6,8 @@ namespace App\Board\Application\MessageHandler;
 
 use App\Board\Application\Message\Command\CreateCardCommand;
 use App\Board\Domain\Entity\Card;
+use App\Board\Domain\Enum\ColumnKind;
+use App\Board\Domain\Exception\CardKindMismatchException;
 use App\Board\Domain\Exception\ColumnNotFoundException;
 use App\Board\Domain\Repository\BoardRepository;
 use App\Board\Domain\Repository\CardRepository;
@@ -40,6 +42,10 @@ final class CreateCardCommandHandler
         }
         $this->guard->requireMember($board->projectId(), $actorId);
 
+        if ($command->isDraft && $column->kind() !== ColumnKind::Task) {
+            throw new CardKindMismatchException('Drafts can only be created in task columns');
+        }
+
         $card = Card::create(
             Uuid::uuid4(),
             $columnId,
@@ -47,6 +53,8 @@ final class CreateCardCommandHandler
             $command->title,
             $command->description,
             count($this->cardRepository->findByColumn($columnId)),
+            null,
+            $command->isDraft,
         );
         $this->cardRepository->save($card);
 

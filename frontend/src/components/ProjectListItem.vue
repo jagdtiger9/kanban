@@ -11,6 +11,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     favourite: [isFavourite: boolean]
     members: []
+    info: []
     rename: []
     archive: []
     delete: []
@@ -37,6 +38,11 @@ function openMembers(): void {
 function openRename(): void {
     menuOpen.value = false
     emit('rename')
+}
+
+function openInfo(): void {
+    menuOpen.value = false
+    emit('info')
 }
 
 function openArchive(): void {
@@ -90,6 +96,9 @@ function openDelete(): void {
             <Button
                 severity="secondary" text size="small" label="Members"
                 class="w-full justify-start" @click="openMembers"/>
+            <Button
+                severity="secondary" text size="small" label="Info"
+                class="w-full justify-start" @click="openInfo"/>
             <Button
                 severity="secondary" text size="small" label="Rename"
                 class="w-full justify-start" @click="openRename"/>
