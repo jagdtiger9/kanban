@@ -7,6 +7,7 @@ namespace App\OAuth\Infrastructure\Doctrine;
 use App\OAuth\Domain\Entity\OAuthToken;
 use App\OAuth\Domain\Repository\OAuthTokenRepository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
@@ -39,9 +40,14 @@ final class DoctrineOAuthTokenRepository extends ServiceEntityRepository impleme
         return $this->findOneBy(['accessTokenHash' => $accessTokenHash]);
     }
 
-    public function findByRefreshHash(string $refreshTokenHash): ?OAuthToken
+    public function findByRefreshFamilyForUpdate(string $refreshFamilyHash): ?OAuthToken
     {
-        return $this->findOneBy(['refreshTokenHash' => $refreshTokenHash]);
+        return $this->findOneForUpdate('refreshFamilyHash', $refreshFamilyHash);
+    }
+
+    public function findByRefreshHashForUpdate(string $refreshTokenHash): ?OAuthToken
+    {
+        return $this->findOneForUpdate('refreshTokenHash', $refreshTokenHash);
     }
 
     public function findActiveByUser(UuidInterface $userId, \DateTimeImmutable $now): array
@@ -69,5 +75,18 @@ final class DoctrineOAuthTokenRepository extends ServiceEntityRepository impleme
             ->setParameter('now', $now, 'datetimetz_micro')
             ->getQuery()
             ->execute();
+    }
+
+    private function findOneForUpdate(string $field, string $hash): ?OAuthToken
+    {
+        /** @var OAuthToken|null $token */
+        $token = $this->createQueryBuilder('t')
+            ->where(sprintf('t.%s = :hash', $field))
+            ->setParameter('hash', $hash)
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getOneOrNullResult();
+
+        return $token;
     }
 }

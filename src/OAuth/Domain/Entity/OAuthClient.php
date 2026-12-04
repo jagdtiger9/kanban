@@ -66,7 +66,7 @@ final class OAuthClient
             if (!is_string($uri) || !self::isAllowedRedirectUri($uri)) {
                 throw new OAuthException(
                     OAuthException::INVALID_REDIRECT_URI,
-                    'Every redirect URI must be https, or http on localhost, without a fragment',
+                    'Every redirect URI must be an absolute https URI, or http on localhost, without user info or a fragment',
                 );
             }
             $uris[] = $uri;
@@ -75,10 +75,13 @@ final class OAuthClient
         return new self($id, $name, array_values(array_unique($uris)), $now);
     }
 
-    /** Exact string match (RFC 9700 §4.1.3): no prefix or pattern matching. */
+    /**
+     * Exact string match (RFC 9700 §4.1.3): no prefix or pattern matching. The address must
+     * also pass the current rules, so one registered under older, looser rules stops working.
+     */
     public function allowsRedirectUri(string $uri): bool
     {
-        return in_array($uri, $this->redirectUris, true);
+        return in_array($uri, $this->redirectUris, true) && self::isAllowedRedirectUri($uri);
     }
 
     public function id(): UuidInterface
@@ -102,21 +105,55 @@ final class OAuthClient
         return $this->createdAt;
     }
 
-    // CLI agents (Claude Code, Codex) receive the code on a local port over plain http
+    /**
+     * Only unambiguous URIs, so that the host PHP sees (and the consent screen shows) is the host
+     * a browser goes to: printable ASCII, "scheme://", no user info, an authority that is a plain
+     * DNS name, a dotted-decimal IPv4 address or [::1], with an optional decimal port. Numeric
+     * shorthands that browsers rewrite (2130706433, 0x7f.1, 127.1) are not DNS names: the last
+     * label of a name must not be numeric. CLI agents (Claude Code, Codex) receive the code on a
+     * local port over plain http.
+     */
     private static function isAllowedRedirectUri(string $uri): bool
     {
-        if (strlen($uri) > 2000 || str_contains($uri, '#')) {
+        if (strlen($uri) > 2000
+            || preg_match('/^[\x21-\x7e]+$/D', $uri) !== 1
+            || str_contains($uri, '\\')
+            || str_contains($uri, '#')
+            || preg_match('#^([A-Za-z][A-Za-z0-9+.-]*)://([^/?]*)#', $uri, $match) !== 1) {
             return false;
         }
-        $parts = parse_url($uri);
-        if ($parts === false || !isset($parts['scheme'], $parts['host'])) {
+        [, $scheme, $authority] = $match;
+        $scheme = strtolower($scheme);
+        if (preg_match('/^(?<host>\[::1\]|[A-Za-z0-9.-]+)(?::(?<port>[1-9][0-9]{0,4}))?$/D', $authority, $parts) !== 1
+            || (isset($parts['port']) && $parts['port'] !== '' && (int)$parts['port'] > 65535)) {
             return false;
         }
-        $scheme = strtolower($parts['scheme']);
+        $host = strtolower($parts['host']);
+        if (!self::isUnambiguousHost($host)) {
+            return false;
+        }
         if ($scheme === 'https') {
             return true;
         }
 
-        return $scheme === 'http' && in_array(strtolower($parts['host']), ['localhost', '127.0.0.1', '[::1]'], true);
+        return $scheme === 'http' && in_array($host, ['localhost', '127.0.0.1', '[::1]'], true);
+    }
+
+    private static function isUnambiguousHost(string $host): bool
+    {
+        if ($host === '[::1]') {
+            return true;
+        }
+        $octet = '(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])';
+        if (preg_match(sprintf('/^%1$s\.%1$s\.%1$s\.%1$s$/D', $octet), $host) === 1) {
+            return true;
+        }
+        $label = '[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?';
+        if (preg_match(sprintf('/^(%1$s\.)*%1$s$/D', $label), $host) !== 1) {
+            return false;
+        }
+        $labels = explode('.', $host);
+
+        return preg_match('/^[0-9]+$/D', end($labels)) !== 1;
     }
 }

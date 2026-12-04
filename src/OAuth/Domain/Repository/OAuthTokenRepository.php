@@ -15,7 +15,17 @@ interface OAuthTokenRepository
 
     public function findByAccessHash(string $accessTokenHash): ?OAuthToken;
 
-    public function findByRefreshHash(string $refreshTokenHash): ?OAuthToken;
+    /**
+     * The connection of this refresh token family. Locks the row until the transaction ends,
+     * so concurrent refreshes are serialized.
+     */
+    public function findByRefreshFamilyForUpdate(string $refreshFamilyHash): ?OAuthToken;
+
+    /**
+     * The connection whose current refresh token has this hash — for tokens issued before
+     * families existed. Locks the row like findByRefreshFamilyForUpdate().
+     */
+    public function findByRefreshHashForUpdate(string $refreshTokenHash): ?OAuthToken;
 
     /**
      * Not revoked, refresh token not expired; newest first.

@@ -139,7 +139,8 @@ final class McpTokenAuthenticator extends AbstractAuthenticator implements Authe
     {
         $header = (string)$request->headers->get('Authorization', '');
 
-        return str_starts_with($header, 'Bearer ') ? trim(substr($header, 7)) : '';
+        // auth scheme names are case-insensitive (RFC 9110 §11.1)
+        return strncasecmp($header, 'Bearer ', 7) === 0 ? trim(substr($header, 7)) : '';
     }
 
     /** Step 1 of the OAuth flow: the refusal names where to read about this resource (RFC 9728). */

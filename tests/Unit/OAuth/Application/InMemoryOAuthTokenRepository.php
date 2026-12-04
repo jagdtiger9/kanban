@@ -28,7 +28,12 @@ final class InMemoryOAuthTokenRepository implements OAuthTokenRepository
         return $this->findByField('accessTokenHash', $accessTokenHash);
     }
 
-    public function findByRefreshHash(string $refreshTokenHash): ?OAuthToken
+    public function findByRefreshFamilyForUpdate(string $refreshFamilyHash): ?OAuthToken
+    {
+        return $this->findByField('refreshFamilyHash', $refreshFamilyHash);
+    }
+
+    public function findByRefreshHashForUpdate(string $refreshTokenHash): ?OAuthToken
     {
         return $this->findByField('refreshTokenHash', $refreshTokenHash);
     }
@@ -52,7 +57,7 @@ final class InMemoryOAuthTokenRepository implements OAuthTokenRepository
     private function findByField(string $field, string $hash): ?OAuthToken
     {
         foreach ($this->tokens as $token) {
-            if ((fn(): string => $this->{$field})->call($token) === $hash) {
+            if ((fn(): ?string => $this->{$field})->call($token) === $hash) {
                 return $token;
             }
         }

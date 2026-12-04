@@ -12,12 +12,17 @@ use Ramsey\Uuid\UuidInterface;
 /**
  * One connection of an application to the user's account: the current access/refresh pair.
  * A refresh writes the new pair into the same row, so the old refresh token stops working.
+ * Every refresh token of the connection carries the same family (see OAuthSecret); a token of
+ * the family that is not the current one is a replay — the pair leaked, and the connection is
+ * revoked (RFC 9700 §4.14.2). Connections issued before families existed have none until their
+ * next refresh.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'oauth_tokens')]
 #[ORM\Index(name: 'idx_oauth_tokens_user', columns: ['user_id'])]
 #[ORM\UniqueConstraint(name: 'uniq_oauth_tokens_access', columns: ['access_token_hash'])]
 #[ORM\UniqueConstraint(name: 'uniq_oauth_tokens_refresh', columns: ['refresh_token_hash'])]
+#[ORM\UniqueConstraint(name: 'uniq_oauth_tokens_refresh_family', columns: ['refresh_family_hash'])]
 final class OAuthToken
 {
     public const string ACCESS_LIFETIME = '+1 hour';
@@ -42,6 +47,9 @@ final class OAuthToken
 
     #[ORM\Column(type: 'datetimetz_micro', columnDefinition: 'TIMESTAMP(6) WITH TIME ZONE')]
     private \DateTimeImmutable $refreshExpiresAt;
+
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $refreshFamilyHash = null;
 
     #[ORM\Column(type: 'uuid')]
     private UuidInterface $clientId;
@@ -108,6 +116,12 @@ final class OAuthToken
             throw OAuthException::invalidGrant('The refresh token was issued for another resource');
         }
         $this->setPair($accessToken, $refreshToken, $now);
+    }
+
+    /** False for an older refresh token of this connection: whoever presents it, the pair has leaked. */
+    public function isCurrentRefreshToken(string $refreshTokenHash): bool
+    {
+        return hash_equals($this->refreshTokenHash, $refreshTokenHash);
     }
 
     public function allowsAccess(string $resource, \DateTimeImmutable $now): bool
@@ -179,6 +193,13 @@ final class OAuthToken
 
     private function setPair(string $accessToken, string $refreshToken, \DateTimeImmutable $now): void
     {
+        $family = OAuthSecret::refreshFamily($refreshToken)
+            ?? throw new \InvalidArgumentException('The refresh token has no family');
+        $familyHash = OAuthSecret::hash($family);
+        if ($this->refreshFamilyHash !== null && !hash_equals($this->refreshFamilyHash, $familyHash)) {
+            throw new \InvalidArgumentException('A rotated refresh token keeps the family of the connection');
+        }
+        $this->refreshFamilyHash = $familyHash;
         $this->accessTokenHash = OAuthSecret::hash($accessToken);
         $this->accessExpiresAt = $now->modify(self::ACCESS_LIFETIME);
         $this->refreshTokenHash = OAuthSecret::hash($refreshToken);

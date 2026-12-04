@@ -7,6 +7,7 @@ namespace App\OAuth\Application\Service;
 use App\OAuth\Application\Port\ProtectedResources;
 use App\OAuth\Domain\Exception\OAuthException;
 use App\OAuth\Domain\Repository\OAuthClientRepository;
+use App\OAuth\Domain\ValueObject\OAuthSecret;
 use Ramsey\Uuid\Uuid;
 
 /**
@@ -44,7 +45,8 @@ final class AuthorizationRequestValidator
         if ($codeChallengeMethod !== 'S256') {
             throw OAuthException::invalidRequest('code_challenge_method must be S256');
         }
-        if (preg_match('/^[A-Za-z0-9_-]{43,128}$/', $codeChallenge) !== 1) {
+        // an S256 challenge that no verifier can produce would fail only at the token step
+        if (!OAuthSecret::isS256Challenge($codeChallenge)) {
             throw OAuthException::invalidRequest('code_challenge is missing or malformed');
         }
 

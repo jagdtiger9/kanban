@@ -7,6 +7,7 @@ namespace App\Tests\Unit\OAuth\Application;
 use App\OAuth\Application\Message\Command\IssueTokenCommand;
 use App\OAuth\Application\Service\IssuedTokens;
 use App\OAuth\Domain\Exception\OAuthException;
+use App\OAuth\Domain\ValueObject\OAuthSecret;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
@@ -40,10 +41,10 @@ final class IssueTokenCommandHandlerTest extends TestCase
         $code = $scenario->allow();
         $scenario->exchange($code);
 
-        $replay = $scenario->exchange($code);
+        $replay = $scenario->exchangeResult($code);
 
-        self::assertInstanceOf(OAuthException::class, $replay);
-        self::assertSame(OAuthException::INVALID_GRANT, $replay->error);
+        self::assertTrue($replay->isRejected());
+        self::assertSame(OAuthException::INVALID_GRANT, $replay->error()?->error);
         $token = array_values($scenario->tokens->tokens)[0];
         self::assertNotNull($token->revokedAt());
     }
@@ -60,9 +61,72 @@ final class IssueTokenCommandHandlerTest extends TestCase
         self::assertInstanceOf(IssuedTokens::class, $second);
         self::assertNotSame($first->refreshToken, $second->refreshToken);
         self::assertCount(1, $scenario->tokens->tokens, 'the same connection row');
+    }
+
+    public function testARefreshTokenSeveralGenerationsOldRevokesTheConnection(): void
+    {
+        $scenario = new OAuthScenario();
+        $first = $scenario->exchange($scenario->allow());
+        $second = $scenario->refresh($first->refreshToken);
+        $third = $scenario->refresh($second->refreshToken);
+
+        $replay = $scenario->refreshResult($first->refreshToken);
+
+        self::assertTrue($replay->isRejected());
+        $token = array_values($scenario->tokens->tokens)[0];
+        self::assertNotNull($token->revokedAt());
+        $this->expectException(OAuthException::class);
+        $scenario->refresh($third->refreshToken);
+    }
+
+    public function testAnUnknownRefreshFamilyIsRefusedWithoutTouchingConnections(): void
+    {
+        $scenario = new OAuthScenario();
+        $scenario->exchange($scenario->allow());
+
+        try {
+            $scenario->refresh(OAuthSecret::generateRefresh(OAuthSecret::generateRefreshFamily()));
+            self::fail('Expected invalid_grant');
+        } catch (OAuthException $e) {
+            self::assertSame(OAuthException::INVALID_GRANT, $e->error);
+        }
+        self::assertNull(array_values($scenario->tokens->tokens)[0]->revokedAt());
+    }
+
+    public function testATokenIssuedBeforeFamiliesGetsOneOnRefresh(): void
+    {
+        $scenario = new OAuthScenario();
+        $scenario->exchange($scenario->allow());
+        $token = array_values($scenario->tokens->tokens)[0];
+        // a row stored before families existed: an old-format refresh token and no family
+        $legacy = OAuthSecret::generate(OAuthSecret::REFRESH_PREFIX);
+        (function () use ($legacy): void {
+            $this->refreshTokenHash = OAuthSecret::hash($legacy);
+            $this->refreshFamilyHash = null;
+        })->call($token);
+
+        $renewed = $scenario->refresh($legacy);
+
+        $family = OAuthSecret::refreshFamily($renewed->refreshToken);
+        self::assertNotNull($family);
+        self::assertSame($family, OAuthSecret::refreshFamily($scenario->refresh($renewed->refreshToken)->refreshToken), 'the family stays');
+    }
+
+    public function testAReplayedRefreshTokenRevokesTheConnection(): void
+    {
+        $scenario = new OAuthScenario();
+        $first = $scenario->exchange($scenario->allow());
+        $second = $scenario->refresh($first->refreshToken);
+
+        $replay = $scenario->refreshResult($first->refreshToken);
+
+        self::assertTrue($replay->isRejected());
+        self::assertSame(OAuthException::INVALID_GRANT, $replay->error()?->error);
+        $token = array_values($scenario->tokens->tokens)[0];
+        self::assertNotNull($token->revokedAt(), 'the replay is committed as a revocation');
 
         $this->expectException(OAuthException::class);
-        $scenario->refresh($first->refreshToken);
+        $scenario->refresh($second->refreshToken);
     }
 
     public function testUnknownClientAndGrantTypeAreRefused(): void

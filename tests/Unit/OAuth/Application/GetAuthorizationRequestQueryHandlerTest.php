@@ -17,9 +17,14 @@ final class GetAuthorizationRequestQueryHandlerTest extends TestCase
     {
         $scenario = new OAuthScenario();
 
-        $info = (new GetAuthorizationRequestQueryHandler($scenario->validator()))($this->query($scenario, []));
+        $info = $this->handler($scenario)($this->query($scenario, []));
 
-        self::assertSame(['clientName' => 'Claude', 'redirectHost' => 'claude.ai'], $info);
+        self::assertSame([
+            'clientName' => 'Claude',
+            'redirectHost' => 'claude.ai',
+            'accountId' => $scenario->userId->toString(),
+            'accountEmail' => 'me@example.com',
+        ], $info);
     }
 
     /**
@@ -31,7 +36,7 @@ final class GetAuthorizationRequestQueryHandlerTest extends TestCase
         $scenario = new OAuthScenario();
 
         try {
-            (new GetAuthorizationRequestQueryHandler($scenario->validator()))($this->query($scenario, $override));
+            $this->handler($scenario)($this->query($scenario, $override));
             self::fail('Expected a refusal');
         } catch (OAuthException $e) {
             self::assertSame($error, $e->error);
@@ -49,7 +54,18 @@ final class GetAuthorizationRequestQueryHandlerTest extends TestCase
         yield 'implicit flow' => [['responseType' => 'token'], OAuthException::UNSUPPORTED_RESPONSE_TYPE];
         yield 'plain PKCE' => [['codeChallengeMethod' => 'plain'], OAuthException::INVALID_REQUEST];
         yield 'no PKCE' => [['codeChallenge' => ''], OAuthException::INVALID_REQUEST];
+        yield 'challenge longer than a SHA-256' => [['codeChallenge' => str_repeat('a', 44)], OAuthException::INVALID_REQUEST];
+        yield 'challenge shorter than a SHA-256' => [['codeChallenge' => str_repeat('a', 42)], OAuthException::INVALID_REQUEST];
+        yield 'challenge with a trailing newline' => [['codeChallenge' => Pkce::CHALLENGE . "\n"], OAuthException::INVALID_REQUEST];
         yield 'another resource' => [['resource' => 'https://other.example/api/mcp'], OAuthException::INVALID_TARGET];
+    }
+
+    private function handler(OAuthScenario $scenario): GetAuthorizationRequestQueryHandler
+    {
+        return new GetAuthorizationRequestQueryHandler(
+            $scenario->validator(),
+            new FixedAccountEmails([$scenario->userId->toString() => 'me@example.com']),
+        );
     }
 
     /**

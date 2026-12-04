@@ -7,6 +7,9 @@ export interface AuthorizationRequestInfo {
     clientName: string
     /** Where the answer goes: tells the user who really asks (the name is self-declared). */
     redirectHost: string
+    /** The signed-in account, from the server session: who will really be connected. */
+    accountId: string
+    accountEmail: string
 }
 
 export interface OAuthConnection {
@@ -20,11 +23,17 @@ export function getAuthorizationRequest(params: AuthorizationParams): Promise<Au
     return api<AuthorizationRequestInfo>(`/oauth/authorize?${new URLSearchParams(params).toString()}`)
 }
 
+export type AuthorizationDecision = 'allow' | 'deny'
+
 /** "Allow" or "Deny"; the answer is where to send the browser next. */
-export function decideAuthorization(params: AuthorizationParams, approve: boolean): Promise<{ redirectTo: string }> {
+export function decideAuthorization(
+    params: AuthorizationParams,
+    decision: AuthorizationDecision,
+    accountId: string,
+): Promise<{ redirectTo: string }> {
     return api<{ redirectTo: string }>('/oauth/authorize', {
         method: 'POST',
-        body: JSON.stringify({ ...params, approve }),
+        body: JSON.stringify({ ...params, decision, account_id: accountId }),
     })
 }
 
