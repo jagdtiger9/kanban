@@ -124,10 +124,10 @@ export function reorderColumn(columnId: string, targetIndex: number): Promise<vo
     })
 }
 
-export function createCard(columnId: string, title: string, description = ''): Promise<CardPayload> {
+export function createCard(columnId: string, title: string, description = '', isDraft: boolean = false): Promise<CardPayload> {
     return api<CardPayload>(`/columns/${columnId}/cards`, {
         method: 'POST',
-        body: JSON.stringify({ title, description }),
+        body: JSON.stringify({ title, description, isDraft }),
     })
 }
 

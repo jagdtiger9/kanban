@@ -18,6 +18,7 @@ final class CreateCardCommand implements Command
         public string $title,
         public string $description = '',
         public string $actorId = '',
+        public bool $isDraft = false,
     ) {
     }
 }

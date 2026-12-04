@@ -40,8 +40,8 @@ final class Card implements DomainEventAwareInterface
 {
     use EventStoreTrait;
 
-    public const CHECKLIST_MAX_ITEMS = 100;
-    public const CHECKLIST_TEXT_MAX_LENGTH = 500;
+    public const int CHECKLIST_MAX_ITEMS = 100;
+    public const int CHECKLIST_TEXT_MAX_LENGTH = 500;
 
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]

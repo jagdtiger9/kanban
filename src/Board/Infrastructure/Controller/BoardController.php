@@ -187,6 +187,7 @@ final class BoardController extends AbstractController
 
     public function createCard(CreateCardCommand $command, Security $security): JsonResponse
     {
+        dd($command);
         $command->actorId = $this->actorId($security);
 
         return $this->json(

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
+import { type LocationQueryRaw, useRoute, useRouter } from 'vue-router'
 import Sortable from 'sortablejs'
 import Button from 'primevue/button'
 import Card from 'primevue/card'
@@ -9,10 +9,10 @@ import Popover from 'primevue/popover'
 import Select from 'primevue/select'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
-import * as boardApi from '../api/board'
 import type { BoardCardPayload, CardPayload, ColumnKind, ColumnPayload, DailyTasksMode, LabelPayload } from '../api/board'
-import * as projectsApi from '../api/projects'
+import * as boardApi from '../api/board'
 import type { ProjectDetail } from '../api/projects'
+import * as projectsApi from '../api/projects'
 import { ApiError } from '../api/client'
 import BoardColumn from '../components/BoardColumn.vue'
 import CallBadge from '../call/CallBadge.vue'
@@ -21,12 +21,11 @@ import CardDialog from '../components/CardDialog.vue'
 import LabelsDialog from '../components/LabelsDialog.vue'
 import ProjectUsersDialog from '../components/ProjectUsersDialog.vue'
 import RenameColumnDialog from '../components/RenameColumnDialog.vue'
-import { useBoardRealtime, type RealtimeChange } from '../composables/useBoardRealtime'
+import { type RealtimeChange, useBoardRealtime } from '../composables/useBoardRealtime'
 import { usePresenceHeartbeat } from '../composables/usePresenceHeartbeat'
 import { useTabActivity } from '../composables/useTabActivity'
 import { useAuthStore } from '../stores/auth'
 import { usePresenceStore } from '../stores/presence'
-import UserAvatar from "../components/UserAvatar.vue";
 
 const CARD_EVENT_VERBS: Record<string, string> = {
     'card.created': 'created',
@@ -603,12 +602,12 @@ function cancelAddCard(): void {
     addingCardColumnId.value = null
 }
 
-async function addCard(columnId: string, title: string): Promise<void> {
+async function addCard(columnId: string, title: string, isDraft: boolean = false): Promise<void> {
     const trimmed = title.trim()
     if (trimmed === '') return
     actionError.value = null
     try {
-        const card = await boardApi.createCard(columnId, trimmed)
+        const card = await boardApi.createCard(columnId, trimmed, '', isDraft)
         cards.value.push({ ...card, unseenCount: 0, occurrence: null })
         cancelAddCard()
     } catch (e) {
@@ -855,7 +854,7 @@ function openUsersDialog(): void {
                                 <template #content>
                                     <button
                                         type="button"
-                                        class="w-full min-w-0 cursor-pointer rounded-sm text-left break-words focus-visible:outline-2 focus-visible:outline-brand">
+                                        class="w-full min-w-0 cursor-pointer rounded-sm text-left wrap-break-word focus-visible:outline-2 focus-visible:outline-brand">
                                         {{ card.title }}
                                     </button>
                                     <div class="mt-2 flex items-center justify-end gap-1">
