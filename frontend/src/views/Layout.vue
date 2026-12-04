@@ -279,7 +279,7 @@ const openSettings = (event: Event) => {
                     :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
                     :title="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
                     @click="toggleTheme">
-                    <i class="fa-regular fa-lg" :class="isDark ? 'fa-sun text-yellow-500' : 'fa-moon text-mist-600'"></i>
+                    <i class="fa-solid fa-lg" :class="isDark ? 'fa-sun text-yellow-500' : 'fa-moon text-mist-600'"></i>
                 </button>
                 <div @click="openSettings($event)" class="cursor-pointer">
                     <UserAvatar
@@ -432,10 +432,10 @@ const openSettings = (event: Event) => {
                         severity="secondary"
                         text
                         size="small"
-                        class="w-full justify-start"
+                        class="w-full justify-start pt-3 pb-2"
                         :label="isDark ? 'Light theme' : 'Dark theme'"
                         @click="toggleTheme">
-                        <i class="fa-regular fa-lg" :class="isDark ? 'fa-sun text-yellow-500' : 'fa-moon text-mist-600'"></i>
+                        <i class="fa-solid fa-lg" :class="isDark ? 'fa-sun text-yellow-500' : 'fa-moon text-mist-600'"></i>
                     </Button>
                     <Button
                         severity="secondary"
