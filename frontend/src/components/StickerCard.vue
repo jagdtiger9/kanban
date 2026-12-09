@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import InputText from 'primevue/inputtext'
+import Textarea from 'primevue/textarea'
 import { useToast } from 'primevue/usetoast'
 import * as boardApi from '../api/board'
 import { ApiError } from '../api/client'
@@ -47,6 +47,7 @@ function startEdit(): void {
 }
 
 function cancelEdit(): void {
+    if (saving.value) return
     editing.value = false
 }
 
@@ -91,16 +92,18 @@ async function saveTitle(): Promise<void> {
             :class="card.completedAt === null ? 'text-muted' : 'text-brand-text'">
             <i :class="card.completedAt === null ? 'fa-regular fa-square-check' : 'fa-solid fa-square-check'" aria-hidden="true"/>
         </span>
-        <InputText
+        <Textarea
             v-if="editing"
             v-model="titleDraft"
-            class="min-w-0 flex-1"
-            size="small"
+            class="min-w-0 flex-1 resize-none"
+            rows="1"
+            auto-resize
             autofocus
             :disabled="saving"
             :placeholder="card.title"
-            @keydown.enter="saveTitle"
-            @keydown.esc="cancelEdit"/>
+            @keydown.enter.prevent="saveTitle"
+            @keydown.esc="cancelEdit"
+            @blur="cancelEdit"/>
         <button
             v-else
             type="button"
