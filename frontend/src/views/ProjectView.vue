@@ -629,6 +629,10 @@ async function addCard(columnId: string, title: string, isDraft: boolean = false
     }
 }
 
+function onStickerUpdated(card: BoardCardPayload, patch: Partial<CardPayload>): void {
+    Object.assign(card, patch)
+}
+
 function onCardUpdated(patch: Partial<CardPayload>): void {
     const card = activeCard.value
     if (!card) return
@@ -920,6 +924,7 @@ function openUsersDialog(): void {
                     @toggle-occurrence="toggleOccurrence"
                     @toggle-sticker="toggleSticker"
                     @delete-sticker="askDeleteSticker"
+                    @sticker-updated="onStickerUpdated"
                     @start-add-card="startAddCard(column.id)"
                     @add-card="addCard"
                     @cancel-add-card="cancelAddCard"/>

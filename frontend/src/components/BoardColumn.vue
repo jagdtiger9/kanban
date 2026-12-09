@@ -4,7 +4,7 @@ import { Button, SplitButton } from 'primevue'
 import Card from 'primevue/card'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
-import type { BoardCardPayload, ColumnPayload, DailyTasksMode } from '../api/board'
+import type { BoardCardPayload, CardPayload, ColumnPayload, DailyTasksMode } from '../api/board'
 import CardPeople from './CardPeople.vue'
 import StickerCard from './StickerCard.vue'
 
@@ -42,6 +42,7 @@ const emit = defineEmits<{
     'toggle-occurrence': [card: BoardCardPayload]
     'toggle-sticker': [card: BoardCardPayload]
     'delete-sticker': [card: BoardCardPayload]
+    'sticker-updated': [card: BoardCardPayload, patch: Partial<CardPayload>]
     'start-add-card': []
     'add-card': [columnId: string, title: string, isDraft: boolean]
     'cancel-add-card': []
@@ -81,6 +82,10 @@ function submitCard(): void {
 
 function canToggle(card: BoardCardPayload): boolean {
     return card.executorId === null || (props.currentUserId !== null && card.executorId === props.currentUserId)
+}
+
+function canManageCard(card: BoardCardPayload): boolean {
+    return props.isAdmin || card.creatorId === props.currentUserId
 }
 
 function occurrenceTitle(card: BoardCardPayload): string {
@@ -156,9 +161,11 @@ function formatTime(iso: string): string {
                         :key="card.id"
                         :card="card"
                         :can-toggle="canToggle(card)"
+                        :can-manage="canManageCard(card)"
                         @toggle="$emit('toggle-sticker', card)"
                         @open="$emit('open-card', card)"
-                        @remove="$emit('delete-sticker', card)"/>
+                        @remove="$emit('delete-sticker', card)"
+                        @updated="(patch: Partial<CardPayload>) => $emit('sticker-updated', card, patch)"/>
                 </template>
                 <template v-else>
                     <Card
