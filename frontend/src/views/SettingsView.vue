@@ -145,7 +145,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-    <main class="flex flex-1 flex-col items-center gap-6 overflow-y-auto p-6">
+    <main class="flex flex-wrap flex-1 gap-6 overflow-y-auto p-6">
         <div class="w-full max-w-sm rounded-2xl border border-line bg-panel/60 p-8 shadow-xl">
             <div class="mb-8 text-center">
                 <h1 class="text-2xl font-semibold">Settings</h1>
@@ -158,29 +158,25 @@ async function submit(): Promise<void> {
                     :name="auth.user?.displayName ?? null"
                     :avatar-version="auth.user?.avatarVersion ?? null"
                     :color="editColor"
-                    size="lg"
-                />
+                    size="lg"/>
                 <input
                     ref="avatarInput"
                     type="file"
                     class="hidden"
                     :accept="AVATAR_ACCEPT"
-                    @change="onAvatarSelected"
-                />
+                    @change="onAvatarSelected"/>
                 <AvatarCropper
                     v-if="cropFile !== null"
                     :file="cropFile"
                     @cancel="cropFile = null"
-                    @done="onAvatarCropped"
-                />
+                    @done="onAvatarCropped"/>
                 <div class="flex items-center gap-2">
                     <Button
                         severity="secondary"
                         size="small"
                         label="Upload photo"
                         :disabled="avatarBusy"
-                        @click="avatarInput?.click()"
-                    />
+                        @click="avatarInput?.click()"/>
                     <Button
                         v-if="auth.user?.avatarVersion"
                         severity="danger"
@@ -188,8 +184,7 @@ async function submit(): Promise<void> {
                         size="small"
                         label="Remove"
                         :disabled="avatarBusy"
-                        @click="removeAvatar"
-                    />
+                        @click="removeAvatar"/>
                 </div>
                 <p v-if="avatarError" class="text-xs text-danger-text">{{ avatarError }}</p>
                 <p v-if="avatarSuccess" class="text-xs text-body">{{ avatarSuccess }}</p>
@@ -204,14 +199,12 @@ async function submit(): Promise<void> {
                     <ColorPicker
                         :model-value="editColor"
                         format="hex"
-                        @update:model-value="(value: string) => (editColor = `#${value}`)"
-                    />
+                        @update:model-value="(value: string) => (editColor = `#${value}`)"/>
                     <Button
                         size="small"
                         label="Apply"
                         :disabled="colorBusy || auth.user?.avatarColor === editColor"
-                        @click="applyColor"
-                    />
+                        @click="applyColor"/>
                     <Button
                         v-if="hasCustomColor"
                         severity="danger"
@@ -219,8 +212,7 @@ async function submit(): Promise<void> {
                         size="small"
                         label="Reset to auto"
                         :disabled="colorBusy"
-                        @click="resetColor"
-                    />
+                        @click="resetColor"/>
                 </div>
                 <p v-if="colorError" class="mt-1 text-xs text-danger-text">{{ colorError }}</p>
                 <p v-if="colorSuccess" class="mt-1 text-xs text-body">{{ colorSuccess }}</p>
@@ -232,10 +224,8 @@ async function submit(): Promise<void> {
                 <p v-if="error" class="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-danger-text">
                     {{ error }}
                 </p>
-                <p
-                    v-if="success"
-                    class="rounded-lg border border-line bg-panel px-3 py-2 text-body"
-                >
+                <p v-if="success"
+                   class="rounded-lg border border-line bg-panel px-3 py-2 text-body">
                     {{ success }}
                 </p>
                 <div>
@@ -246,8 +236,7 @@ async function submit(): Promise<void> {
                         :input-props="{ autocomplete: 'current-password' }"
                         toggle-mask
                         :feedback="false"
-                        fluid
-                    />
+                        fluid/>
                     <p v-if="fieldErrors.currentPassword" class="mt-1 text-xs text-danger-text">
                         {{ fieldErrors.currentPassword }}
                     </p>
@@ -261,8 +250,7 @@ async function submit(): Promise<void> {
                         placeholder="At least 8 characters"
                         toggle-mask
                         :feedback="false"
-                        fluid
-                    />
+                        fluid/>
                     <p v-if="fieldErrors.newPassword" class="mt-1 text-xs text-danger-text">
                         {{ fieldErrors.newPassword }}
                     </p>
@@ -278,8 +266,7 @@ async function submit(): Promise<void> {
                         placeholder="Repeat the new password"
                         toggle-mask
                         :feedback="false"
-                        fluid
-                    />
+                        fluid/>
                     <p v-if="fieldErrors.newPasswordConfirmation" class="mt-1 text-xs text-danger-text">
                         {{ fieldErrors.newPasswordConfirmation }}
                     </p>

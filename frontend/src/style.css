@@ -95,6 +95,12 @@ body {
     @apply text-xs font-semibold uppercase tracking-wide text-faint;
 }
 
+/* PrimeVue's toast is a fixed 25rem wide and anchored 1.25rem from the edge, which
+   overflows the viewport on phones; cap it and leave equal side margins instead. */
+.p-toast {
+    max-width: calc(100% - 2.5rem);
+}
+
 /* Browser autofill paints inputs light blue; keep them on the theme surface. */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
