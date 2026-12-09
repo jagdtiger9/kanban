@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import type { ComponentPublicInstance } from 'vue'
+import { nextTick, ref } from 'vue'
 import Textarea from 'primevue/textarea'
 import { useToast } from 'primevue/usetoast'
 import * as boardApi from '../api/board'
@@ -24,6 +25,7 @@ const toast = useToast()
 const editing = ref(false)
 const titleDraft = ref('')
 const saving = ref(false)
+const titleInput = ref<ComponentPublicInstance | null>(null)
 
 function onTitleClick(): void {
     if (props.canToggle) {
@@ -33,7 +35,7 @@ function onTitleClick(): void {
     }
 }
 
-function startEdit(): void {
+async function startEdit(): Promise<void> {
     if (!props.canManage) {
         toast.add({
             severity: 'warn',
@@ -44,6 +46,9 @@ function startEdit(): void {
     }
     titleDraft.value = props.card.title
     editing.value = true
+    await nextTick()
+    const element = titleInput.value?.$el
+    if (element instanceof HTMLTextAreaElement) element.focus()
 }
 
 function cancelEdit(): void {
@@ -94,11 +99,11 @@ async function saveTitle(): Promise<void> {
         </span>
         <Textarea
             v-if="editing"
+            ref="titleInput"
             v-model="titleDraft"
             class="min-w-0 flex-1 resize-none"
             rows="1"
             auto-resize
-            autofocus
             :disabled="saving"
             :placeholder="card.title"
             @keydown.enter.prevent="saveTitle"

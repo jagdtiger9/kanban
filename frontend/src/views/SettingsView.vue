@@ -274,8 +274,10 @@ async function submit(): Promise<void> {
                 <Button type="submit" label="Change password" class="w-full" :disabled="submitting"/>
             </form>
         </div>
-
-        <McpSettings/>
-        <OAuthConnections/>
+<!--        <NotificationSettings />-->
+        <div class="flex flex-col gap-6">
+            <McpSettings/>
+            <OAuthConnections/>
+        </div>
     </main>
 </template>
