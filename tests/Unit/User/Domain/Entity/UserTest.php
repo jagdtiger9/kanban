@@ -10,6 +10,7 @@ use App\User\Domain\Event\UserAvatarRemoved;
 use App\User\Domain\Exception\ConfirmationTokenExpiredException;
 use App\User\Domain\Exception\ConfirmationTokenInvalidException;
 use App\User\Domain\Exception\UserAlreadyConfirmedException;
+use App\User\Domain\ValueObject\DndMode;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
@@ -349,5 +350,232 @@ final class UserTest extends TestCase
 
         self::assertNull($user->avatarStorageKey());
         self::assertSame([], $user->releaseEvents());
+    }
+
+    public function testNewUserHasDefaultNotificationSettings(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        self::assertNull($user->timezone());
+        self::assertSame(DndMode::Off, $user->dndMode());
+        self::assertNull($user->dndFrom());
+        self::assertNull($user->dndTo());
+        self::assertNull($user->telegramLinkTokenHash());
+        self::assertNull($user->telegramLinkTokenExpiresAt());
+    }
+
+    public function testChangeNotificationSettingsStoresNormalizedValues(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        $user->changeNotificationSettings(' Europe/Paris ', ' window ', ' 22:00 ', ' 07:00 ');
+
+        self::assertSame('Europe/Paris', $user->timezone());
+        self::assertSame(DndMode::Window, $user->dndMode());
+        self::assertSame('22:00', $user->dndFrom());
+        self::assertSame('07:00', $user->dndTo());
+        self::assertCount(0, $user->releaseEvents());
+    }
+
+    public function testChangeNotificationSettingsTreatsNullModeAsOff(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        $user->changeNotificationSettings(null, null, null, null);
+
+        self::assertSame(DndMode::Off, $user->dndMode());
+    }
+
+    public function testChangeNotificationSettingsClearsTimesOutsideWindowMode(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $user->changeNotificationSettings(null, 'window', '22:00', '07:00');
+
+        $user->changeNotificationSettings(null, 'always_on', '22:00', '07:00');
+
+        self::assertSame(DndMode::AlwaysOn, $user->dndMode());
+        self::assertNull($user->dndFrom());
+        self::assertNull($user->dndTo());
+    }
+
+    public function testChangeNotificationSettingsIsANoOpWhenUnchanged(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $user->changeNotificationSettings('Europe/Paris', 'window', '22:00', '07:00');
+
+        $user->changeNotificationSettings('Europe/Paris', 'window', '22:00', '07:00');
+
+        self::assertSame('Europe/Paris', $user->timezone());
+        self::assertSame(DndMode::Window, $user->dndMode());
+        self::assertSame('22:00', $user->dndFrom());
+        self::assertSame('07:00', $user->dndTo());
+        self::assertCount(0, $user->releaseEvents());
+    }
+
+    public function testChangeNotificationSettingsRejectsUnknownMode(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        $this->expectException(\InvalidArgumentException::class);
+        $user->changeNotificationSettings(null, 'sometimes', null, null);
+    }
+
+    public function testChangeNotificationSettingsRejectsInvalidTimezone(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        $this->expectException(\InvalidArgumentException::class);
+        $user->changeNotificationSettings('Mars/Olympus', 'off', null, null);
+    }
+
+    public function testChangeNotificationSettingsRejectsWindowMissingStart(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        $this->expectException(\InvalidArgumentException::class);
+        $user->changeNotificationSettings(null, 'window', null, '07:00');
+    }
+
+    public function testChangeNotificationSettingsRejectsWindowMissingEnd(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        $this->expectException(\InvalidArgumentException::class);
+        $user->changeNotificationSettings(null, 'window', '22:00', null);
+    }
+
+    public function testChangeNotificationSettingsRejectsEqualWindowTimes(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        $this->expectException(\InvalidArgumentException::class);
+        $user->changeNotificationSettings(null, 'window', '22:00', '22:00');
+    }
+
+    public function testChangeNotificationSettingsRejectsBadTimeFormats(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $rejections = 0;
+
+        foreach (['8:00', '24:00', '08:60', '8am'] as $badTime) {
+            try {
+                $user->changeNotificationSettings(null, 'window', $badTime, '22:00');
+                self::fail("Expected InvalidArgumentException for time '$badTime'");
+            } catch (\InvalidArgumentException) {
+                $rejections++;
+            }
+
+            try {
+                $user->changeNotificationSettings(null, 'window', '22:00', $badTime);
+                self::fail("Expected InvalidArgumentException for time '$badTime'");
+            } catch (\InvalidArgumentException) {
+                $rejections++;
+            }
+        }
+
+        self::assertSame(8, $rejections);
+    }
+
+    public function testDndSuppressesAtOffAndAlwaysOn(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $now = new \DateTimeImmutable('2026-12-10 12:00:00', new \DateTimeZone('UTC'));
+
+        self::assertFalse($user->dndSuppressesAt($now));
+
+        $user->changeNotificationSettings(null, 'always_on', null, null);
+
+        self::assertTrue($user->dndSuppressesAt($now));
+    }
+
+    public function testDndSuppressesAtWithinDayWindow(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $user->changeNotificationSettings(null, 'window', '08:00', '22:00');
+
+        $at = static fn(string $time): \DateTimeImmutable =>
+            new \DateTimeImmutable("2026-12-10 $time", new \DateTimeZone('UTC'));
+
+        self::assertFalse($user->dndSuppressesAt($at('07:59:00')));
+        self::assertTrue($user->dndSuppressesAt($at('08:00:00')));
+        self::assertTrue($user->dndSuppressesAt($at('21:59:59')));
+        self::assertFalse($user->dndSuppressesAt($at('22:00:00')));
+    }
+
+    public function testDndSuppressesAtCrossMidnightWindow(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $user->changeNotificationSettings(null, 'window', '22:00', '07:00');
+
+        $at = static fn(string $time): \DateTimeImmutable =>
+            new \DateTimeImmutable("2026-12-10 $time", new \DateTimeZone('UTC'));
+
+        self::assertFalse($user->dndSuppressesAt($at('21:59:59')));
+        self::assertTrue($user->dndSuppressesAt($at('22:00:00')));
+        self::assertTrue($user->dndSuppressesAt($at('23:30:00')));
+        self::assertTrue($user->dndSuppressesAt($at('03:00:00')));
+        self::assertTrue($user->dndSuppressesAt($at('06:59:59')));
+        self::assertFalse($user->dndSuppressesAt($at('07:00:00')));
+        self::assertFalse($user->dndSuppressesAt($at('12:00:00')));
+    }
+
+    public function testDndSuppressesAtRespectsUserTimezone(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $user->changeNotificationSettings('Europe/Moscow', 'window', '00:00', '08:00');
+
+        $atUtc = static fn(string $time): \DateTimeImmutable =>
+            new \DateTimeImmutable("2026-12-10 $time", new \DateTimeZone('UTC'));
+
+        // 20:00 UTC = 23:00 MSK — outside; 21:00 UTC = 00:00 MSK — inside
+        self::assertFalse($user->dndSuppressesAt($atUtc('20:00:00')));
+        self::assertTrue($user->dndSuppressesAt($atUtc('21:00:00')));
+        // 04:59 UTC = 07:59 MSK — inside; 05:00 UTC = 08:00 MSK — outside
+        self::assertTrue($user->dndSuppressesAt($atUtc('04:59:59')));
+        self::assertFalse($user->dndSuppressesAt($atUtc('05:00:00')));
+    }
+
+    public function testDndSuppressesAtNullTimezoneUsesUtc(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $user->changeNotificationSettings(null, 'window', '00:00', '08:00');
+
+        self::assertTrue(
+            $user->dndSuppressesAt(new \DateTimeImmutable('2026-12-10 05:00:00', new \DateTimeZone('UTC')))
+        );
+        self::assertFalse(
+            $user->dndSuppressesAt(new \DateTimeImmutable('2026-12-10 12:00:00', new \DateTimeZone('UTC')))
+        );
+    }
+
+    public function testBeginTelegramLinkTokenStoresHashAndExpiry(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $expiresAt = new \DateTimeImmutable('+24 hours');
+
+        $user->beginTelegramLinkToken(str_repeat('a', 64), $expiresAt);
+
+        self::assertSame(str_repeat('a', 64), $user->telegramLinkTokenHash());
+        self::assertEquals($expiresAt, $user->telegramLinkTokenExpiresAt());
+        self::assertCount(0, $user->releaseEvents());
+    }
+
+    public function testBeginTelegramLinkTokenRejectsEmptyHash(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        $this->expectException(\InvalidArgumentException::class);
+        $user->beginTelegramLinkToken('', new \DateTimeImmutable('+24 hours'));
+    }
+
+    public function testBeginTelegramLinkTokenOverwritesPrevious(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $user->beginTelegramLinkToken(str_repeat('a', 64), new \DateTimeImmutable('+24 hours'));
+
+        $user->beginTelegramLinkToken(str_repeat('b', 64), new \DateTimeImmutable('+48 hours'));
+
+        self::assertSame(str_repeat('b', 64), $user->telegramLinkTokenHash());
+        self::assertGreaterThan(new \DateTimeImmutable('+36 hours'), $user->telegramLinkTokenExpiresAt());
     }
 }

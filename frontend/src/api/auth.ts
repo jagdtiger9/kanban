@@ -1,6 +1,8 @@
 import { useLoader } from '../composables/useLoader'
 import { api } from './client'
 
+export type DndMode = 'off' | 'window' | 'always_on'
+
 export interface UserPayload {
     id: string
     email: string
@@ -8,6 +10,10 @@ export interface UserPayload {
     roles: string[]
     avatarVersion: string | null
     avatarColor: string | null
+    timezone: string | null
+    dndMode: DndMode
+    dndFrom: string | null
+    dndTo: string | null
 }
 
 export interface AuthResponse {

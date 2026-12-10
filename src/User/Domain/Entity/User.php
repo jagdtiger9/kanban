@@ -11,6 +11,7 @@ use App\User\Domain\Event\UserAvatarRemoved;
 use App\User\Domain\Exception\ConfirmationTokenExpiredException;
 use App\User\Domain\Exception\ConfirmationTokenInvalidException;
 use App\User\Domain\Exception\UserAlreadyConfirmedException;
+use App\User\Domain\ValueObject\DndMode;
 use App\User\Domain\ValueObject\UserRole;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -62,6 +63,24 @@ final class User implements DomainEventAwareInterface
     #[ORM\Column(type: 'datetimetz_micro', columnDefinition: 'TIMESTAMP(6) WITH TIME ZONE', nullable: true)]
     private ?\DateTimeImmutable $confirmationTokenExpiresAt;
 
+    #[ORM\Column(type: Types::STRING, length: 64, nullable: true)]
+    private ?string $timezone;
+
+    #[ORM\Column(type: Types::STRING, length: 16, enumType: DndMode::class, options: ['default' => 'off'])]
+    private DndMode $dndMode;
+
+    #[ORM\Column(type: Types::STRING, length: 5, nullable: true)]
+    private ?string $dndFrom;
+
+    #[ORM\Column(type: Types::STRING, length: 5, nullable: true)]
+    private ?string $dndTo;
+
+    #[ORM\Column(type: Types::STRING, length: 64, nullable: true)]
+    private ?string $telegramLinkTokenHash;
+
+    #[ORM\Column(type: 'datetimetz_micro', columnDefinition: 'TIMESTAMP(6) WITH TIME ZONE', nullable: true)]
+    private ?\DateTimeImmutable $telegramLinkTokenExpiresAt;
+
     private function __construct(
         UuidInterface $id,
         string $email,
@@ -82,6 +101,12 @@ final class User implements DomainEventAwareInterface
         $this->confirmedAt = null;
         $this->confirmationTokenHash = null;
         $this->confirmationTokenExpiresAt = null;
+        $this->timezone = null;
+        $this->dndMode = DndMode::Off;
+        $this->dndFrom = null;
+        $this->dndTo = null;
+        $this->telegramLinkTokenHash = null;
+        $this->telegramLinkTokenExpiresAt = null;
     }
 
     public static function create(
@@ -162,6 +187,88 @@ final class User implements DomainEventAwareInterface
         $this->avatarColor = $color;
     }
 
+    public function changeNotificationSettings(
+        ?string $timezone,
+        ?string $dndMode,
+        ?string $dndFrom,
+        ?string $dndTo,
+    ): void {
+        $timezone = $timezone === null ? null : trim($timezone);
+        if ($timezone === '') {
+            $timezone = null;
+        }
+
+        $modeValue = $dndMode === null ? null : trim($dndMode);
+        if ($modeValue === null || $modeValue === '') {
+            $mode = DndMode::Off;
+        } else {
+            $mode = DndMode::tryFrom($modeValue);
+            if ($mode === null) {
+                throw new \InvalidArgumentException('DND mode must be one of off, window, always_on');
+            }
+        }
+
+        $from = $dndFrom === null ? null : trim($dndFrom);
+        if ($from === '') {
+            $from = null;
+        }
+        $to = $dndTo === null ? null : trim($dndTo);
+        if ($to === '') {
+            $to = null;
+        }
+
+        if ($mode !== DndMode::Window) {
+            $from = null;
+            $to = null;
+        }
+
+        if ($this->timezone === $timezone
+            && $this->dndMode === $mode
+            && $this->dndFrom === $from
+            && $this->dndTo === $to) {
+            return;
+        }
+
+        if ($timezone !== null) {
+            try {
+                new \DateTimeZone($timezone);
+            } catch (\Exception $e) {
+                throw new \InvalidArgumentException('Timezone is not a valid IANA timezone', 0, $e);
+            }
+        }
+
+        foreach ([$from, $to] as $time) {
+            if ($time !== null && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time) !== 1) {
+                throw new \InvalidArgumentException('DND window times must be in HH:MM format');
+            }
+        }
+
+        if ($mode === DndMode::Window && ($from === null || $to === null)) {
+            throw new \InvalidArgumentException('DND window requires both start and end times');
+        }
+        if ($from !== null && $from === $to) {
+            throw new \InvalidArgumentException('DND window start and end times must differ');
+        }
+
+        $this->timezone = $timezone;
+        $this->dndMode = $mode;
+        $this->dndFrom = $from;
+        $this->dndTo = $to;
+    }
+
+    /**
+     * Outbound-channel gate: the notification-channel plan calls this at
+     * delivery time; in-app realtime and the feed are never affected.
+     */
+    public function dndSuppressesAt(\DateTimeImmutable $now): bool
+    {
+        return match ($this->dndMode) {
+            DndMode::Off => false,
+            DndMode::AlwaysOn => true,
+            DndMode::Window => $this->isWithinDndWindow($now),
+        };
+    }
+
     public function changeAvatar(string $storageKey): void
     {
         $storageKey = trim($storageKey);
@@ -224,6 +331,36 @@ final class User implements DomainEventAwareInterface
         return $this->confirmationTokenExpiresAt;
     }
 
+    public function timezone(): ?string
+    {
+        return $this->timezone;
+    }
+
+    public function dndMode(): DndMode
+    {
+        return $this->dndMode;
+    }
+
+    public function dndFrom(): ?string
+    {
+        return $this->dndFrom;
+    }
+
+    public function dndTo(): ?string
+    {
+        return $this->dndTo;
+    }
+
+    public function telegramLinkTokenHash(): ?string
+    {
+        return $this->telegramLinkTokenHash;
+    }
+
+    public function telegramLinkTokenExpiresAt(): ?\DateTimeImmutable
+    {
+        return $this->telegramLinkTokenExpiresAt;
+    }
+
     public function beginEmailConfirmation(string $tokenHash, \DateTimeImmutable $expiresAt): void
     {
         if ($this->isConfirmed()) {
@@ -235,6 +372,16 @@ final class User implements DomainEventAwareInterface
 
         $this->confirmationTokenHash = $tokenHash;
         $this->confirmationTokenExpiresAt = $expiresAt;
+    }
+
+    public function beginTelegramLinkToken(string $tokenHash, \DateTimeImmutable $expiresAt): void
+    {
+        if ($tokenHash === '') {
+            throw new \InvalidArgumentException('Telegram link token hash must not be empty');
+        }
+
+        $this->telegramLinkTokenHash = $tokenHash;
+        $this->telegramLinkTokenExpiresAt = $expiresAt;
     }
 
     public function confirmWithToken(string $tokenHash, \DateTimeImmutable $now): void
@@ -302,6 +449,20 @@ final class User implements DomainEventAwareInterface
     public function demoteFromNewsMaker(): void
     {
         $this->isNewsMaker = false;
+    }
+
+    private function isWithinDndWindow(\DateTimeImmutable $now): bool
+    {
+        $timezone = $this->timezone === null ? 'UTC' : $this->timezone;
+        $hm = $now->setTimezone(new \DateTimeZone($timezone))->format('H:i');
+
+        // Half-open [from, to): active exactly at from, not at to
+        if ($this->dndFrom < $this->dndTo) {
+            return $this->dndFrom <= $hm && $hm < $this->dndTo;
+        }
+
+        // from > to wraps past midnight
+        return $hm >= $this->dndFrom || $hm < $this->dndTo;
     }
 
     /**

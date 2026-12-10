@@ -18,6 +18,7 @@ use App\Project\Infrastructure\Controller\ProjectController;
 use App\User\Infrastructure\Controller\AuthController;
 use App\User\Infrastructure\Controller\UserAvatarController;
 use App\User\Infrastructure\Controller\UserColorController;
+use App\User\Infrastructure\Controller\UserNotificationSettingsController;
 use App\UserEvent\Infrastructure\Controller\UserEventController;
 use App\UserEvent\Infrastructure\Controller\UserRealtimeController;
 use App\User\Infrastructure\Controller\UserController;
@@ -259,6 +260,16 @@ $config = Routes::config([
         'path' => '/api/users/me/color',
         'controller' => [UserColorController::class, 'update'],
         'methods' => ['PUT'],
+    ],
+    'api_user_notification_settings_update' => [
+        'path' => '/api/users/me/notification-settings',
+        'controller' => [UserNotificationSettingsController::class, 'update'],
+        'methods' => ['PUT'],
+    ],
+    'api_user_telegram_link_token' => [
+        'path' => '/api/users/me/telegram/link-token',
+        'controller' => [UserNotificationSettingsController::class, 'createTelegramLink'],
+        'methods' => ['POST'],
     ],
     'api_board_get' => [
         'path' => '/api/projects/{projectId}/board',

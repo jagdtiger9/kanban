@@ -7,6 +7,7 @@ namespace App\Tests\Integration\User\Infrastructure;
 use App\Tests\Integration\DatabaseTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Repository\UserRepository;
+use App\User\Domain\ValueObject\DndMode;
 use Ramsey\Uuid\Uuid;
 
 final class DoctrineUserRepositoryTest extends DatabaseTestCase
@@ -147,5 +148,43 @@ final class DoctrineUserRepositoryTest extends DatabaseTestCase
         self::assertNull($reloaded->avatarStorageKey());
         self::assertNull($reloaded->avatarUpdatedAt());
         self::assertNull($reloaded->avatarVersion());
+    }
+
+    public function testNotificationSettingsRoundTrip(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $user->changeNotificationSettings('Europe/Moscow', 'window', '22:00', '08:00');
+        $expiresAt = new \DateTimeImmutable('+24 hours');
+        $user->beginTelegramLinkToken(hash('sha256', 'secret-token'), $expiresAt);
+        $this->repo->save($user);
+        $this->em()->clear();
+
+        $found = $this->repo->findById($user->id());
+
+        self::assertNotNull($found);
+        self::assertSame('Europe/Moscow', $found->timezone());
+        self::assertSame(DndMode::Window, $found->dndMode());
+        self::assertSame('22:00', $found->dndFrom());
+        self::assertSame('08:00', $found->dndTo());
+        self::assertSame(hash('sha256', 'secret-token'), $found->telegramLinkTokenHash());
+        self::assertNotNull($found->telegramLinkTokenExpiresAt());
+        self::assertSame($expiresAt->format('U.u'), $found->telegramLinkTokenExpiresAt()?->format('U.u'));
+    }
+
+    public function testFreshUserReloadsWithDefaultNotificationSettings(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $this->repo->save($user);
+        $this->em()->clear();
+
+        $found = $this->repo->findById($user->id());
+
+        self::assertNotNull($found);
+        self::assertSame(DndMode::Off, $found->dndMode());
+        self::assertNull($found->timezone());
+        self::assertNull($found->dndFrom());
+        self::assertNull($found->dndTo());
+        self::assertNull($found->telegramLinkTokenHash());
+        self::assertNull($found->telegramLinkTokenExpiresAt());
     }
 }

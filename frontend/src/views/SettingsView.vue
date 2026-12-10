@@ -4,6 +4,7 @@ import Button from 'primevue/button'
 import ColorPicker from 'primevue/colorpicker'
 import Password from 'primevue/password'
 import McpSettings from '../components/McpSettings.vue'
+import NotificationSettings from '../components/NotificationSettings.vue'
 import OAuthConnections from '../components/OAuthConnections.vue'
 import { useAuthStore } from '../stores/auth'
 import { ApiError } from '../api/client'
@@ -147,11 +148,9 @@ async function submit(): Promise<void> {
 <template>
     <main class="flex flex-wrap flex-1 gap-6 overflow-y-auto p-6">
         <div class="w-full max-w-sm rounded-2xl border border-line bg-panel/60 p-8 shadow-xl">
-            <div class="mb-8 text-center">
-                <h1 class="text-2xl font-semibold">Settings</h1>
-                <p class="mt-1 text-muted">Manage your photo, avatar color, and password</p>
+            <div class="text-center mb-2">
+                <h1 class="text-2xl font-semibold">Account</h1>
             </div>
-
             <div class="mb-8 flex flex-col items-center gap-3">
                 <UserAvatar
                     :user-id="auth.user?.id ?? ''"
@@ -274,7 +273,7 @@ async function submit(): Promise<void> {
                 <Button type="submit" label="Change password" class="w-full" :disabled="submitting"/>
             </form>
         </div>
-<!--        <NotificationSettings />-->
+        <NotificationSettings/>
         <div class="flex flex-col gap-6">
             <McpSettings/>
             <OAuthConnections/>

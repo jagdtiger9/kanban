@@ -38,6 +38,7 @@ return App::config([
         'centrifugo_url' => env('CENTRIFUGO_URL'),
         'centrifugo_api_key' => env('CENTRIFUGO_API_KEY'),
         'mailer.mailer_from' => env('MAILER_FROM'),
+        'telegram_bot_username' => env('TELEGRAM_BOT_USERNAME'),
     ],
     'services' => [
         // default configuration for services in *this* file

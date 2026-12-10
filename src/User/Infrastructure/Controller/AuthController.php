@@ -78,7 +78,7 @@ final class AuthController extends AbstractController
     }
 
     /**
-     * @return array{user: array{id: string, email: string, displayName: string, roles: list<string>, avatarVersion: ?string, avatarColor: ?string}, isAuth: true}
+     * @return array{user: array{id: string, email: string, displayName: string, roles: list<string>, avatarVersion: ?string, avatarColor: ?string, timezone: ?string, dndMode: string, dndFrom: ?string, dndTo: ?string}, isAuth: true}
      */
     private function userPayload(User $user): array
     {
@@ -90,6 +90,10 @@ final class AuthController extends AbstractController
                 'roles' => $user->roles(),
                 'avatarVersion' => $user->avatarVersion(),
                 'avatarColor' => $user->avatarColor(),
+                'timezone' => $user->timezone(),
+                'dndMode' => $user->dndMode()->value,
+                'dndFrom' => $user->dndFrom(),
+                'dndTo' => $user->dndTo(),
             ],
             'isAuth' => true,
         ];

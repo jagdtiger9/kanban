@@ -1,4 +1,5 @@
 import { api, upload } from './client'
+import type { DndMode } from './auth'
 
 export interface UserSuggestion {
     id: string
@@ -63,6 +64,29 @@ export function updateAvatarColor(color: string | null): Promise<AvatarColorPayl
         method: 'PUT',
         body: JSON.stringify({ color }),
     })
+}
+
+export interface NotificationSettings {
+    timezone: string | null
+    dndMode: DndMode
+    dndFrom: string | null
+    dndTo: string | null
+}
+
+export function updateNotificationSettings(settings: NotificationSettings): Promise<NotificationSettings> {
+    return api<NotificationSettings>('/users/me/notification-settings', {
+        method: 'PUT',
+        body: JSON.stringify(settings),
+    })
+}
+
+export interface TelegramLinkPayload {
+    link: string | null
+    expiresAt: string | null
+}
+
+export function createTelegramLink(): Promise<TelegramLinkPayload> {
+    return api<TelegramLinkPayload>('/users/me/telegram/link-token', { method: 'POST' })
 }
 
 export function avatarUrl(userId: string, avatarVersion: string | null): string | null {
