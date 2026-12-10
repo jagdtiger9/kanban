@@ -21,9 +21,7 @@ final class DoctrineCommentRepository extends ServiceEntityRepository implements
 
     public function save(Comment $comment): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($comment);
-        $em->flush();
+        $this->getEntityManager()->persist($comment);
     }
 
     public function findById(UuidInterface $id): ?Comment
@@ -38,8 +36,6 @@ final class DoctrineCommentRepository extends ServiceEntityRepository implements
 
     public function remove(Comment $comment): void
     {
-        $em = $this->getEntityManager();
-        $em->remove($comment);
-        $em->flush();
+        $this->getEntityManager()->remove($comment);
     }
 }

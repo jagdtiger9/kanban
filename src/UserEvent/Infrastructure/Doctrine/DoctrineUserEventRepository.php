@@ -23,9 +23,7 @@ final class DoctrineUserEventRepository extends ServiceEntityRepository implemen
 
     public function save(UserEvent $event): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($event);
-        $em->flush();
+        $this->getEntityManager()->persist($event);
     }
 
     public function findById(UuidInterface $id): ?UserEvent

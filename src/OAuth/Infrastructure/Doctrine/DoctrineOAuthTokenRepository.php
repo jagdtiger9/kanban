@@ -25,9 +25,17 @@ final class DoctrineOAuthTokenRepository extends ServiceEntityRepository impleme
 
     public function save(OAuthToken $token): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($token);
-        $em->flush();
+        $this->getEntityManager()->persist($token);
+    }
+
+    public function touchLastUsed(UuidInterface $id, \DateTimeImmutable $now): void
+    {
+        $this->getEntityManager()->createQuery(
+            'UPDATE ' . OAuthToken::class . ' t SET t.lastUsedAt = :now WHERE t.id = :id',
+        )
+            ->setParameter('now', $now, 'datetimetz_micro')
+            ->setParameter('id', $id, 'uuid')
+            ->execute();
     }
 
     public function findById(UuidInterface $id): ?OAuthToken

@@ -24,6 +24,7 @@ final class DoctrineLabelRepositoryTest extends DatabaseTestCase
         $boardId = Uuid::uuid4();
         $label = Label::create(Uuid::uuid4(), $boardId, 'Bug', '#ff0000');
         $this->repo->save($label);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findById($label->id());
@@ -41,11 +42,13 @@ final class DoctrineLabelRepositoryTest extends DatabaseTestCase
     {
         $label = Label::create(Uuid::uuid4(), Uuid::uuid4(), 'Bug', '#ff0000');
         $this->repo->save($label);
+        $this->em()->flush();
         $this->em()->clear();
 
         $managed = $this->repo->findById($label->id());
         self::assertNotNull($managed);
         $this->repo->remove($managed);
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertNull($this->repo->findById($label->id()));

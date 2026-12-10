@@ -3,10 +3,86 @@ export const MAX_AVATAR_BYTES = 5 * 1024 * 1024
 export const MAX_COMMENT_FILES = 5
 export const MAX_COMMENT_BYTES = 50 * 1024 * 1024
 
-export const MEDIA_ACCEPT =
-    'image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,text/csv,text/markdown,application/json'
+const MEDIA_MIME_TYPES = [
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+    'application/pdf',
+    'text/plain',
+    'text/csv',
+    'text/markdown',
+    'application/json',
+    'image/svg+xml',
+    'image/vnd.adobe.photoshop',
+    'image/vnd.microsoft.icon',
+    'text/rtf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'application/vnd.oasis.opendocument.text',
+    'application/vnd.oasis.opendocument.spreadsheet',
+    'application/vnd.oasis.opendocument.presentation',
+    'audio/mpeg',
+    'audio/x-wav',
+    'audio/ogg',
+    'audio/x-hx-aac-adts',
+    'audio/flac',
+    'video/mp4',
+    'video/x-msvideo',
+    'video/x-matroska',
+    'video/quicktime',
+    'video/x-ms-asf',
+    'video/webm',
+    'application/zip',
+    'application/x-7z-compressed',
+    'application/x-tar',
+    'application/gzip',
+]
+
+// Extension tokens keep the picker usable when the OS reports no MIME type for a file.
+const MEDIA_EXTENSIONS = [
+    '.jpg',
+    '.jpeg',
+    '.png',
+    '.webp',
+    '.gif',
+    '.svg',
+    '.psd',
+    '.ico',
+    '.pdf',
+    '.txt',
+    '.csv',
+    '.md',
+    '.json',
+    '.rtf',
+    '.docx',
+    '.xlsx',
+    '.pptx',
+    '.odt',
+    '.ods',
+    '.odp',
+    '.mp3',
+    '.wav',
+    '.ogg',
+    '.aac',
+    '.flac',
+    '.mp4',
+    '.avi',
+    '.mkv',
+    '.mov',
+    '.wmv',
+    '.webm',
+    '.zip',
+    '.7z',
+    '.tar',
+    '.gz',
+]
+
+export const MEDIA_ACCEPT = [...MEDIA_MIME_TYPES, ...MEDIA_EXTENSIONS].join(',')
 export const AVATAR_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif'
 
+// Thumbnailable raster types only; SVG, PSD and ICO have no server thumbnail and show a file badge.
 const IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
 const TEXT_MIME_TYPES = new Set(['text/plain', 'text/csv', 'text/markdown', 'application/json'])
 

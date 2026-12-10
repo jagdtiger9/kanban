@@ -21,9 +21,7 @@ final class DoctrineColumnRepository extends ServiceEntityRepository implements 
 
     public function save(Column $column): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($column);
-        $em->flush();
+        $this->getEntityManager()->persist($column);
     }
 
     public function findById(UuidInterface $id): ?Column
@@ -58,8 +56,6 @@ final class DoctrineColumnRepository extends ServiceEntityRepository implements 
 
     public function remove(Column $column): void
     {
-        $em = $this->getEntityManager();
-        $em->remove($column);
-        $em->flush();
+        $this->getEntityManager()->remove($column);
     }
 }

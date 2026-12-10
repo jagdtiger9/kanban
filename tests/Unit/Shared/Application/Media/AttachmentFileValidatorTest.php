@@ -73,6 +73,15 @@ final class AttachmentFileValidatorTest extends ConstraintValidatorTestCase
         yield 'plain text' => ['notes.txt', 'hello world'];
         yield 'json' => ['data.json', '{"key":"value"}'];
         yield 'csv' => ['rows.csv', "name,value\nfoo,1\n"];
+        yield 'svg' => ['vector.svg', '<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>'];
+        yield 'psd' => ['design.psd', self::psdBytes()];
+        yield 'docx' => ['report.docx', self::docxBytes()];
+        yield 'odt' => ['notes.odt', self::zipBytes([
+            'mimetype' => 'application/vnd.oasis.opendocument.text',
+            'content.xml' => '<office:document-content/>',
+        ])];
+        yield 'mp3' => ['song.mp3', self::mp3Bytes()];
+        yield 'zip' => ['archive.zip', self::zipBytes(['readme.txt' => 'hello'])];
     }
 
     public function testNonUploadedValueIsRejected(): void
@@ -119,9 +128,8 @@ final class AttachmentFileValidatorTest extends ConstraintValidatorTestCase
     public static function rejectedFiles(): iterable
     {
         yield 'php' => ['script.php', '<?php echo "hi";'];
-        yield 'svg' => ['image.svg', '<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>'];
         yield 'html' => ['page.html', '<!DOCTYPE html><html><body>hi</body></html>'];
-        yield 'zip' => ['archive.zip', "PK\x03\x04".str_repeat("\0", 64)];
+        yield 'legacy doc' => ['legacy.doc', "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1".str_repeat("\0", 504)];
     }
 
     public function testOversizedImageIsRejected(): void
@@ -155,6 +163,23 @@ final class AttachmentFileValidatorTest extends ConstraintValidatorTestCase
         $this->buildViolation($constraint->sizeMessage)
             ->atPath('')
             ->setParameter('{{ limit }}', '25')
+            ->assertRaised();
+    }
+
+    public function testOversizedMediaIsRejected(): void
+    {
+        $path = $this->path('clip.mp4');
+        $handle = fopen($path, 'w+b');
+        self::assertNotFalse($handle);
+        fwrite($handle, "\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isomiso2".str_repeat("\0", 32));
+        ftruncate($handle, MediaPolicy::MAX_MEDIA_BYTES + 1);
+        fclose($handle);
+
+        $constraint = $this->validateWith(new UploadedFile($path, 'clip.mp4', null, null, true));
+
+        $this->buildViolation($constraint->sizeMessage)
+            ->atPath('')
+            ->setParameter('{{ limit }}', '100')
             ->assertRaised();
     }
 
@@ -328,6 +353,54 @@ final class AttachmentFileValidatorTest extends ConstraintValidatorTestCase
         imagepng($image);
 
         return (string) ob_get_clean();
+    }
+
+    private static function psdBytes(): string
+    {
+        return '8BPS'.pack('n', 1).str_repeat("\0", 6)
+            .pack('n', 3).pack('N', 1).pack('N', 1).pack('n', 8).pack('n', 3)
+            .str_repeat("\0", 64);
+    }
+
+    private static function mp3Bytes(): string
+    {
+        return "ID3\x03\x00\x00\x00\x00\x00\x00\xFF\xFB\x90\x64".str_repeat("\0", 413);
+    }
+
+    private static function docxBytes(): string
+    {
+        return self::zipBytes([
+            '[Content_Types].xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                .'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                .'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                .'<Default Extension="xml" ContentType="application/xml"/>'
+                .'<Override PartName="/word/document.xml"/></Types>',
+            'word/document.xml' => '<?xml version="1.0"?><w:document '
+                .'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body/></w:document>',
+            'word/_rels/document.xml.rels' => '<Relationships/>',
+        ]);
+    }
+
+    /**
+     * @param array<string, string> $entries
+     */
+    private static function zipBytes(array $entries): string
+    {
+        $local = '';
+        $central = '';
+        $offset = 0;
+        foreach ($entries as $name => $data) {
+            $crc = crc32($data);
+            $nameLength = strlen($name);
+            $size = strlen($data);
+            $local .= pack('VvvvvvVVVvv', 0x04034b50, 20, 0, 0, 0, 0, $crc, $size, $size, $nameLength, 0)
+                .$name.$data;
+            $central .= pack('VvvvvvvVVVvvvvvVV', 0x02014b50, 20, 20, 0, 0, 0, 0, $crc, $size, $size, $nameLength, 0, 0, 0, 0, 0, $offset)
+                .$name;
+            $offset += 30 + $nameLength + $size;
+        }
+
+        return $local.$central.pack('VvvvvVVv', 0x06054b50, 0, 0, count($entries), count($entries), strlen($central), strlen($local), 0);
     }
 
     private static function pngHeader(int $width, int $height): string

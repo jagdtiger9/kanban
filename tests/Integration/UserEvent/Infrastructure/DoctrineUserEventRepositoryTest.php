@@ -44,6 +44,7 @@ final class DoctrineUserEventRepositoryTest extends DatabaseTestCase
         );
 
         $this->repo->save($event);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findById($id);
@@ -75,6 +76,7 @@ final class DoctrineUserEventRepositoryTest extends DatabaseTestCase
             ['actorName' => 'Alice', 'projectName' => 'Kanban'],
         );
         $this->repo->save($event);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findById($id);
@@ -98,6 +100,7 @@ final class DoctrineUserEventRepositoryTest extends DatabaseTestCase
             $occurredOn,
             ['actorName' => 'Alice', 'projectName' => 'Kanban', 'cardTitle' => 'Card'],
         ));
+        $this->em()->flush();
 
         self::assertTrue($this->repo->existsByNaturalKey(
             $userId,
@@ -140,11 +143,13 @@ final class DoctrineUserEventRepositoryTest extends DatabaseTestCase
         $payload = ['actorName' => 'Alice', 'projectName' => 'Kanban', 'cardTitle' => 'Card'];
 
         $this->repo->save(UserEvent::record(Uuid::uuid4(), $first, UserEventType::CardAssigned, $aggregateRootId, $occurredOn, $payload));
+        $this->em()->flush();
 
         self::assertTrue($this->repo->existsByNaturalKey($first, UserEventType::CardAssigned, $aggregateRootId, $occurredOn));
         self::assertFalse($this->repo->existsByNaturalKey($second, UserEventType::CardAssigned, $aggregateRootId, $occurredOn));
 
         $this->repo->save(UserEvent::record(Uuid::uuid4(), $second, UserEventType::CardAssigned, $aggregateRootId, $occurredOn, $payload));
+        $this->em()->flush();
 
         self::assertTrue($this->repo->existsByNaturalKey($second, UserEventType::CardAssigned, $aggregateRootId, $occurredOn));
     }
@@ -161,6 +166,7 @@ final class DoctrineUserEventRepositoryTest extends DatabaseTestCase
         $second = $this->saveRow($userId, '2026-11-20 10:00:00.000002+00:00');
         $third = $this->saveRow($userId, '2026-11-20 10:00:00.000003+00:00');
         $this->saveRow(Uuid::uuid4(), '2026-11-20 10:00:00.000004+00:00');
+        $this->em()->flush();
         $this->em()->clear();
 
         $page = $this->repo->findPageForUser($userId, null, 2);
@@ -182,6 +188,7 @@ final class DoctrineUserEventRepositoryTest extends DatabaseTestCase
         $userId = Uuid::uuid4();
         $this->saveRow($userId, '2026-11-20 10:00:00.000001+00:00');
         $this->saveRow($userId, '2026-11-20 10:00:00.000001+00:00');
+        $this->em()->flush();
         $this->em()->clear();
 
         $both = $this->repo->findPageForUser($userId, null, 1);
@@ -201,6 +208,7 @@ final class DoctrineUserEventRepositoryTest extends DatabaseTestCase
         $this->saveRow($userId, '2026-11-20 10:00:00.000001+00:00');
         $this->saveRow($userId, '2026-11-20 10:00:00.000002+00:00');
         $this->saveRow($other, '2026-11-20 10:00:00.000003+00:00');
+        $this->em()->flush();
 
         self::assertSame(2, $this->repo->unreadCount($userId));
         self::assertSame(1, $this->repo->unreadCount($other));
@@ -213,8 +221,10 @@ final class DoctrineUserEventRepositoryTest extends DatabaseTestCase
         $first = $this->saveRow($userId, '2026-11-20 10:00:00.000001+00:00');
         $second = $this->saveRow($userId, '2026-11-20 10:00:00.000002+00:00');
         $otherRow = $this->saveRow($other, '2026-11-20 10:00:00.000003+00:00');
+        $this->em()->flush();
 
         $this->repo->markAllSeen($userId, new \DateTimeImmutable('2026-11-20 12:00:00.500000+00:00'));
+        $this->em()->flush();
         $this->em()->clear();
 
         $stamp = (new \DateTimeImmutable('2026-11-20 12:00:00.500000+00:00'))->format('U.u');
@@ -224,6 +234,7 @@ final class DoctrineUserEventRepositoryTest extends DatabaseTestCase
         self::assertSame(0, $this->repo->unreadCount($userId));
 
         $this->repo->markAllSeen($userId, new \DateTimeImmutable('2026-11-20 13:00:00+00:00'));
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertSame($stamp, $this->seenStamp($first));
@@ -237,6 +248,7 @@ final class DoctrineUserEventRepositoryTest extends DatabaseTestCase
         $inA = $this->saveRow($userId, '2026-11-20 10:00:00.000001+00:00', $projectA);
         $this->saveRow($userId, '2026-11-20 10:00:00.000002+00:00', $projectB);
         $this->saveRow($userId, '2026-11-20 10:00:00.000003+00:00');
+        $this->em()->flush();
         $this->em()->clear();
 
         $page = $this->repo->findPageForUser($userId, null, 10, $projectA);
@@ -250,7 +262,9 @@ final class DoctrineUserEventRepositoryTest extends DatabaseTestCase
         $userId = Uuid::uuid4();
         $seen = $this->saveRow($userId, '2026-11-20 10:00:00.000001+00:00');
         $unseen = $this->saveRow($userId, '2026-11-20 10:00:00.000002+00:00');
+        $this->em()->flush();
         $this->repo->markSeen($userId, $seen, new \DateTimeImmutable('2026-11-20 12:00:00+00:00'));
+        $this->em()->flush();
         $this->em()->clear();
 
         $page = $this->repo->findPageForUser($userId, null, 10, null, true);
@@ -269,8 +283,10 @@ final class DoctrineUserEventRepositoryTest extends DatabaseTestCase
         $unseen = $this->saveRow($userId, '2026-11-20 10:00:00.000003+00:00', $projectA);
         $this->saveRow($userId, '2026-11-20 10:00:00.000004+00:00', $projectB);
         $stamp = new \DateTimeImmutable('2026-11-20 12:00:00+00:00');
+        $this->em()->flush();
         $this->repo->markSeen($userId, $alsoSeen, $stamp);
         $this->repo->markSeen($userId, $seen, $stamp);
+        $this->em()->flush();
         $this->em()->clear();
 
         $page = $this->repo->findPageForUser($userId, null, 10, $projectA, true);
@@ -287,9 +303,11 @@ final class DoctrineUserEventRepositoryTest extends DatabaseTestCase
         $second = $this->saveRow($userId, '2026-11-20 10:00:00.000002+00:00');
         $otherRow = $this->saveRow($other, '2026-11-20 10:00:00.000003+00:00');
         $stamp = new \DateTimeImmutable('2026-11-20 12:00:00.500000+00:00');
+        $this->em()->flush();
 
         $this->repo->markSeen($userId, $first, $stamp);
         $this->repo->markSeen($userId, $otherRow, $stamp);
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertSame($stamp->format('U.u'), $this->seenStamp($first));
@@ -304,10 +322,13 @@ final class DoctrineUserEventRepositoryTest extends DatabaseTestCase
         $userId = Uuid::uuid4();
         $row = $this->saveRow($userId, '2026-11-20 10:00:00.000001+00:00');
         $first = new \DateTimeImmutable('2026-11-20 12:00:00.500000+00:00');
+        $this->em()->flush();
 
         $this->repo->markSeen($userId, $row, $first);
+        $this->em()->flush();
         $this->em()->clear();
         $this->repo->markSeen($userId, $row, new \DateTimeImmutable('2026-11-20 13:00:00+00:00'));
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertSame($first->format('U.u'), $this->seenStamp($row));

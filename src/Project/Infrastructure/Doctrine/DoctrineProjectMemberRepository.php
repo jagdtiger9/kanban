@@ -21,9 +21,7 @@ final class DoctrineProjectMemberRepository extends ServiceEntityRepository impl
 
     public function save(ProjectMember $member): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($member);
-        $em->flush();
+        $this->getEntityManager()->persist($member);
     }
 
     public function findByProjectAndUser(UuidInterface $projectId, UuidInterface $userId): ?ProjectMember
@@ -65,8 +63,6 @@ final class DoctrineProjectMemberRepository extends ServiceEntityRepository impl
 
     public function remove(ProjectMember $member): void
     {
-        $em = $this->getEntityManager();
-        $em->remove($member);
-        $em->flush();
+        $this->getEntityManager()->remove($member);
     }
 }

@@ -17,7 +17,7 @@ final class AddCardAttachmentCommand implements Command
         #[Assert\Uuid]
         public string $cardId,
         #[Assert\NotNull]
-        #[AttachmentFile(maxFiles: 1, maxTotalBytes: MediaPolicy::MAX_DOCUMENT_BYTES)]
+        #[AttachmentFile(maxFiles: 1, maxTotalBytes: MediaPolicy::MAX_MEDIA_BYTES)]
         public ?UploadedFile $file = null,
         public string $actorId = '',
     ) {

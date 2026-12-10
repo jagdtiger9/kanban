@@ -24,6 +24,7 @@ final class DoctrineNewsPostRepositoryTest extends DatabaseTestCase
         $authorId = Uuid::uuid4();
         $post = NewsPost::create(Uuid::uuid4(), $authorId, 'Hello');
         $this->repo->save($post);
+        $this->em()->flush();
         $this->em()->clear();
 
         $loaded = $this->repo->findById($post->id());
@@ -33,6 +34,7 @@ final class DoctrineNewsPostRepositoryTest extends DatabaseTestCase
 
         $loaded->edit('Edited');
         $this->repo->save($loaded);
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertSame('Edited', $this->repo->findById($post->id())?->body());
@@ -40,6 +42,7 @@ final class DoctrineNewsPostRepositoryTest extends DatabaseTestCase
         $reloaded = $this->repo->findById($post->id());
         self::assertNotNull($reloaded);
         $this->repo->remove($reloaded);
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertNull($this->repo->findById($post->id()));
@@ -51,6 +54,7 @@ final class DoctrineNewsPostRepositoryTest extends DatabaseTestCase
             $this->repo->save(NewsPost::create(Uuid::uuid4(), Uuid::uuid4(), $body));
             usleep(2000);
         }
+        $this->em()->flush();
         $this->em()->clear();
 
         $page = fn(int $p): array => array_map(

@@ -21,9 +21,7 @@ final class DoctrineColumnDailySettingRepository extends ServiceEntityRepository
 
     public function save(ColumnDailySetting $setting): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($setting);
-        $em->flush();
+        $this->getEntityManager()->persist($setting);
     }
 
     public function findByUser(UuidInterface $userId): array
@@ -38,8 +36,6 @@ final class DoctrineColumnDailySettingRepository extends ServiceEntityRepository
 
     public function remove(ColumnDailySetting $setting): void
     {
-        $em = $this->getEntityManager();
-        $em->remove($setting);
-        $em->flush();
+        $this->getEntityManager()->remove($setting);
     }
 }

@@ -21,9 +21,7 @@ final class DoctrineCardViewRepository extends ServiceEntityRepository implement
 
     public function save(CardView $view): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($view);
-        $em->flush();
+        $this->getEntityManager()->persist($view);
     }
 
     public function findByUserAndCard(UuidInterface $userId, UuidInterface $cardId): ?CardView

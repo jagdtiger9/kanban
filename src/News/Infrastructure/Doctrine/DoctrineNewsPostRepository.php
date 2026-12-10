@@ -21,9 +21,7 @@ final class DoctrineNewsPostRepository extends ServiceEntityRepository implement
 
     public function save(NewsPost $newsPost): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($newsPost);
-        $em->flush();
+        $this->getEntityManager()->persist($newsPost);
     }
 
     public function findById(UuidInterface $id): ?NewsPost
@@ -44,8 +42,6 @@ final class DoctrineNewsPostRepository extends ServiceEntityRepository implement
 
     public function remove(NewsPost $newsPost): void
     {
-        $em = $this->getEntityManager();
-        $em->remove($newsPost);
-        $em->flush();
+        $this->getEntityManager()->remove($newsPost);
     }
 }

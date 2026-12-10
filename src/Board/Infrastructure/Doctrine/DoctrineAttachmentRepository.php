@@ -21,9 +21,7 @@ final class DoctrineAttachmentRepository extends ServiceEntityRepository impleme
 
     public function save(Attachment $attachment): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($attachment);
-        $em->flush();
+        $this->getEntityManager()->persist($attachment);
     }
 
     public function findById(UuidInterface $id): ?Attachment
@@ -82,8 +80,6 @@ final class DoctrineAttachmentRepository extends ServiceEntityRepository impleme
 
     public function remove(Attachment $attachment): void
     {
-        $em = $this->getEntityManager();
-        $em->remove($attachment);
-        $em->flush();
+        $this->getEntityManager()->remove($attachment);
     }
 }

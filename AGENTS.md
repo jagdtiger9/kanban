@@ -36,8 +36,11 @@ substitute a host command.
   `GlobalAdminGuard`) called by handlers; there are no Symfony voters. Symfony handles
   authentication only (`access_control` in `config/packages/security.php`).
 - Handlers are thin and one-use-case. Never inject `EntityManager` or `QueryBuilder`;
-  inject repository interfaces from `Domain/Repository/`. No manual `flush()` — the
-  command bus' `doctrine_transaction` middleware owns the transaction.
+  inject repository interfaces from `Domain/Repository/`. No `flush()` anywhere in
+  `src/` — repositories persist and remove only, and the command bus'
+  `doctrine_transaction` middleware flushes and commits after the handler returns.
+  Query handlers never write; off-bus writers (authenticators, CLI) persist immediately
+  with a DQL UPDATE behind a repository method.
 - Entities enforce their invariants and record their own domain events. Handlers never
   dispatch events.
 - Symfony config uses the `App::config([...])` array format. Routes live in

@@ -492,6 +492,7 @@ final class AclMatrixTest extends DatabaseTestCase
         $membersRepo->save(ProjectMember::create(Uuid::uuid4(), $project->id(), $users['member']->id(), MemberRole::Member));
         $membersRepo->save(ProjectMember::create(Uuid::uuid4(), $project->id(), $users['other']->id(), MemberRole::Member));
         $membersRepo->save(ProjectMember::create(Uuid::uuid4(), $project->id(), $users['admin']->id(), MemberRole::Admin));
+        $this->em()->flush();
 
         return [
             'users' => $users,

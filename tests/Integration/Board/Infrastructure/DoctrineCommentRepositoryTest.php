@@ -45,21 +45,23 @@ final class DoctrineCommentRepositoryTest extends DatabaseTestCase
         usleep(2000);
         $second = Comment::create(Uuid::uuid4(), $card->id(), Uuid::uuid4(), 'Second');
         $this->repo->save($second);
+        $this->em()->flush();
         $this->em()->clear();
 
         $comments = $this->repo->findByCard($card->id());
         self::assertSame(['First', 'Second'], array_map(
-            static fn (Comment $c): string => $c->body(),
+            static fn(Comment $c): string => $c->body(),
             $comments,
         ));
 
         $comments[1]->edit('Edited');
         $this->repo->save($comments[1]);
+        $this->em()->flush();
         $this->em()->clear();
 
         $comments = $this->repo->findByCard($card->id());
         self::assertSame(['First', 'Edited'], array_map(
-            static fn (Comment $c): string => $c->body(),
+            static fn(Comment $c): string => $c->body(),
             $comments,
         ));
     }
@@ -69,10 +71,12 @@ final class DoctrineCommentRepositoryTest extends DatabaseTestCase
         $cardId = Uuid::uuid4();
         $comment = Comment::create(Uuid::uuid4(), $cardId, Uuid::uuid4(), 'Doomed');
         $this->repo->save($comment);
+        $this->em()->flush();
         $this->em()->clear();
 
         $loaded = $this->repo->findById($comment->id());
         $this->repo->remove($loaded);
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertNull($this->repo->findById($comment->id()));

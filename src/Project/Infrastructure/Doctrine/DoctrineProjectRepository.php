@@ -22,9 +22,7 @@ final class DoctrineProjectRepository extends ServiceEntityRepository implements
 
     public function save(Project $project): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($project);
-        $em->flush();
+        $this->getEntityManager()->persist($project);
     }
 
     public function findById(UuidInterface $id): ?Project
@@ -53,8 +51,6 @@ final class DoctrineProjectRepository extends ServiceEntityRepository implements
 
     public function remove(Project $project): void
     {
-        $em = $this->getEntityManager();
-        $em->remove($project);
-        $em->flush();
+        $this->getEntityManager()->remove($project);
     }
 }

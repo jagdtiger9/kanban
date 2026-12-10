@@ -1,5 +1,6 @@
 <?php
 
+use App\Shared\Infrastructure\Messenger\ContextualDoctrineTransactionMiddleware;
 use Symfony\Component\DependencyInjection\Loader\Configurator\App;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\env;
@@ -15,7 +16,7 @@ return App::config([
                     'middleware' => [
                         ['id' => 'doctrine_ping_connection'],
                         ['id' => 'doctrine_close_connection'],
-                        ['id' => 'doctrine_transaction'],
+                        ['id' => ContextualDoctrineTransactionMiddleware::class],
                     ],
                 ],
                 'event.bus' => [
@@ -25,7 +26,7 @@ return App::config([
                     'middleware' => [
                         ['id' => 'doctrine_ping_connection'],
                         ['id' => 'doctrine_close_connection'],
-                        ['id' => 'doctrine_transaction'],
+                        ['id' => ContextualDoctrineTransactionMiddleware::class],
                     ],
                 ],
             ],

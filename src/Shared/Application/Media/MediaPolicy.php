@@ -10,6 +10,7 @@ final class MediaPolicy
 {
     public const int MAX_IMAGE_BYTES = 10 * 1024 * 1024;
     public const int MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
+    public const int MAX_MEDIA_BYTES = 100 * 1024 * 1024;
     public const int MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
     public const int MAX_FILES_PER_COMMENT = 5;
@@ -31,11 +32,42 @@ final class MediaPolicy
         'image/png' => 'png',
         'image/webp' => 'webp',
         'image/gif' => 'gif',
+        'image/svg+xml' => 'svg',
+        'image/vnd.adobe.photoshop' => 'psd',
+        'image/vnd.microsoft.icon' => 'ico',
         'application/pdf' => 'pdf',
         'text/plain' => 'txt',
         'text/csv' => 'csv',
         'text/markdown' => 'md',
         'application/json' => 'json',
+        'text/rtf' => 'rtf',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'pptx',
+        'application/vnd.oasis.opendocument.text' => 'odt',
+        'application/vnd.oasis.opendocument.spreadsheet' => 'ods',
+        'application/vnd.oasis.opendocument.presentation' => 'odp',
+        'audio/mpeg' => 'mp3',
+        'audio/x-wav' => 'wav',
+        'audio/wav' => 'wav',
+        'audio/ogg' => 'ogg',
+        'application/ogg' => 'ogg',
+        'audio/x-hx-aac-adts' => 'aac',
+        'audio/aac' => 'aac',
+        'audio/flac' => 'flac',
+        'audio/x-flac' => 'flac',
+        'video/mp4' => 'mp4',
+        'video/x-msvideo' => 'avi',
+        'video/x-matroska' => 'mkv',
+        'video/quicktime' => 'mov',
+        'video/x-ms-asf' => 'wmv',
+        'video/x-ms-wmv' => 'wmv',
+        'video/webm' => 'webm',
+        'application/zip' => 'zip',
+        'application/x-7z-compressed' => '7z',
+        'application/x-tar' => 'tar',
+        'application/gzip' => 'gz',
+        'application/x-gzip' => 'gz',
     ];
 
     public function accepts(string $mimeType): bool
@@ -53,6 +85,13 @@ final class MediaPolicy
         return in_array($mimeType, ['text/plain', 'text/csv', 'text/markdown', 'application/json'], true);
     }
 
+    public function isMedia(string $mimeType): bool
+    {
+        return str_starts_with($mimeType, 'audio/')
+            || str_starts_with($mimeType, 'video/')
+            || in_array($mimeType, ['image/vnd.adobe.photoshop', 'application/ogg'], true);
+    }
+
     public function extensionFor(string $mimeType): string
     {
         return self::MIME_EXTENSIONS[$mimeType]
@@ -61,7 +100,11 @@ final class MediaPolicy
 
     public function maxBytes(string $mimeType): int
     {
-        return $this->isImage($mimeType) ? self::MAX_IMAGE_BYTES : self::MAX_DOCUMENT_BYTES;
+        if ($this->isImage($mimeType)) {
+            return self::MAX_IMAGE_BYTES;
+        }
+
+        return $this->isMedia($mimeType) ? self::MAX_MEDIA_BYTES : self::MAX_DOCUMENT_BYTES;
     }
 
     public function acceptsDimensions(int $width, int $height): bool

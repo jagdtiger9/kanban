@@ -181,10 +181,18 @@ methods. That is why JSON updates use PUT, never PATCH.
 
 - Interfaces in `Domain/Repository/`; implementations in `Infrastructure/Doctrine/`.
 - Implementations contain no business rules and no permission checks.
-- No `flush()` in handlers. The command bus'
-  `doctrine_transaction` middleware commits after the handler returns.
+- Repositories persist and remove only — no `flush()` in repositories or handlers. The
+  command bus' `doctrine_transaction` middleware flushes and commits after the handler
+  returns. The query bus has no transaction middleware, so a query handler must never
+  write; dispatch a command for writes instead.
+- Off-bus writers (authenticators, CLI) persist immediately with a DQL UPDATE behind a
+  repository method, like `UserEventRepository::markSeen` or
+  `OAuthTokenRepository::touchLastUsed` — never a bare `save()` that nothing flushes.
 - Handlers never inject `EntityManager` or `QueryBuilder`. If a query is needed, add a
   repository method behind the interface.
+- Integration tests that need a write visible to SQL flush explicitly
+  (`$this->em()->flush()`), in particular before `clear()` and before DQL updates that
+  target just-saved rows.
 
 ### Domain events
 
@@ -386,7 +394,8 @@ domain-event contracts, the outbox listener and publisher, and the event bus.
 
 ## Do not
 
-- Inject `EntityManager` or `QueryBuilder` into a handler; call `flush()` there.
+- Inject `EntityManager` or `QueryBuilder` into a handler; call `flush()` anywhere in
+  `src/` — repositories persist only, and the transaction middleware commits.
 - Put business rules or access checks in repositories, gateways, or controllers; enforce
   access in Application guards.
 - Add Symfony voters, `#[IsGranted]`, or `denyAccessUnlessGranted` checks to controllers.

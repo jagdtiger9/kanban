@@ -31,6 +31,7 @@ final class DoctrineCardOccurrenceRepositoryTest extends DatabaseTestCase
             $userId,
         );
         $this->repo->save($occurrence);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findByCardAndPeriod($cardId, new \DateTimeImmutable('2026-11-26'));
@@ -49,6 +50,7 @@ final class DoctrineCardOccurrenceRepositoryTest extends DatabaseTestCase
     {
         $cardId = Uuid::uuid4();
         $this->repo->save(CardOccurrence::create(Uuid::uuid4(), $cardId, new \DateTimeImmutable('2026-11-26'), Uuid::uuid4()));
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertNull($this->repo->findByCardAndPeriod($cardId, new \DateTimeImmutable('2026-11-27')));
@@ -69,6 +71,7 @@ final class DoctrineCardOccurrenceRepositoryTest extends DatabaseTestCase
         ) {
             $this->repo->save(CardOccurrence::create(Uuid::uuid4(), $cardId, new \DateTimeImmutable($period), Uuid::uuid4()));
         }
+        $this->em()->flush();
         $this->em()->clear();
 
         $periods = $this->repo->findCompletedPeriodsByCards([$cardA, $cardB, Uuid::uuid4()]);
@@ -91,10 +94,12 @@ final class DoctrineCardOccurrenceRepositoryTest extends DatabaseTestCase
     {
         $cardId = Uuid::uuid4();
         $this->repo->save(CardOccurrence::create(Uuid::uuid4(), $cardId, new \DateTimeImmutable('2026-11-26'), Uuid::uuid4()));
+        $this->em()->flush();
 
         $this->expectException(UniqueConstraintViolationException::class);
 
         $this->repo->save(CardOccurrence::create(Uuid::uuid4(), $cardId, new \DateTimeImmutable('2026-11-26'), Uuid::uuid4()));
+        $this->em()->flush();
     }
 
     public function testRemoveDeletesTheOccurrence(): void
@@ -104,6 +109,7 @@ final class DoctrineCardOccurrenceRepositoryTest extends DatabaseTestCase
         $this->repo->save($occurrence);
 
         $this->repo->remove($occurrence);
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertNull($this->repo->findByCardAndPeriod($cardId, new \DateTimeImmutable('2026-11-26')));

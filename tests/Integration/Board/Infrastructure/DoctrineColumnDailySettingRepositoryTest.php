@@ -27,6 +27,7 @@ final class DoctrineColumnDailySettingRepositoryTest extends DatabaseTestCase
         $columnId = Uuid::uuid4();
         $setting = ColumnDailySetting::create(Uuid::uuid4(), $userId, $columnId, DailyTasksMode::All);
         $this->repo->save($setting);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findByUserAndColumn($userId, $columnId);
@@ -45,6 +46,7 @@ final class DoctrineColumnDailySettingRepositoryTest extends DatabaseTestCase
         $other = ColumnDailySetting::create(Uuid::uuid4(), Uuid::uuid4(), Uuid::uuid4(), DailyTasksMode::Assigned);
         $this->repo->save($mine);
         $this->repo->save($other);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findByUser($userId);
@@ -61,6 +63,7 @@ final class DoctrineColumnDailySettingRepositoryTest extends DatabaseTestCase
         $this->repo->save($setting);
         $setting->changeMode(DailyTasksMode::Assigned);
         $this->repo->save($setting);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findByUserAndColumn($userId, $columnId);
@@ -85,9 +88,11 @@ final class DoctrineColumnDailySettingRepositoryTest extends DatabaseTestCase
         $userId = Uuid::uuid4();
         $columnId = Uuid::uuid4();
         $this->repo->save(ColumnDailySetting::create(Uuid::uuid4(), $userId, $columnId, DailyTasksMode::All));
+        $this->em()->flush();
 
         $this->expectException(UniqueConstraintViolationException::class);
 
         $this->repo->save(ColumnDailySetting::create(Uuid::uuid4(), $userId, $columnId, DailyTasksMode::Assigned));
+        $this->em()->flush();
     }
 }

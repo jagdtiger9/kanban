@@ -28,6 +28,7 @@ final class DoctrineProjectRepositoryTest extends DatabaseTestCase
     {
         $project = Project::create(Uuid::uuid4(), 'My Project');
         $this->repo->save($project);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findById($project->id());
@@ -44,6 +45,7 @@ final class DoctrineProjectRepositoryTest extends DatabaseTestCase
 
         $member = ProjectMember::create(Uuid::uuid4(), $project->id(), $userId, MemberRole::Member);
         $this->members->save($member);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->members->findByProjectAndUser($project->id(), $userId);
@@ -52,12 +54,14 @@ final class DoctrineProjectRepositoryTest extends DatabaseTestCase
 
         $found->changeRole(MemberRole::Admin, Uuid::uuid4());
         $this->members->save($found);
+        $this->em()->flush();
         $this->em()->clear();
 
         $reloaded = $this->members->findByProjectAndUser($project->id(), $userId);
         self::assertSame(MemberRole::Admin, $reloaded->role());
 
         $this->members->remove($reloaded);
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertNull($this->members->findByProjectAndUser($project->id(), $userId));
@@ -77,6 +81,7 @@ final class DoctrineProjectRepositoryTest extends DatabaseTestCase
         $this->members->save(ProjectMember::create(Uuid::uuid4(), $first->id(), $userId, MemberRole::Member));
         $this->members->save(ProjectMember::create(Uuid::uuid4(), $second->id(), $userId, MemberRole::Admin));
         $this->members->save(ProjectMember::create(Uuid::uuid4(), $theirs->id(), $otherUserId, MemberRole::Admin));
+        $this->em()->flush();
         $this->em()->clear();
 
         $projects = $this->repo->findByMember($userId);
@@ -94,6 +99,7 @@ final class DoctrineProjectRepositoryTest extends DatabaseTestCase
         $this->members->save($first);
         $second = ProjectMember::create(Uuid::uuid4(), $project->id(), Uuid::uuid4(), MemberRole::Member);
         $this->members->save($second);
+        $this->em()->flush();
         $this->em()->clear();
 
         $members = $this->members->findByProject($project->id());
@@ -112,6 +118,7 @@ final class DoctrineProjectRepositoryTest extends DatabaseTestCase
         $this->repo->save($project);
 
         $this->repo->remove($project);
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertNull($this->repo->findById($project->id()));
@@ -127,6 +134,7 @@ final class DoctrineProjectRepositoryTest extends DatabaseTestCase
         $this->repo->save($theirs);
         $this->members->save(ProjectMember::create(Uuid::uuid4(), $mine->id(), $userId, MemberRole::Admin));
         $this->members->save(ProjectMember::create(Uuid::uuid4(), $theirs->id(), $otherUserId, MemberRole::Admin));
+        $this->em()->flush();
         $this->em()->clear();
 
         $memberships = $this->members->findByUser($userId);
@@ -147,6 +155,7 @@ final class DoctrineProjectRepositoryTest extends DatabaseTestCase
         $this->members->save(ProjectMember::create(Uuid::uuid4(), $first->id(), Uuid::uuid4(), MemberRole::Member));
         $this->members->save(ProjectMember::create(Uuid::uuid4(), $second->id(), Uuid::uuid4(), MemberRole::Member));
         $this->members->save(ProjectMember::create(Uuid::uuid4(), $unlisted->id(), Uuid::uuid4(), MemberRole::Member));
+        $this->em()->flush();
         $this->em()->clear();
 
         $counts = $this->members->countByProjects([$first->id(), $second->id()]);

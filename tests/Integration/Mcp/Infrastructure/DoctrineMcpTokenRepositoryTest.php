@@ -21,6 +21,7 @@ final class DoctrineMcpTokenRepositoryTest extends DatabaseTestCase
         $repository = $this->repo(McpTokenRepository::class);
         $userId = Uuid::uuid4();
         $repository->save(new McpToken($userId, McpToken::hashSecret('secret'), new \DateTimeImmutable('2026-12-01T10:00:00+00:00')));
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $repository->findByUser($userId);
@@ -35,8 +36,10 @@ final class DoctrineMcpTokenRepositoryTest extends DatabaseTestCase
         $repository = $this->repo(McpTokenRepository::class);
         $userId = Uuid::uuid4();
         $repository->save(new McpToken($userId, McpToken::hashSecret('old'), new \DateTimeImmutable('2026-12-01')));
+        $this->em()->flush();
         $this->em()->clear();
         $repository->save(new McpToken($userId, McpToken::hashSecret('new'), new \DateTimeImmutable('2027-01-01')));
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $repository->findByUser($userId);

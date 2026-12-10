@@ -21,9 +21,7 @@ final class DoctrineUserRepository extends ServiceEntityRepository implements Us
 
     public function save(User $user): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($user);
-        $em->flush();
+        $this->getEntityManager()->persist($user);
     }
 
     public function findById(UuidInterface $id): ?User

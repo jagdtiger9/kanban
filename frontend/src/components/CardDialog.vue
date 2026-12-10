@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from 'vue'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import Sortable from 'sortablejs'
+import type Sortable from 'sortablejs'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
 import DatePicker from 'primevue/datepicker'
@@ -27,6 +27,7 @@ import type { AttachmentPayload } from '../api/attachments'
 import * as attachmentsApi from '../api/attachments'
 import type { MemberPayload } from '../api/projects'
 import { ApiError } from '../api/client'
+import { useSortable } from '../composables/useSortable'
 import { useAuthStore } from '../stores/auth'
 import { parseCardRef } from '../utils/cardLink'
 import { text2Clipboard } from '../utils/clipboard'
@@ -82,7 +83,15 @@ const checklistInput = ref<ComponentPublicInstance | null>(null)
 const pendingChecklistItems = new Set<string>()
 const checklistDone = computed(() => checklist.value.filter((item) => item.done).length)
 const checklistList = ref<HTMLElement | null>(null)
-let checklistSortable: Sortable | null = null
+
+useSortable({
+    root: checklistList,
+    options: () => ({
+        ghostClass: 'opacity-40',
+        handle: '.checklist-drag-handle',
+        onEnd: onChecklistReorder,
+    }),
+})
 
 const error = ref<string | null>(null)
 const saving = ref(false)
@@ -167,18 +176,6 @@ async function loadDetail(): Promise<void> {
 }
 
 onMounted(loadDetail)
-
-watch(checklistList, (list) => {
-    checklistSortable?.destroy()
-    checklistSortable = null
-    if (list !== null) {
-        initChecklistSortable()
-    }
-})
-
-onBeforeUnmount(() => {
-    checklistSortable?.destroy()
-})
 
 watch(
     () => props.realtimeTick,
@@ -476,19 +473,6 @@ function toggleMonthDay(day: number): void {
 function syncChecklist(items: ChecklistItemPayload[]): void {
     checklist.value = items
     emit('updated', { checklist: items })
-}
-
-function initChecklistSortable(): void {
-    const list = checklistList.value
-    if (list === null) return
-    checklistSortable = Sortable.create(list, {
-        animation: 150,
-        ghostClass: 'opacity-40',
-        handle: '.checklist-drag-handle',
-        delay: 250,
-        delayOnTouchOnly: true,
-        onEnd: onChecklistReorder,
-    })
 }
 
 function onChecklistReorder(event: Sortable.SortableEvent): void {

@@ -25,6 +25,7 @@ final class DoctrineProjectViewRepositoryTest extends DatabaseTestCase
         $projectId = Uuid::uuid4();
         $view = ProjectView::create(Uuid::uuid4(), $userId, $projectId);
         $this->repo->save($view);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findByUserAndProject($userId, $projectId);

@@ -24,9 +24,7 @@ final class DoctrineAuthorizationCodeRepository extends ServiceEntityRepository 
 
     public function save(AuthorizationCode $code): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($code);
-        $em->flush();
+        $this->getEntityManager()->persist($code);
     }
 
     public function findByHashForUpdate(string $codeHash): ?AuthorizationCode

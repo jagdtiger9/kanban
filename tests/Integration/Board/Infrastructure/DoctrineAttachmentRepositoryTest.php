@@ -78,6 +78,7 @@ final class DoctrineAttachmentRepositoryTest extends DatabaseTestCase
             4096,
         );
         $this->repo->save($secondCardAttachment);
+        $this->em()->flush();
         $this->em()->clear();
 
         $cardAttachments = $this->repo->findCardAttachments($card->id());
@@ -131,6 +132,7 @@ final class DoctrineAttachmentRepositoryTest extends DatabaseTestCase
             'text/plain',
             12,
         ));
+        $this->em()->flush();
         $this->em()->clear();
 
         $keys = $this->repo->allStorageKeys();
@@ -157,11 +159,13 @@ final class DoctrineAttachmentRepositoryTest extends DatabaseTestCase
             2048,
         );
         $this->repo->save($attachment);
+        $this->em()->flush();
         $this->em()->clear();
 
         $loaded = $this->repo->findById($attachment->id());
         self::assertNotNull($loaded);
         $this->repo->remove($loaded);
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertNull($this->repo->findById($attachment->id()));

@@ -33,7 +33,7 @@ final class OAuthAccessTokenVerifier implements AccessTokenVerifier
             return null;
         }
         if ($stored->touch($now)) {
-            $this->tokenRepository->save($stored);
+            $this->tokenRepository->touchLastUsed($stored->id(), $now);
         }
 
         return $stored->userId();

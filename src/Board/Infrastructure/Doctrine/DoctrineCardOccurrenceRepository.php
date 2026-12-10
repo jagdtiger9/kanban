@@ -21,16 +21,12 @@ final class DoctrineCardOccurrenceRepository extends ServiceEntityRepository imp
 
     public function save(CardOccurrence $occurrence): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($occurrence);
-        $em->flush();
+        $this->getEntityManager()->persist($occurrence);
     }
 
     public function remove(CardOccurrence $occurrence): void
     {
-        $em = $this->getEntityManager();
-        $em->remove($occurrence);
-        $em->flush();
+        $this->getEntityManager()->remove($occurrence);
     }
 
     public function findByCardAndPeriod(UuidInterface $cardId, \DateTimeImmutable $period): ?CardOccurrence

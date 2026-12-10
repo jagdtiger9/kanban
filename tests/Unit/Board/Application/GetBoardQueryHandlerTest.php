@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Board\Application;
 
+use Aljerom\SymfonyBoilerplate\CQRS\CommandBus;
+use App\Board\Application\Message\Command\PinProjectBaselineCommand;
 use App\Board\Application\Message\Query\GetBoardQuery;
 use App\Board\Application\MessageHandler\GetBoardQueryHandler;
 use App\Board\Domain\Entity\Board;
@@ -49,6 +51,7 @@ final class GetBoardQueryHandlerTest extends TestCase
     private ColumnDailySettingRepository $dailySettingRepository;
     private ProjectMemberRepository $memberRepository;
     private UserRepository $userRepository;
+    private CommandBus $commandBus;
 
     protected function setUp(): void
     {
@@ -63,6 +66,7 @@ final class GetBoardQueryHandlerTest extends TestCase
         $this->dailySettingRepository = $this->createMock(ColumnDailySettingRepository::class);
         $this->memberRepository = $this->createMock(ProjectMemberRepository::class);
         $this->userRepository = $this->createMock(UserRepository::class);
+        $this->commandBus = $this->createMock(CommandBus::class);
     }
 
     /**
@@ -91,6 +95,13 @@ final class GetBoardQueryHandlerTest extends TestCase
         );
         $this->labelRepository->method('findByBoard')->willReturn($labels);
         $this->projectViewRepository->method('findByUserAndProject')->willReturn($baseline);
+        $this->commandBus->method('dispatch')->willReturnCallback(
+            static fn(PinProjectBaselineCommand $command): ProjectView => ProjectView::create(
+                Uuid::uuid4(),
+                Uuid::fromString($command->actorId),
+                Uuid::fromString($command->projectId),
+            ),
+        );
         $this->cardActivityRepository->method('countUnseenByBoard')->willReturnCallback(
             $countUnseen ?? static fn(): array => [],
         );
@@ -113,6 +124,7 @@ final class GetBoardQueryHandlerTest extends TestCase
             $this->dailySettingRepository,
             new OccurrenceCalculator(),
             new MembershipGuard($this->memberRepository, $this->userRepository),
+            $this->commandBus,
         );
     }
 
@@ -162,7 +174,7 @@ final class GetBoardQueryHandlerTest extends TestCase
         self::assertSame([(string) $column->id() => 'assigned'], $result['dailySettings']);
     }
 
-    public function testCreatesBaselineAndReturnsUnseenCountsOnFirstLoad(): void
+    public function testPinsBaselineAndReturnsUnseenCountsOnFirstLoad(): void
     {
         $project = Project::create(Uuid::uuid4(), 'P');
         $board = Board::create(Uuid::uuid4(), $project->id(), 'P');
@@ -171,13 +183,13 @@ final class GetBoardQueryHandlerTest extends TestCase
         $column = Column::create(Uuid::uuid4(), $board->id(), 'To Do', 0);
         $card = Card::create(Uuid::uuid4(), $column->id(), $actorId, 'A', '', 0);
 
-        $saved = null;
-        $this->projectViewRepository->expects($this->once())->method('save')
-            ->with($this->callback(static function (ProjectView $view) use (&$saved, $actorId, $project): bool {
-                $saved = $view;
-
-                return $view->userId()->equals($actorId) && $view->projectId()->equals($project->id());
-            }));
+        $pinned = ProjectView::create(Uuid::uuid4(), $actorId, $project->id());
+        $this->commandBus->expects($this->once())->method('dispatch')
+            ->with($this->callback(
+                static fn(PinProjectBaselineCommand $command): bool => $command->projectId === (string) $project->id()
+                    && $command->actorId === (string) $actorId,
+            ))
+            ->willReturn($pinned);
 
         $baselineSeen = null;
         $result = $this->handler(
@@ -195,12 +207,11 @@ final class GetBoardQueryHandlerTest extends TestCase
             },
         )->__invoke(new GetBoardQuery((string) $project->id(), (string) $actorId));
 
-        self::assertInstanceOf(ProjectView::class, $saved);
-        self::assertSame($saved->firstSeenAt(), $baselineSeen);
+        self::assertSame($pinned->firstSeenAt(), $baselineSeen);
         self::assertSame([(string) $card->id() => 2], $result['unseenCounts']);
     }
 
-    public function testReusesExistingBaselineWithoutSaving(): void
+    public function testReusesExistingBaselineWithoutPinning(): void
     {
         $project = Project::create(Uuid::uuid4(), 'P');
         $board = Board::create(Uuid::uuid4(), $project->id(), 'P');
@@ -209,6 +220,7 @@ final class GetBoardQueryHandlerTest extends TestCase
         $baseline = ProjectView::create(Uuid::uuid4(), $actorId, $project->id());
 
         $this->projectViewRepository->expects($this->never())->method('save');
+        $this->commandBus->expects($this->never())->method('dispatch');
 
         $baselineSeen = null;
         $this->handler(

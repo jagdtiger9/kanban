@@ -21,9 +21,7 @@ final class DoctrineBoardRepository extends ServiceEntityRepository implements B
 
     public function save(Board $board): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($board);
-        $em->flush();
+        $this->getEntityManager()->persist($board);
     }
 
     public function findById(UuidInterface $id): ?Board

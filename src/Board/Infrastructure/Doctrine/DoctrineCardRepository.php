@@ -21,16 +21,12 @@ final class DoctrineCardRepository extends ServiceEntityRepository implements Ca
 
     public function save(Card $card): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($card);
-        $em->flush();
+        $this->getEntityManager()->persist($card);
     }
 
     public function remove(Card $card): void
     {
-        $em = $this->getEntityManager();
-        $em->remove($card);
-        $em->flush();
+        $this->getEntityManager()->remove($card);
     }
 
     public function findById(UuidInterface $id): ?Card

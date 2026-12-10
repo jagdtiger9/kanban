@@ -18,6 +18,11 @@ final class InMemoryOAuthTokenRepository implements OAuthTokenRepository
         $this->tokens[$token->id()->toString()] = $token;
     }
 
+    public function touchLastUsed(UuidInterface $id, \DateTimeImmutable $now): void
+    {
+        // The store holds the same object the verifier already touched; nothing to write.
+    }
+
     public function findById(UuidInterface $id): ?OAuthToken
     {
         return $this->tokens[$id->toString()] ?? null;

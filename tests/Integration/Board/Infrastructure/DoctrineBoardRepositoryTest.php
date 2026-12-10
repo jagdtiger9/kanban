@@ -24,6 +24,7 @@ final class DoctrineBoardRepositoryTest extends DatabaseTestCase
         $projectId = Uuid::uuid4();
         $board = Board::create(Uuid::uuid4(), $projectId, 'Board');
         $this->repo->save($board);
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertNotNull($this->repo->findById($board->id()));
@@ -43,6 +44,7 @@ final class DoctrineBoardRepositoryTest extends DatabaseTestCase
         $boardB = Board::create(Uuid::uuid4(), $projectB, 'B');
         $this->repo->save($boardA);
         $this->repo->save($boardB);
+        $this->em()->flush();
         $this->em()->clear();
 
         $boards = $this->repo->findByProjects([$projectA, $projectB, Uuid::uuid4()]);

@@ -86,6 +86,7 @@ final class AuthConfirmationTest extends DatabaseTestCase
         $user = User::create(Uuid::uuid4(), 'alice@example.com', $hasher->hash('secret123'), 'Alice');
         $user->beginEmailConfirmation(hash('sha256', $token), new \DateTimeImmutable($expiresIn));
         $this->repo(UserRepository::class)->save($user);
+        $this->em()->flush();
 
         return $user;
     }

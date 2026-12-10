@@ -196,6 +196,7 @@ final class DailyControllerTest extends DatabaseTestCase
             $allCard->id(),
             $actor->id(),
         ));
+        $this->em()->flush();
 
         return [
             'actor' => $actor,

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Board\Application\MessageHandler;
 
+use Aljerom\SymfonyBoilerplate\CQRS\CommandBus;
+use App\Board\Application\Message\Command\PinProjectBaselineCommand;
 use App\Board\Application\Message\Query\GetBoardQuery;
 use App\Board\Domain\Entity\Card;
 use App\Board\Domain\Entity\Column;
@@ -40,6 +42,7 @@ final class GetBoardQueryHandler
         private ColumnDailySettingRepository $dailySettingRepository,
         private OccurrenceCalculator $calculator,
         private MembershipGuard $guard,
+        private CommandBus $commandBus,
     ) {
     }
 
@@ -61,8 +64,12 @@ final class GetBoardQueryHandler
         if ($baseline === null) {
             // The first board load pins the member's baseline; everything before it
             // must not show up as unseen, and counts need it before they are computed.
-            $baseline = ProjectView::create(Uuid::uuid4(), $actorId, $projectId);
-            $this->projectViewRepository->save($baseline);
+            // The write runs as a command: the query bus has no transaction middleware,
+            // so persisting here would never reach the database.
+            /** @var ProjectView $baseline */
+            $baseline = $this->commandBus->dispatch(
+                new PinProjectBaselineCommand($query->projectId, $query->actorId),
+            );
         }
 
         $board = $this->boardRepository->findByProject($projectId);

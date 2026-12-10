@@ -41,6 +41,7 @@ final class DoctrineCardActivityRepositoryTest extends DatabaseTestCase
             ['old_column' => 'todo', 'new_column' => 'done', 'position' => 3],
         );
         $this->repo->save($activity);
+        $this->em()->flush();
         $this->em()->clear();
 
         $activities = $this->repo->findByCard($cardId);
@@ -77,6 +78,7 @@ final class DoctrineCardActivityRepositoryTest extends DatabaseTestCase
         $this->seedActivity($cardA->id(), $otherId, new \DateTimeImmutable('-30 minutes'));
         $this->seedActivity($cardB->id(), $otherId, new \DateTimeImmutable('-30 minutes'));
         $this->seedActivity($cardB->id(), $actorId, new \DateTimeImmutable('-10 minutes'));
+        $this->em()->flush();
         $this->em()->clear();
 
         $counts = $this->repo->countUnseenByBoard($board->id(), $actorId, $baselineAt);
@@ -100,6 +102,7 @@ final class DoctrineCardActivityRepositoryTest extends DatabaseTestCase
 
         $this->seedActivity($card->id(), $otherId, new \DateTimeImmutable('-90 minutes'));
         $this->seedActivity($card->id(), $otherId, new \DateTimeImmutable('-30 minutes'));
+        $this->em()->flush();
         $this->em()->clear();
 
         $counts = $this->repo->countUnseenByBoard($board->id(), $actorId, $baselineAt);
@@ -121,6 +124,7 @@ final class DoctrineCardActivityRepositoryTest extends DatabaseTestCase
         $this->seedProjectView($actorId, $board->projectId(), $baselineAt);
         $this->seedActivity($card->id(), Uuid::uuid4(), new \DateTimeImmutable('-30 minutes'));
         $this->seedActivity($otherCard->id(), Uuid::uuid4(), new \DateTimeImmutable('-30 minutes'));
+        $this->em()->flush();
         $this->em()->clear();
 
         $counts = $this->repo->countUnseenByBoard($board->id(), $actorId, $baselineAt);
@@ -185,6 +189,8 @@ final class DoctrineCardActivityRepositoryTest extends DatabaseTestCase
 
     private function setTimestamp(string $table, string $column, UuidInterface $id, \DateTimeImmutable $at): void
     {
+        $this->em()->flush();
+
         $this->em()->getConnection()->executeStatement(
             sprintf('UPDATE %s SET %s = :at WHERE id = :id', $table, $column),
             ['at' => $at->format('Y-m-d H:i:s.uP'), 'id' => $id->toString()],

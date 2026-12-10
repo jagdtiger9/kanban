@@ -24,6 +24,7 @@ final class DoctrineUserRepositoryTest extends DatabaseTestCase
     {
         $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
         $this->repo->save($user);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findById($user->id());
@@ -36,6 +37,7 @@ final class DoctrineUserRepositoryTest extends DatabaseTestCase
     {
         $user = User::create(Uuid::uuid4(), '  Bob@Example.COM ', 'hash', 'Bob');
         $this->repo->save($user);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findByEmail('bob@example.com');
@@ -58,6 +60,7 @@ final class DoctrineUserRepositoryTest extends DatabaseTestCase
         $this->repo->save($alice);
         $this->repo->save($bob);
         $this->repo->save($carol);
+        $this->em()->flush();
         $this->em()->clear();
 
         $byEmail = $this->repo->findBySearchTerm('ALICE');
@@ -81,6 +84,7 @@ final class DoctrineUserRepositoryTest extends DatabaseTestCase
         $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
         $user->beginEmailConfirmation(hash('sha256', 'secret-token'), new \DateTimeImmutable('+24 hours'));
         $this->repo->save($user);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findByConfirmationTokenHash(hash('sha256', 'secret-token'));
@@ -95,6 +99,7 @@ final class DoctrineUserRepositoryTest extends DatabaseTestCase
         $this->repo->save(User::create(Uuid::uuid4(), 'zed@example.com', 'hash', 'Zed'));
         $this->repo->save(User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice'));
         $this->repo->save(User::create(Uuid::uuid4(), 'bob@example.com', 'hash', 'Bob'));
+        $this->em()->flush();
         $this->em()->clear();
 
         $all = $this->repo->findAllOrderedByDisplayName();
@@ -108,6 +113,7 @@ final class DoctrineUserRepositoryTest extends DatabaseTestCase
         $user->changeAvatar('avatars/'.$user->id()->toString().'/avatar.webp');
         $version = $user->avatarVersion();
         $this->repo->save($user);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findById($user->id());
@@ -124,6 +130,7 @@ final class DoctrineUserRepositoryTest extends DatabaseTestCase
         $withAvatar->changeAvatar('avatars/alice/photo.webp');
         $this->repo->save($withAvatar);
         $this->repo->save(User::create(Uuid::uuid4(), 'bob@example.com', 'hash', 'Bob'));
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertSame(['avatars/alice/photo.webp'], $this->repo->allAvatarStorageKeys());
@@ -134,12 +141,14 @@ final class DoctrineUserRepositoryTest extends DatabaseTestCase
         $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
         $user->changeAvatar('avatars/'.$user->id()->toString().'/avatar.webp');
         $this->repo->save($user);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findById($user->id());
         self::assertNotNull($found);
         $found->removeAvatar();
         $this->repo->save($found);
+        $this->em()->flush();
         $this->em()->clear();
 
         $reloaded = $this->repo->findById($user->id());
@@ -157,6 +166,7 @@ final class DoctrineUserRepositoryTest extends DatabaseTestCase
         $expiresAt = new \DateTimeImmutable('+24 hours');
         $user->beginTelegramLinkToken(hash('sha256', 'secret-token'), $expiresAt);
         $this->repo->save($user);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findById($user->id());
@@ -175,6 +185,7 @@ final class DoctrineUserRepositoryTest extends DatabaseTestCase
     {
         $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
         $this->repo->save($user);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findById($user->id());

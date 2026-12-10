@@ -24,9 +24,7 @@ final class DoctrineOAuthClientRepository extends ServiceEntityRepository implem
 
     public function save(OAuthClient $client): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($client);
-        $em->flush();
+        $this->getEntityManager()->persist($client);
     }
 
     public function findById(UuidInterface $id): ?OAuthClient

@@ -175,7 +175,7 @@ final class AttachmentUploaderTest extends TestCase
             Uuid::uuid4(),
             null,
             Uuid::uuid4(),
-            $this->file('application/zip', '/tmp/x.zip', 12, 'x.zip'),
+            $this->file('application/x-ole-storage', '/tmp/x.doc', 12, 'x.doc'),
         );
     }
 }

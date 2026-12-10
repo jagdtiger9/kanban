@@ -29,6 +29,7 @@ final class DoctrineColumnRepositoryTest extends DatabaseTestCase
         foreach ([$c2, $c0, $c1] as $column) {
             $this->repo->save($column);
         }
+        $this->em()->flush();
         $this->em()->clear();
 
         $columns = $this->repo->findByBoard($boardId);
@@ -49,6 +50,7 @@ final class DoctrineColumnRepositoryTest extends DatabaseTestCase
         foreach ([$a2, $a0, $b0] as $column) {
             $this->repo->save($column);
         }
+        $this->em()->flush();
         $this->em()->clear();
 
         $grouped = $this->repo->findByBoards([$boardA, $boardB]);
@@ -71,6 +73,7 @@ final class DoctrineColumnRepositoryTest extends DatabaseTestCase
         $task = Column::create(Uuid::uuid4(), $boardId, 'Tasks', 1);
         $this->repo->save($sticker);
         $this->repo->save($task);
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertSame(ColumnKind::Sticker, $this->repo->findById($sticker->id())?->kind());
@@ -81,10 +84,12 @@ final class DoctrineColumnRepositoryTest extends DatabaseTestCase
     {
         $column = Column::create(Uuid::uuid4(), Uuid::uuid4(), 'Doomed', 0);
         $this->repo->save($column);
+        $this->em()->flush();
         $this->em()->clear();
 
         $loaded = $this->repo->findById($column->id());
         $this->repo->remove($loaded);
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertNull($this->repo->findById($column->id()));

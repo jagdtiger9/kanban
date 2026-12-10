@@ -25,6 +25,7 @@ final class DoctrineCardViewRepositoryTest extends DatabaseTestCase
         $cardId = Uuid::uuid4();
         $view = CardView::create(Uuid::uuid4(), $userId, $cardId);
         $this->repo->save($view);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findByUserAndCard($userId, $cardId);
@@ -42,12 +43,14 @@ final class DoctrineCardViewRepositoryTest extends DatabaseTestCase
         $userId = Uuid::uuid4();
         $cardId = Uuid::uuid4();
         $this->repo->save(CardView::create(Uuid::uuid4(), $userId, $cardId));
+        $this->em()->flush();
 
         $view = $this->repo->findByUserAndCard($userId, $cardId);
         self::assertInstanceOf(CardView::class, $view);
         $seenAt = (new \DateTimeImmutable())->modify('+1 hour');
         $view->markSeen($seenAt);
         $this->repo->save($view);
+        $this->em()->flush();
         $this->em()->clear();
 
         $found = $this->repo->findByUserAndCard($userId, $cardId);

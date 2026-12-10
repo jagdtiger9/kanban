@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { type LocationQueryRaw, useRoute, useRouter } from 'vue-router'
-import Sortable from 'sortablejs'
+import type Sortable from 'sortablejs'
 import Button from 'primevue/button'
 import Card from 'primevue/card'
 import InputText from 'primevue/inputtext'
@@ -24,6 +24,7 @@ import ProjectUsersDialog from '../components/ProjectUsersDialog.vue'
 import RenameColumnDialog from '../components/RenameColumnDialog.vue'
 import { type RealtimeChange, useBoardRealtime } from '../composables/useBoardRealtime'
 import { usePresenceHeartbeat } from '../composables/usePresenceHeartbeat'
+import { useSortable } from '../composables/useSortable'
 import { useTabActivity } from '../composables/useTabActivity'
 import { useAuthStore } from '../stores/auth'
 import { usePresenceStore } from '../stores/presence'
@@ -160,8 +161,34 @@ function columnUnseen(columnId: string): number {
 }
 
 const boardEl = ref<HTMLElement | null>(null)
-let sortable: Sortable | null = null
-const cardSortables: Sortable[] = []
+useSortable({
+    root: boardEl,
+    selector: '.card-list',
+    reinitOn: () => columns.value.map((column) => column.id),
+    options: (listEl) => ({
+        group: listEl.dataset.columnKind === 'sticker' ? 'board-stickers' : 'board-cards',
+        ghostClass: 'opacity-40',
+        draggable: '.board-card',
+        filter: '.people-badge, .card-menu, .occurrence-pill, .sticker-check, .sticker-edit, .sticker-delete',
+        preventOnFilter: false,
+        onStart: () => {
+            dragging = true
+        },
+        onEnd: onCardDragEnd,
+    }),
+})
+
+useSortable({
+    root: boardEl,
+    options: () => ({
+        draggable: '.board-column',
+        handle: '.column-drag-handle',
+        onStart: () => {
+            dragging = true
+        },
+        onEnd: onDragEnd,
+    }),
+})
 
 const addingColumn = ref(false)
 const newColumnName = ref('')
@@ -305,8 +332,6 @@ async function load(): Promise<void> {
         cards.value = board.cards
         labels.value = board.labels
         await syncActiveCard()
-        await nextTick()
-        initCardSortables()
     } catch (e) {
         error.value = e instanceof ApiError ? e.message : 'Failed to load board'
     }
@@ -354,21 +379,6 @@ async function removeCardQuery(): Promise<void> {
     await router.replace({ query })
 }
 
-function initSortable(): void {
-    if (!boardEl.value) return
-    sortable = Sortable.create(boardEl.value, {
-        animation: 150,
-        draggable: '.board-column',
-        handle: '.column-drag-handle',
-        delay: 250,
-        delayOnTouchOnly: true,
-        onStart: () => {
-            dragging = true
-        },
-        onEnd: onDragEnd,
-    })
-}
-
 async function onDragEnd(evt: Sortable.SortableEvent): Promise<void> {
     try {
         const { oldDraggableIndex, newDraggableIndex } = evt
@@ -388,31 +398,6 @@ async function onDragEnd(evt: Sortable.SortableEvent): Promise<void> {
         }
     } finally {
         dragging = false
-    }
-}
-
-function initCardSortables(): void {
-    for (const instance of cardSortables) instance.destroy()
-    cardSortables.length = 0
-    if (!boardEl.value) return
-    for (const listEl of boardEl.value.querySelectorAll<HTMLElement>('.card-list')) {
-        const group = listEl.dataset.columnKind === 'sticker' ? 'board-stickers' : 'board-cards'
-        cardSortables.push(
-            Sortable.create(listEl, {
-                group,
-                animation: 150,
-                ghostClass: 'opacity-40',
-                draggable: '.board-card',
-                filter: '.people-badge, .card-menu, .occurrence-pill, .sticker-check, .sticker-edit, .sticker-delete',
-                preventOnFilter: false,
-                delay: 250,
-                delayOnTouchOnly: true,
-                onStart: () => {
-                    dragging = true
-                },
-                onEnd: onCardDragEnd,
-            }),
-        )
     }
 }
 
@@ -541,8 +526,6 @@ async function addColumn(): Promise<void> {
         newColumnName.value = ''
         newColumnKind.value = 'task'
         addingColumn.value = false
-        await nextTick()
-        initCardSortables()
     } catch (e) {
         actionError.value = e instanceof ApiError ? e.message : 'Failed to add column'
     }
@@ -576,8 +559,6 @@ async function confirmDelete(target: ColumnPayload): Promise<void> {
         await boardApi.deleteColumn(target.id)
         columns.value = columns.value.filter((c) => c.id !== target.id)
         columns.value.forEach((c, i) => (c.position = i))
-        await nextTick()
-        initCardSortables()
     } catch (e) {
         actionError.value = e instanceof ApiError ? e.message : 'Failed to delete column'
     } finally {
@@ -715,15 +696,10 @@ function onDocumentClick(): void {
 onMounted(async () => {
     document.addEventListener('click', onDocumentClick)
     await load()
-    await nextTick()
-    initSortable()
 })
 
 onBeforeUnmount(() => {
     document.removeEventListener('click', onDocumentClick)
-    sortable?.destroy()
-    for (const instance of cardSortables) instance.destroy()
-    cardSortables.length = 0
 })
 
 watch(projectId, async () => {

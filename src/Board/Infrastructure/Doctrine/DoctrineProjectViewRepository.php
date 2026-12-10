@@ -21,9 +21,7 @@ final class DoctrineProjectViewRepository extends ServiceEntityRepository implem
 
     public function save(ProjectView $view): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($view);
-        $em->flush();
+        $this->getEntityManager()->persist($view);
     }
 
     public function findByUserAndProject(UuidInterface $userId, UuidInterface $projectId): ?ProjectView

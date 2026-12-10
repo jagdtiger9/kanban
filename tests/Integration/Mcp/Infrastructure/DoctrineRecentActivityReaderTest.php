@@ -70,6 +70,7 @@ final class DoctrineRecentActivityReaderTest extends DatabaseTestCase
         [$archived] = $this->projectWithCard('Archived', true);
         $archived->archive($this->member->id());
         $this->repo(ProjectRepository::class)->save($archived);
+        $this->em()->flush();
         $this->em()->clear();
 
         $result = $this->reader->findSince(new \DateTimeImmutable('-1 hour'), $this->member->id(), 50);
@@ -88,6 +89,7 @@ final class DoctrineRecentActivityReaderTest extends DatabaseTestCase
     {
         $this->projectWithCard('Own', true);
         $this->projectWithCard('Foreign', false);
+        $this->em()->flush();
         $this->em()->clear();
 
         $result = $this->reader->findSince(new \DateTimeImmutable('-1 hour'), null, 50);
@@ -99,6 +101,7 @@ final class DoctrineRecentActivityReaderTest extends DatabaseTestCase
     {
         $this->projectWithCard('One', true);
         $this->projectWithCard('Two', true);
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertCount(0, $this->reader->findSince(new \DateTimeImmutable('+1 hour'), $this->member->id(), 50));

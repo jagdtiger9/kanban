@@ -32,7 +32,6 @@ final class DoctrineMcpTokenRepository extends ServiceEntityRepository implement
         } else {
             $stored->replace($token);
         }
-        $this->getEntityManager()->flush();
     }
 
     public function findByUser(UuidInterface $userId): ?McpToken

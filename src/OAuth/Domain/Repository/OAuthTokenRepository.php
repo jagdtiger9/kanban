@@ -11,6 +11,12 @@ interface OAuthTokenRepository
 {
     public function save(OAuthToken $token): void;
 
+    /**
+     * Writes the last-used timestamp immediately — the bearer-token authenticator runs
+     * outside the command bus, so the unit of work would never flush a save().
+     */
+    public function touchLastUsed(UuidInterface $id, \DateTimeImmutable $now): void;
+
     public function findById(UuidInterface $id): ?OAuthToken;
 
     public function findByAccessHash(string $accessTokenHash): ?OAuthToken;

@@ -21,9 +21,7 @@ final class DoctrineLabelRepository extends ServiceEntityRepository implements L
 
     public function save(Label $label): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($label);
-        $em->flush();
+        $this->getEntityManager()->persist($label);
     }
 
     public function findById(UuidInterface $id): ?Label
@@ -33,9 +31,7 @@ final class DoctrineLabelRepository extends ServiceEntityRepository implements L
 
     public function remove(Label $label): void
     {
-        $em = $this->getEntityManager();
-        $em->remove($label);
-        $em->flush();
+        $this->getEntityManager()->remove($label);
     }
 
     public function findByBoard(UuidInterface $boardId): array

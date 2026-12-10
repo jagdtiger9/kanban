@@ -47,6 +47,7 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
         foreach ([$c2, $c0, $c1] as $card) {
             $this->cards->save($card);
         }
+        $this->em()->flush();
         $this->em()->clear();
 
         $cards = $this->cards->findByColumn($column->id());
@@ -73,6 +74,7 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
         $card->addLabel($label);
         $card->assign($user);
         $this->cards->save($card);
+        $this->em()->flush();
         $this->em()->clear();
 
         $reloaded = $this->cards->findById($card->id());
@@ -94,6 +96,7 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
         $card = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'Card', '', 0);
         $card->assignExecutor($user);
         $this->cards->save($card);
+        $this->em()->flush();
         $this->em()->clear();
 
         $reloaded = $this->cards->findById($card->id());
@@ -103,6 +106,7 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
 
         $reloaded->unassignExecutor($user);
         $this->cards->save($reloaded);
+        $this->em()->flush();
         $this->em()->clear();
 
         $cleared = $this->cards->findById($card->id());
@@ -119,6 +123,7 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
         $this->cards->save(Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'A', '', 0));
         $this->cards->save(Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'B', '', 1));
         $this->cards->save(Card::create(Uuid::uuid4(), $otherColumn->id(), Uuid::uuid4(), 'C', '', 0));
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertSame(2, $this->cards->countByColumn($column->id()));
@@ -132,6 +137,7 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
         $card = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'Recurring', '', 0);
         $card->changeRecurrence(RecurrenceRule::weekly([1, 3, 5]));
         $this->cards->save($card);
+        $this->em()->flush();
         $this->em()->clear();
 
         $reloaded = $this->cards->findById($card->id());
@@ -141,6 +147,7 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
 
         $reloaded->changeRecurrence(null);
         $this->cards->save($reloaded);
+        $this->em()->flush();
         $this->em()->clear();
 
         $cleared = $this->cards->findById($card->id());
@@ -157,6 +164,7 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
         $card = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'Sticker', '', 0);
         $card->complete($user->id());
         $this->cards->save($card);
+        $this->em()->flush();
         $this->em()->clear();
 
         $reloaded = $this->cards->findById($card->id());
@@ -166,6 +174,7 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
 
         $reloaded->uncomplete($user->id());
         $this->cards->save($reloaded);
+        $this->em()->flush();
         $this->em()->clear();
 
         $cleared = $this->cards->findById($card->id());
@@ -190,11 +199,13 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
         $card->assign($user);
         $this->cards->save($card);
         $cardId = $card->id();
+        $this->em()->flush();
         $this->em()->clear();
 
         $reloaded = $this->cards->findById($cardId);
         self::assertNotNull($reloaded);
         $this->cards->remove($reloaded);
+        $this->em()->flush();
         $this->em()->clear();
 
         self::assertNull($this->cards->findById($cardId));
@@ -220,6 +231,7 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
         foreach ([$active, $completed, $archived, $elsewhere] as $card) {
             $this->cards->save($card);
         }
+        $this->em()->flush();
         $this->em()->clear();
 
         $cards = $this->cards->findActiveByColumns([$column->id()]);
@@ -243,6 +255,7 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
         $draft = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'Draft', '', 1, null, true);
         $this->cards->save($active);
         $this->cards->save($draft);
+        $this->em()->flush();
         $this->em()->clear();
 
         $cards = $this->cards->findActiveByColumns([$column->id()]);
@@ -262,6 +275,7 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
         $recurring->changeRecurrence(RecurrenceRule::weekly([1]));
         $this->cards->save($plain);
         $this->cards->save($recurring);
+        $this->em()->flush();
         $this->em()->clear();
 
         $cards = $this->cards->findActiveByColumns([$column->id()], true);
@@ -278,6 +292,7 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
         $this->boards->save($board);
         $column = Column::create(Uuid::uuid4(), $board->id(), 'To Do', 0);
         $this->columns->save($column);
+        $this->em()->flush();
 
         return $column;
     }

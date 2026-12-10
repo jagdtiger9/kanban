@@ -24,9 +24,7 @@ final class DoctrineCardActivityRepository extends ServiceEntityRepository imple
 
     public function save(CardActivity $activity): void
     {
-        $em = $this->getEntityManager();
-        $em->persist($activity);
-        $em->flush();
+        $this->getEntityManager()->persist($activity);
     }
 
     public function findByCard(UuidInterface $cardId): array

@@ -91,6 +91,7 @@ final class McpEndpointTest extends DatabaseTestCase
         $user = User::create(Uuid::uuid4(), 'agent@mcp.test', 'not-used', 'Agent');
         $user->confirmAccount();
         $this->repo(UserRepository::class)->save($user);
+        $this->em()->flush();
 
         return $user;
     }
