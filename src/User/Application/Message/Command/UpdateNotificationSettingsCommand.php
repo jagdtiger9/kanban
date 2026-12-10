@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace App\User\Application\Message\Command;
 
 use Aljerom\SymfonyBoilerplate\CQRS\Command;
+use App\User\Application\Validation\DndWindow;
 use Symfony\Component\Validator\Constraints as Assert;
 
-#[Assert\Expression(
-    "this.dndMode !== 'window' || (this.dndFrom !== null && this.dndTo !== null && this.dndFrom !== this.dndTo)",
-    message: 'A DND window needs two different times',
-)]
+#[DndWindow]
 final class UpdateNotificationSettingsCommand implements Command
 {
     public function __construct(
