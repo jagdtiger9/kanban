@@ -14,6 +14,7 @@ final class CardChecklistChanged implements DomainEventInterface
     public const string ACTION_ADDED = 'added';
     public const string ACTION_REMOVED = 'removed';
     public const string ACTION_TOGGLED = 'toggled';
+    public const string ACTION_REORDERED = 'reordered';
 
     public function __construct(
         public string $cardId,

@@ -731,4 +731,82 @@ final class CardTest extends TestCase
 
         $card->removeChecklistItem(Uuid::uuid4());
     }
+
+    public function testReorderChecklistItemMovesItAndRecordsEvent(): void
+    {
+        $card = $this->createCard();
+        $first = Uuid::uuid4();
+        $second = Uuid::uuid4();
+        $third = Uuid::uuid4();
+        $card->addChecklistItem($first, 'First');
+        $card->addChecklistItem($second, 'Second');
+        $card->addChecklistItem($third, 'Third');
+        $card->setChecklistItemDone($second, true);
+        $card->releaseEvents();
+        $actorId = Uuid::uuid4();
+
+        $card->reorderChecklistItem($second, 0, $actorId);
+
+        self::assertSame(
+            [
+                ['id' => $second->toString(), 'text' => 'Second', 'done' => true],
+                ['id' => $first->toString(), 'text' => 'First', 'done' => false],
+                ['id' => $third->toString(), 'text' => 'Third', 'done' => false],
+            ],
+            $card->checklist(),
+        );
+        $events = $card->releaseEvents();
+        self::assertCount(1, $events);
+        self::assertInstanceOf(CardChecklistChanged::class, $events[0]);
+        self::assertSame('reordered', $events[0]->action);
+        self::assertSame($second->toString(), $events[0]->itemId);
+        self::assertSame('Second', $events[0]->itemText);
+        self::assertTrue($events[0]->done);
+        self::assertSame($actorId->toString(), $events[0]->actorId);
+    }
+
+    public function testReorderChecklistItemToSamePositionRecordsNothing(): void
+    {
+        $card = $this->createCard();
+        $itemId = Uuid::uuid4();
+        $card->addChecklistItem($itemId, 'Task');
+        $card->releaseEvents();
+
+        $card->reorderChecklistItem($itemId, 0);
+
+        self::assertSame(
+            [['id' => $itemId->toString(), 'text' => 'Task', 'done' => false]],
+            $card->checklist(),
+        );
+        self::assertSame([], $card->releaseEvents());
+    }
+
+    public function testReorderChecklistItemClampsOutOfRangePosition(): void
+    {
+        $card = $this->createCard();
+        $first = Uuid::uuid4();
+        $second = Uuid::uuid4();
+        $card->addChecklistItem($first, 'First');
+        $card->addChecklistItem($second, 'Second');
+        $card->releaseEvents();
+
+        $card->reorderChecklistItem($first, 99);
+
+        self::assertSame(
+            [
+                ['id' => $second->toString(), 'text' => 'Second', 'done' => false],
+                ['id' => $first->toString(), 'text' => 'First', 'done' => false],
+            ],
+            $card->checklist(),
+        );
+    }
+
+    public function testReorderChecklistItemUnknownItemThrows(): void
+    {
+        $card = $this->createCard();
+
+        $this->expectException(ChecklistItemNotFoundException::class);
+
+        $card->reorderChecklistItem(Uuid::uuid4(), 0);
+    }
 }

@@ -461,6 +461,41 @@ final class Card implements DomainEventAwareInterface
         throw new ChecklistItemNotFoundException(sprintf('Checklist item "%s" not found', $itemId->toString()));
     }
 
+    public function reorderChecklistItem(UuidInterface $itemId, int $position, ?UuidInterface $actorId = null): void
+    {
+        $checklist = $this->checklist();
+        $currentIndex = null;
+        foreach ($checklist as $index => $item) {
+            if ($item['id'] === $itemId->toString()) {
+                $currentIndex = $index;
+                break;
+            }
+        }
+
+        if ($currentIndex === null) {
+            throw new ChecklistItemNotFoundException(sprintf('Checklist item "%s" not found', $itemId->toString()));
+        }
+
+        $position = max(0, min($position, count($checklist) - 1));
+        if ($position === $currentIndex) {
+            return;
+        }
+
+        $item = $checklist[$currentIndex];
+        array_splice($checklist, $currentIndex, 1);
+        array_splice($checklist, $position, 0, [$item]);
+        $this->checklist = $checklist;
+        $this->touch();
+        $this->record(new CardChecklistChanged(
+            $this->id->toString(),
+            CardChecklistChanged::ACTION_REORDERED,
+            $item['id'],
+            $item['text'],
+            (bool) $item['done'],
+            $actorId?->toString(),
+        ));
+    }
+
     public function moveTo(UuidInterface $newColumnId, int $newPosition, ?UuidInterface $actorId = null): void
     {
         if ($newPosition < 0) {

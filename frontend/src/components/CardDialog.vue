@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from 'vue'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import Sortable from 'sortablejs'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
 import DatePicker from 'primevue/datepicker'
@@ -80,6 +81,8 @@ const checklistAdding = ref(false)
 const checklistInput = ref<ComponentPublicInstance | null>(null)
 const pendingChecklistItems = new Set<string>()
 const checklistDone = computed(() => checklist.value.filter((item) => item.done).length)
+const checklistList = ref<HTMLElement | null>(null)
+let checklistSortable: Sortable | null = null
 
 const error = ref<string | null>(null)
 const saving = ref(false)
@@ -164,6 +167,18 @@ async function loadDetail(): Promise<void> {
 }
 
 onMounted(loadDetail)
+
+watch(checklistList, (list) => {
+    checklistSortable?.destroy()
+    checklistSortable = null
+    if (list !== null) {
+        initChecklistSortable()
+    }
+})
+
+onBeforeUnmount(() => {
+    checklistSortable?.destroy()
+})
 
 watch(
     () => props.realtimeTick,
@@ -461,6 +476,38 @@ function toggleMonthDay(day: number): void {
 function syncChecklist(items: ChecklistItemPayload[]): void {
     checklist.value = items
     emit('updated', { checklist: items })
+}
+
+function initChecklistSortable(): void {
+    const list = checklistList.value
+    if (list === null) return
+    checklistSortable = Sortable.create(list, {
+        animation: 150,
+        ghostClass: 'opacity-40',
+        handle: '.checklist-drag-handle',
+        delay: 250,
+        delayOnTouchOnly: true,
+        onEnd: onChecklistReorder,
+    })
+}
+
+function onChecklistReorder(event: Sortable.SortableEvent): void {
+    const { oldDraggableIndex, newDraggableIndex } = event
+    if (oldDraggableIndex === undefined || newDraggableIndex === undefined
+        || oldDraggableIndex === newDraggableIndex) return
+
+    const previous = checklist.value
+    const next = [...checklist.value]
+    const [moved] = next.splice(oldDraggableIndex, 1)
+    if (moved === undefined) return
+    next.splice(newDraggableIndex, 0, moved)
+
+    syncChecklist(next)
+    error.value = null
+    void boardApi.reorderChecklistItem(props.card.id, moved.id, newDraggableIndex).catch((e) => {
+        syncChecklist(previous)
+        error.value = e instanceof ApiError ? e.message : 'Failed to reorder checklist item'
+    })
 }
 
 async function startAddingChecklistItem(): Promise<void> {
@@ -791,11 +838,13 @@ function formatTime(iso: string): string {
                                 {{ checklistDone }}/{{ checklist.length }}
                             </span>
                         </div>
-                        <ul v-if="checklist.length > 0" class="space-y-1">
+                        <ul ref="checklistList" v-show="checklist.length > 0" class="space-y-1">
                             <li
                                 v-for="item in checklist"
                                 :key="item.id"
                                 class="group flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-raised/60">
+                                <i class="checklist-drag-handle fa-solid fa-grip-vertical shrink-0 cursor-grab text-muted opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
+                                   title="Drag to reorder"></i>
                                 <Checkbox
                                     :model-value="item.done"
                                     binary
@@ -816,7 +865,7 @@ function formatTime(iso: string): string {
                                 </button>
                             </li>
                         </ul>
-                        <p v-else class="text-xs text-faint">No checklist items yet.</p>
+                        <p v-if="checklist.length === 0" class="text-xs text-faint">No checklist items yet.</p>
                         <!-- Add check item block -->
                         <Button
                             v-if="!checklistAdding"

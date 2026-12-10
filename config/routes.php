@@ -471,6 +471,11 @@ $config = Routes::config([
         'controller' => [BoardController::class, 'removeChecklistItem'],
         'methods' => ['DELETE'],
     ],
+    'api_card_checklist_item_reorder' => [
+        'path' => '/api/cards/{cardId}/checklist/{itemId}/position',
+        'controller' => [BoardController::class, 'reorderChecklistItem'],
+        'methods' => ['PUT'],
+    ],
     'api_card_complete' => [
         'path' => '/api/cards/{cardId}/complete',
         'controller' => [BoardController::class, 'completeCard'],

@@ -23,6 +23,7 @@ use App\Board\Application\Message\Command\PublishCardCommand;
 use App\Board\Application\Message\Command\PurgeColumnCardsCommand;
 use App\Board\Application\Message\Command\RemoveChecklistItemCommand;
 use App\Board\Application\Message\Command\RenameColumnCommand;
+use App\Board\Application\Message\Command\ReorderChecklistItemCommand;
 use App\Board\Application\Message\Command\ReorderColumnCommand;
 use App\Board\Application\Message\Command\RestoreCardCommand;
 use App\Board\Application\Message\Command\SetCardAssigneesCommand;
@@ -333,6 +334,14 @@ final class BoardController extends AbstractController
     }
 
     public function removeChecklistItem(RemoveChecklistItemCommand $command, Security $security): Response
+    {
+        $command->actorId = $this->actorId($security);
+        $this->commandBus->dispatch($command);
+
+        return new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
+    public function reorderChecklistItem(ReorderChecklistItemCommand $command, Security $security): Response
     {
         $command->actorId = $this->actorId($security);
         $this->commandBus->dispatch($command);

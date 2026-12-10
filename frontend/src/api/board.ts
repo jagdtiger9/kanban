@@ -226,6 +226,13 @@ export function removeChecklistItem(cardId: string, itemId: string): Promise<voi
     return api<void>(`/cards/${cardId}/checklist/${itemId}`, { method: 'DELETE' })
 }
 
+export function reorderChecklistItem(cardId: string, itemId: string, position: number): Promise<void> {
+    return api<void>(`/cards/${cardId}/checklist/${itemId}/position`, {
+        method: 'PUT',
+        body: JSON.stringify({ position }),
+    })
+}
+
 export function completeCard(cardId: string): Promise<void> {
     return api<void>(`/cards/${cardId}/complete`, { method: 'POST' })
 }

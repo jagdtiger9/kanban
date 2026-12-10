@@ -172,7 +172,7 @@ final class CardActivityHandler
     #[AsMessageHandler]
     public function onCardChecklistChanged(CardChecklistChanged $event): void
     {
-        if ($event->action === CardChecklistChanged::ACTION_TOGGLED) {
+        if ($event->action === CardChecklistChanged::ACTION_TOGGLED || $event->action === CardChecklistChanged::ACTION_REORDERED) {
             return;
         }
 
