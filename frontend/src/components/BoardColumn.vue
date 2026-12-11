@@ -59,20 +59,11 @@ watch(() => props.addingCard, (open) => {
     if (open) draftTitle.value = ''
 })
 
-const addItems = computed(() =>
-    props.column.kind === 'sticker'
-        ? []
-        : [
-            {
-                label: 'Draft card',
-                command: () => {
-                    const title = draftTitle.value.trim()
-                    if (title === '') return
-                    emit('add-card', props.column.id, title, true)
-                }
-            },
-        ],
-)
+const submitDraft = () => {
+    const title = draftTitle.value.trim()
+    if (title === '') return
+    emit('add-card', props.column.id, title, true)
+}
 
 function submitCard(): void {
     const title = draftTitle.value.trim()
@@ -269,14 +260,13 @@ function formatTime(iso: string): string {
                     :placeholder="column.kind === 'sticker' ? 'Sticker text' : 'Card title'"
                     @keydown.enter="submitCard" @keydown.esc="$emit('cancel-add-card')"/>
                 <div class="mt-1.5 flex gap-2">
-                    <SplitButton
-                        v-if="addItems.length > 0"
-                        label="Add" size="small"
-                        :disabled="draftTitle.trim() === ''" @click="submitCard" :model="addItems"/>
                     <Button
-                        v-else
                         label="Add" size="small"
                         :disabled="draftTitle.trim() === ''" @click="submitCard"/>
+                    <Button
+                        v-if="column.kind !== 'sticker'"
+                        label="Draft" size="small"
+                        :disabled="draftTitle.trim() === ''" @click="submitDraft()"/>
                     <Button severity="secondary" size="small" label="Cancel" @click="$emit('cancel-add-card')"/>
                 </div>
             </div>

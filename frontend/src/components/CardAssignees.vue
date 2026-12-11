@@ -75,10 +75,11 @@ async function changeAssignees(next: string[] | null): Promise<void> {
 }
 
 const amIAssignee = computed(() => selectedAssigneeIds.value.find((id) => id === auth.user?.id))
-const addMeAssignee = () => {
-    if (auth.user?.id) {
-        selectedAssigneeIds.value.push(auth.user?.id)
-    }
+
+function addMeAssignee(): void {
+    const userId = auth.user?.id
+    if (userId === undefined) return
+    void changeAssignees([...selectedAssigneeIds.value, userId])
 }
 
 function removeAssignee(userId: string): void {

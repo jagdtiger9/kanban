@@ -34,7 +34,7 @@ final class TimeZoneTest extends TestCase
 
     public function testFromStringKeepsValidNameAsAccepted(): void
     {
-        //self::assertSame('US/Eastern', TimeZone::fromString('US/Eastern')->name());
+        self::assertSame('Europe/Moscow', TimeZone::fromString('Europe/Moscow')->name());
         self::assertSame('UTC', TimeZone::fromString('utc')->name());
     }
 

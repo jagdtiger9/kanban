@@ -29,7 +29,6 @@ final class CreateTelegramLinkCommandHandler
         if ($user === null) {
             throw new UserNotFoundException('User not found');
         }
-
         if ($this->telegramBotUsername === '') {
             return TelegramLink::notConfigured();
         }
