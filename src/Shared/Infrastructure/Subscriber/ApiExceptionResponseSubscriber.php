@@ -31,6 +31,7 @@ use App\Project\Domain\Exception\ProjectMemberNotFoundException;
 use App\Project\Domain\Exception\ProjectNotFoundException;
 use App\Shared\Application\Storage\Exception\FileNotFoundException;
 use App\Shared\Domain\Exception\AccessForbiddenException;
+use App\Shared\Infrastructure\Messenger\CommandTransactionException;
 use App\User\Domain\Exception\AvatarNotFoundException;
 use App\User\Domain\Exception\ConfirmationTokenExpiredException;
 use App\User\Domain\Exception\ConfirmationTokenInvalidException;
@@ -75,7 +76,12 @@ final class ApiExceptionResponseSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $throwable = $event->getThrowable();
+        $original = $event->getThrowable();
+
+        // The command bus transaction middleware wraps handler exceptions so it can
+        // report the failing message; map the original exception to its HTTP code.
+        $throwable = CommandTransactionException::unwrap($original);
+
         if ($throwable instanceof ValidationException) {
             return;
         }
@@ -84,8 +90,8 @@ final class ApiExceptionResponseSubscriber implements EventSubscriberInterface
 
         // 5xx messages are never shown to the client — full details go to the log
         if ($status >= Response::HTTP_INTERNAL_SERVER_ERROR) {
-            $this->logger->error($throwable::class . ': ' . $throwable->getMessage(), [
-                'exception' => $throwable,
+            $this->logger->error($original::class . ': ' . $original->getMessage(), [
+                'exception' => $original,
                 'url' => $event->getRequest()->getPathInfo(),
                 'method' => $event->getRequest()->getMethod(),
             ]);

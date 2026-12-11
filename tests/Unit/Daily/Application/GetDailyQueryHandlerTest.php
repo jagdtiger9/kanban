@@ -149,6 +149,7 @@ final class GetDailyQueryHandlerTest extends TestCase
             $this->userEventRepository,
             new OccurrenceCalculator(),
             new MembershipGuard($this->memberRepository, $this->userRepository),
+            $this->userRepository,
         );
     }
 
@@ -260,6 +261,7 @@ final class GetDailyQueryHandlerTest extends TestCase
         self::assertSame([(string) $pending->id()], self::cardIds($page->recurrentTasks));
         self::assertSame($today, $page->recurrentTasks[0]->occurrencePeriod);
         self::assertSame('pending', $page->recurrentTasks[0]->occurrenceState);
+        self::assertSame('00:00', $page->recurrentTasks[0]->occurrenceTime);
     }
 
     public function testFlaggedRecurringCardCarriesOccurrenceInTasks(): void
@@ -281,7 +283,32 @@ final class GetDailyQueryHandlerTest extends TestCase
 
         self::assertSame([(string) $card->id()], self::cardIds($page->tasks));
         self::assertSame('pending', $page->tasks[0]->occurrenceState);
+        self::assertSame('00:00', $page->tasks[0]->occurrenceTime);
         self::assertSame([(string) $card->id()], self::cardIds($page->recurrentTasks));
+    }
+
+    public function testOccurrenceTimeIsTranslatedToViewerTimezone(): void
+    {
+        $project = Project::create(Uuid::uuid4(), 'P');
+        $project->changeTimezone('Asia/Tokyo');
+        $board = Board::create(Uuid::uuid4(), $project->id(), 'P');
+        $actorId = Uuid::uuid4();
+        $column = Column::create(Uuid::uuid4(), $board->id(), 'Recurring', 0);
+        $card = Card::create(Uuid::uuid4(), $column->id(), $actorId, 'Recurring', '', 0);
+        $card->changeRecurrence(RecurrenceRule::weekly([1, 2, 3, 4, 5, 6, 7], '18:30'));
+
+        $viewer = User::create($actorId, 'actor@example.com', 'hash', 'Actor');
+        $viewer->changeNotificationSettings('Asia/Singapore', null, null, null);
+
+        $page = $this->handler(
+            memberProjects: [$project],
+            boardsByProject: [(string) $project->id() => $board],
+            columnsByBoard: [(string) $board->id() => [$column]],
+            cardsByColumn: [(string) $column->id() => [$card]],
+            viewer: $viewer,
+        )->__invoke(new GetDailyQuery((string) $actorId));
+
+        self::assertSame('17:30', $page->recurrentTasks[0]->occurrenceTime);
     }
 
     public function testGlobalAdminAggregatesAllProjects(): void

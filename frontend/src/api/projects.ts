@@ -9,6 +9,7 @@ export interface ProjectPayload {
     name: string
     archived: boolean
     createdAt: string
+    timezone: string | null
     role?: MemberRole
     memberCount?: number
     isFavourite?: boolean
@@ -64,6 +65,13 @@ export function updateProjectInfo(id: string, info: string): Promise<ProjectPayl
     return api<ProjectPayload>(`/projects/${id}/info`, {
         method: 'PUT',
         body: JSON.stringify({ info }),
+    })
+}
+
+export function setProjectTimezone(id: string, timezone: string | null): Promise<ProjectPayload> {
+    return api<ProjectPayload>(`/projects/${id}/timezone`, {
+        method: 'PUT',
+        body: JSON.stringify({ timezone }),
     })
 }
 

@@ -14,6 +14,7 @@ export interface DailyCardItem {
     assigneeIds: string[]
     occurrencePeriod: string | null
     occurrenceState: OccurrenceState | null
+    occurrenceTime: string | null
 }
 
 export interface DailyPayload {

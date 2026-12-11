@@ -19,8 +19,10 @@ import type {
     ColumnPayload,
     LabelPayload,
     LinkedCardPayload,
+    OccurrencePayload,
     RecurrenceKind,
     RecurrenceRulePayload,
+    RecurrenceTimeMode,
     TimelineItem,
 } from '../api/board'
 import type { AttachmentPayload } from '../api/attachments'
@@ -74,6 +76,15 @@ const dueDate = ref<string | null>(props.card.dueDate)
 const dueDateModel = computed(() => fromYmd(dueDate.value))
 const recurrence = ref<RecurrenceRulePayload | null>(props.card.recurrence)
 const scheduleMode = computed((): ScheduleMode => (recurrence.value === null ? 'single' : 'recurring'))
+
+const occurrence = ref<OccurrencePayload | null>(null)
+const timeMode = ref<RecurrenceTimeMode>(recurrence.value?.timeMode ?? 'project')
+const timeDraft = ref<Date>(hhmmToDate(sourceTime(timeMode.value)))
+const timeHint = computed(() =>
+    timeMode.value === 'project'
+        ? 'Project time — the zone is set in project settings'
+        : "Your time — every viewer sees it in their own time zone",
+)
 
 const checklist = ref<ChecklistItemPayload[]>([...props.card.checklist])
 const checklistText = ref('')
@@ -153,6 +164,7 @@ async function refreshDetail(): Promise<void> {
     timeline.value = detail.timeline
     attachments.value = detail.attachments
     linkedCard.value = detail.linkedCard
+    occurrence.value = detail.card.occurrence
 }
 
 async function onCommentsRefresh(): Promise<void> {
@@ -201,9 +213,18 @@ watch(
 watch(
     () => props.card.recurrence,
     (value) => {
+        if (value === recurrence.value) return
         recurrence.value = value
+        timeMode.value = value?.timeMode ?? 'project'
+        if (value !== null) syncTime(timeMode.value)
     },
 )
+
+watch(occurrence, (value) => {
+    if (value !== null && timeMode.value === 'user') {
+        syncTime('user')
+    }
+})
 
 watch(
     () => props.card.checklist,
@@ -398,6 +419,11 @@ const SCHEDULE_MODES: { label: string; value: ScheduleMode }[] = [
     { label: 'Recurring task', value: 'recurring' },
 ]
 
+const TIME_MODES: { label: string; value: RecurrenceTimeMode }[] = [
+    { label: 'Project time zone', value: 'project' },
+    { label: 'My time zone', value: 'user' },
+]
+
 const RECURRENCE_KINDS: { label: string; value: RecurrenceKind }[] = [
     { label: 'Weekly', value: 'weekly' },
     { label: 'Monthly', value: 'monthly' },
@@ -420,7 +446,30 @@ function defaultRule(kind: RecurrenceKind): RecurrenceRulePayload {
         kind,
         weekdays: kind === 'weekly' ? [1, 2, 3, 4, 5, 6, 7] : [],
         monthDays: kind === 'monthly' ? [1] : [],
+        time: '00:00',
+        timeMode: 'project',
     }
+}
+
+function hhmmToDate(hhmm: string): Date {
+    const [hours, minutes] = hhmm.split(':').map(Number)
+    const date = new Date()
+    date.setHours(hours ?? 0, minutes ?? 0, 0, 0)
+    return date
+}
+
+function dateToHhmm(date: Date): string {
+    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+}
+
+function sourceTime(mode: RecurrenceTimeMode): string {
+    return mode === 'user'
+        ? occurrence.value?.time ?? '00:00'
+        : recurrence.value?.time ?? '00:00'
+}
+
+function syncTime(mode: RecurrenceTimeMode): void {
+    timeDraft.value = hhmmToDate(sourceTime(mode))
 }
 
 async function applyRecurrence(next: RecurrenceRulePayload | null): Promise<void> {
@@ -438,17 +487,47 @@ async function applyRecurrence(next: RecurrenceRulePayload | null): Promise<void
     } catch (e) {
         recurrence.value = previous
         dueDate.value = previousDueDate
+        if (previous !== null) {
+            timeMode.value = previous.timeMode
+            syncTime(previous.timeMode)
+        }
         error.value = e instanceof ApiError ? e.message : 'Failed to update recurrence'
     }
 }
 
 function onKindChange(kind: RecurrenceKind): void {
-    void applyRecurrence(defaultRule(kind))
+    const rule = defaultRule(kind)
+    timeMode.value = rule.timeMode
+    timeDraft.value = hhmmToDate(rule.time)
+    void applyRecurrence(rule)
 }
 
 function changeScheduleMode(mode: ScheduleMode): void {
     if (mode === scheduleMode.value) return
-    void applyRecurrence(mode === 'recurring' ? defaultRule('weekly') : null)
+    if (mode === 'recurring') {
+        const rule = defaultRule('weekly')
+        timeMode.value = rule.timeMode
+        timeDraft.value = hhmmToDate(rule.time)
+        void applyRecurrence(rule)
+        return
+    }
+    void applyRecurrence(null)
+}
+
+function changeTimeMode(mode: RecurrenceTimeMode): void {
+    if (mode === timeMode.value) return
+    timeMode.value = mode
+    const rule = recurrence.value
+    if (rule === null) return
+    // Switching the mode keeps the typed value — only its meaning changes; the API converts mode 'user' to UTC on save.
+    void applyRecurrence({ ...rule, time: dateToHhmm(timeDraft.value), timeMode: mode })
+}
+
+function onTimeChange(value: Date | Date[] | Array<Date | null> | null | undefined): void {
+    if (!(value instanceof Date)) return
+    const rule = recurrence.value
+    if (rule === null) return
+    void applyRecurrence({ ...rule, time: dateToHhmm(value), timeMode: timeMode.value })
 }
 
 function toggleNumber(values: number[], value: number): number[] {
@@ -950,6 +1029,20 @@ function formatTime(iso: string): string {
                                         class="cursor-pointer rounded-md border py-1 text-xs transition-colors"
                                         :class="recurrence.monthDays.includes(day) ? 'border-brand bg-brand/15 font-medium text-brand-text' : 'border-line-strong text-muted hover:border-line-emphasis hover:text-body'"
                                         @click="toggleMonthDay(day)">{{ day }}
+                                    </button>
+                                </div>
+                                <div class="mt-4 flex items-center gap-2">
+                                    <DatePicker time-only input-class="w-30"
+                                        :model-value="timeDraft" @update:model-value="onTimeChange"/>
+                                    <p class="text-xs text-faint">{{ timeHint }}</p>
+                                </div>
+                                <div class="mt-2 flex flex-wrap gap-1">
+                                    <button
+                                        v-for="option in TIME_MODES" :key="option.value"
+                                        type="button"
+                                        class="cursor-pointer rounded-full border px-2.5 py-1 text-xs transition-colors"
+                                        :class="timeMode === option.value ? 'border-brand bg-brand/15 font-medium text-brand-text' : 'border-line-strong text-muted hover:border-line-emphasis hover:text-body'"
+                                        @click="changeTimeMode(option.value)">{{ option.label }}
                                     </button>
                                 </div>
                             </template>

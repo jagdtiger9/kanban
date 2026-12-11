@@ -21,6 +21,7 @@ final readonly class DailyCardEntry
         public array $assigneeIds,
         public ?string $occurrencePeriod,
         public ?string $occurrenceState,
+        public ?string $occurrenceTime,
     ) {
     }
 }

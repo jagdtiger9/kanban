@@ -23,6 +23,8 @@ use App\Board\Domain\Service\OccurrenceCalculator;
 use App\Project\Application\Service\MembershipGuard;
 use App\Project\Domain\Exception\ProjectNotFoundException;
 use App\Project\Domain\Repository\ProjectRepository;
+use App\Shared\Domain\ValueObject\TimeZone;
+use App\User\Domain\Repository\UserRepository;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -43,11 +45,12 @@ final class GetBoardQueryHandler
         private OccurrenceCalculator $calculator,
         private MembershipGuard $guard,
         private CommandBus $commandBus,
+        private UserRepository $userRepository,
     ) {
     }
 
     /**
-     * @return array{boardId: UuidInterface, columns: list<Column>, cards: list<Card>, labels: list<Label>, unseenCounts: array<string, int>, occurrences: array<string, array{state: string, period: string}>, dailySettings: array<string, string>}
+     * @return array{boardId: UuidInterface, columns: list<Column>, cards: list<Card>, labels: list<Label>, unseenCounts: array<string, int>, occurrences: array<string, array{state: string, period: string, time: string, timezone: string}>, dailySettings: array<string, string>}
      */
     public function __invoke(GetBoardQuery $query): array
     {
@@ -101,7 +104,11 @@ final class GetBoardQueryHandler
                 $actorId,
                 $baseline->firstSeenAt(),
             ),
-            'occurrences' => $this->occurrences($cards),
+            'occurrences' => $this->occurrences(
+                $cards,
+                $project->timezone(),
+                TimeZone::fromString($this->userRepository->findById($actorId)?->timezone()),
+            ),
             'dailySettings' => $this->dailySettings($actorId),
         ];
     }
@@ -122,9 +129,9 @@ final class GetBoardQueryHandler
     /**
      * @param list<Card> $cards
      *
-     * @return array<string, array{state: string, period: string}>
+     * @return array<string, array{state: string, period: string, time: string, timezone: string}>
      */
-    private function occurrences(array $cards): array
+    private function occurrences(array $cards, ?string $projectTimezone, TimeZone $viewerTimezone): array
     {
         $completed = $this->occurrenceRepository->findCompletedPeriodsByCards(
             array_map(static fn(Card $card): UuidInterface => $card->id(), $cards),
@@ -136,11 +143,14 @@ final class GetBoardQueryHandler
             if ($rule === null) {
                 continue;
             }
-            $period = $this->calculator->currentPeriod($rule, $today);
+            $period = $this->calculator->currentPeriod($rule, $today, $projectTimezone);
             $completedPeriods = $completed[(string) $card->id()] ?? [];
             $occurrences[(string) $card->id()] = [
-                'state' => $this->calculator->state($rule, $completedPeriods, $today)->value,
+                'state' => $this->calculator->state($rule, $completedPeriods, $today, $projectTimezone)->value,
                 'period' => $period,
+                'time' => $rule->anchorTimeZone($projectTimezone)
+                    ->translateTime($rule->time(), $viewerTimezone, $today->format('Y-m-d')),
+                'timezone' => $viewerTimezone->name(),
             ];
         }
 

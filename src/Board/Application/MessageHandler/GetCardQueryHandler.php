@@ -10,13 +10,17 @@ use App\Board\Domain\Entity\Attachment;
 use App\Board\Domain\Entity\Card;
 use App\Board\Domain\Entity\CardActivity;
 use App\Board\Domain\Entity\Comment;
+use App\Board\Domain\Port\ProjectTimezoneProvider;
 use App\Board\Domain\Repository\AttachmentRepository;
 use App\Board\Domain\Repository\CardActivityRepository;
 use App\Board\Domain\Repository\CardOccurrenceRepository;
 use App\Board\Domain\Repository\CardRepository;
 use App\Board\Domain\Repository\CommentRepository;
 use App\Board\Domain\Service\OccurrenceCalculator;
+use App\Shared\Domain\ValueObject\TimeZone;
+use App\User\Domain\Repository\UserRepository;
 use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -30,6 +34,8 @@ final class GetCardQueryHandler
         private CardActivityRepository $activityRepository,
         private CardOccurrenceRepository $occurrenceRepository,
         private OccurrenceCalculator $calculator,
+        private ProjectTimezoneProvider $projectTimezones,
+        private UserRepository $userRepository,
     ) {
     }
 
@@ -41,12 +47,13 @@ final class GetCardQueryHandler
      *     attachments: list<Attachment>,
      *     activities: list<CardActivity>,
      *     timeline: list<Comment|CardActivity>,
-     *     occurrence: array{state: string, period: string}|null,
+     *     occurrence: array{state: string, period: string, time: string, timezone: string}|null,
      * }
      */
     public function __invoke(GetCardQuery $query): array
     {
-        $card = $this->guard->requireCard(Uuid::fromString($query->cardId), Uuid::fromString($query->actorId));
+        $actorId = Uuid::fromString($query->actorId);
+        $card = $this->guard->requireCard(Uuid::fromString($query->cardId), $actorId);
         $comments = $this->commentRepository->findByCard($card->id());
         $activities = $this->activityRepository->findByCard($card->id());
 
@@ -57,24 +64,29 @@ final class GetCardQueryHandler
             'attachments' => $this->attachmentRepository->findByCard($card->id()),
             'activities' => $activities,
             'timeline' => $this->timeline($comments, $activities),
-            'occurrence' => $this->occurrence($card),
+            'occurrence' => $this->occurrence($card, $actorId),
         ];
     }
 
-    /** @return array{state: string, period: string}|null */
-    private function occurrence(Card $card): ?array
+    /** @return array{state: string, period: string, time: string, timezone: string}|null */
+    private function occurrence(Card $card, UuidInterface $actorId): ?array
     {
         $rule = $card->recurrence();
         if ($rule === null) {
             return null;
         }
         $today = new \DateTimeImmutable();
-        $period = $this->calculator->currentPeriod($rule, $today);
+        $projectTimezone = $this->projectTimezones->timezoneForCard($card->id());
+        $period = $this->calculator->currentPeriod($rule, $today, $projectTimezone);
         $completed = $this->occurrenceRepository->findCompletedPeriodsByCards([$card->id()])[(string) $card->id()] ?? [];
+        $viewerTimezone = TimeZone::fromString($this->userRepository->findById($actorId)?->timezone());
 
         return [
-            'state' => $this->calculator->state($rule, $completed, $today)->value,
+            'state' => $this->calculator->state($rule, $completed, $today, $projectTimezone)->value,
             'period' => $period,
+            'time' => $rule->anchorTimeZone($projectTimezone)
+                ->translateTime($rule->time(), $viewerTimezone, $today->format('Y-m-d')),
+            'timezone' => $viewerTimezone->name(),
         ];
     }
 

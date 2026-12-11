@@ -23,6 +23,8 @@ use App\Daily\Application\Service\DailyCardView;
 use App\Project\Application\Service\MembershipGuard;
 use App\Project\Domain\Entity\Project;
 use App\Project\Domain\Repository\ProjectRepository;
+use App\Shared\Domain\ValueObject\TimeZone;
+use App\User\Domain\Repository\UserRepository;
 use App\UserEvent\Application\Service\UserEventView;
 use App\UserEvent\Domain\Entity\UserEvent;
 use App\UserEvent\Domain\Repository\UserEventRepository;
@@ -45,6 +47,7 @@ final class GetDailyQueryHandler
         private UserEventRepository $userEventRepository,
         private OccurrenceCalculator $calculator,
         private MembershipGuard $guard,
+        private UserRepository $userRepository,
     ) {
     }
 
@@ -110,7 +113,11 @@ final class GetDailyQueryHandler
             }
         }
 
-        $occurrences = $this->occurrences($recurring, $today);
+        $occurrences = $this->occurrences(
+            $recurring,
+            $today,
+            TimeZone::fromString($this->userRepository->findById($actorId)?->timezone()),
+        );
 
         return new DailyPage(
             date: $today->format('Y-m-d'),
@@ -204,9 +211,9 @@ final class GetDailyQueryHandler
     /**
      * @param list<array{Project, Column, Card}> $rows
      *
-     * @return array<string, array{period: string, state: string}>
+     * @return array<string, array{period: string, state: string, time: string, timezone: string}>
      */
-    private function occurrences(array $rows, \DateTimeImmutable $today): array
+    private function occurrences(array $rows, \DateTimeImmutable $today, TimeZone $viewerTimezone): array
     {
         if ($rows === []) {
             return [];
@@ -222,9 +229,13 @@ final class GetDailyQueryHandler
             if ($rule === null) {
                 continue;
             }
+            $projectTimezone = $row[0]->timezone();
             $occurrences[(string)$card->id()] = [
-                'period' => $this->calculator->currentPeriod($rule, $today),
-                'state' => $this->calculator->state($rule, $completed[(string)$card->id()] ?? [], $today)->value,
+                'period' => $this->calculator->currentPeriod($rule, $today, $projectTimezone),
+                'state' => $this->calculator->state($rule, $completed[(string)$card->id()] ?? [], $today, $projectTimezone)->value,
+                'time' => $rule->anchorTimeZone($projectTimezone)
+                    ->translateTime($rule->time(), $viewerTimezone, $today->format('Y-m-d')),
+                'timezone' => $viewerTimezone->name(),
             ];
         }
 

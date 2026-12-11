@@ -10,37 +10,51 @@ use App\Board\Domain\ValueObject\RecurrenceRule;
 
 final class OccurrenceCalculator
 {
-    public function currentPeriod(RecurrenceRule $rule, \DateTimeImmutable $today): string
+    public function currentPeriod(RecurrenceRule $rule, \DateTimeImmutable $now, ?string $projectTimezone): string
     {
-        return match ($rule->kind()) {
-            RecurrenceKind::Weekly => $this->weeklyPeriod($rule, $today),
-            RecurrenceKind::Monthly => $this->monthlyPeriod($rule, $today),
-        };
+        $boundaryTz = $rule->anchorTimeZone($projectTimezone);
+
+        $local = $boundaryTz->convert($now);
+        $period = $this->periodFor($rule, $local);
+
+        if ($boundaryTz->at($period, $rule->time()) > $now) {
+            $period = $this->periodFor($rule, $local->modify('-1 day'));
+        }
+
+        return $period;
     }
 
     /** @param list<string> $completedPeriods */
-    public function state(RecurrenceRule $rule, array $completedPeriods, \DateTimeImmutable $today): OccurrenceState
+    public function state(RecurrenceRule $rule, array $completedPeriods, \DateTimeImmutable $now, ?string $projectTimezone): OccurrenceState
     {
-        return in_array($this->currentPeriod($rule, $today), $completedPeriods, true)
+        return in_array($this->currentPeriod($rule, $now, $projectTimezone), $completedPeriods, true)
             ? OccurrenceState::Completed
             : OccurrenceState::Pending;
     }
 
-    private function weeklyPeriod(RecurrenceRule $rule, \DateTimeImmutable $today): string
+    private function periodFor(RecurrenceRule $rule, \DateTimeImmutable $local): string
     {
-        $todayWeekday = (int)$today->format('N');
+        return match ($rule->kind()) {
+            RecurrenceKind::Weekly => $this->weeklyPeriod($rule, $local),
+            RecurrenceKind::Monthly => $this->monthlyPeriod($rule, $local),
+        };
+    }
+
+    private function weeklyPeriod(RecurrenceRule $rule, \DateTimeImmutable $local): string
+    {
+        $todayWeekday = (int)$local->format('N');
         $offset = 7;
         foreach ($rule->weekdays() as $weekday) {
             $offset = min($offset, ($todayWeekday - $weekday + 7) % 7);
         }
 
-        return $today->modify(sprintf('-%d days', $offset))->format('Y-m-d');
+        return $local->modify(sprintf('-%d days', $offset))->format('Y-m-d');
     }
 
-    private function monthlyPeriod(RecurrenceRule $rule, \DateTimeImmutable $today): string
+    private function monthlyPeriod(RecurrenceRule $rule, \DateTimeImmutable $local): string
     {
-        $dayOfMonth = (int)$today->format('j');
-        $daysInMonth = (int)$today->format('t');
+        $dayOfMonth = (int)$local->format('j');
+        $daysInMonth = (int)$local->format('t');
         $latest = null;
         foreach ($rule->monthDays() as $monthDay) {
             $effective = min($monthDay, $daysInMonth);
@@ -49,10 +63,10 @@ final class OccurrenceCalculator
             }
         }
         if ($latest !== null) {
-            return $today->setDate((int)$today->format('Y'), (int)$today->format('n'), $latest)->format('Y-m-d');
+            return $local->setDate((int)$local->format('Y'), (int)$local->format('n'), $latest)->format('Y-m-d');
         }
 
-        $previousMonth = $today->modify('first day of last month');
+        $previousMonth = $local->modify('first day of last month');
         $daysInPreviousMonth = (int)$previousMonth->format('t');
         $latest = 0;
         foreach ($rule->monthDays() as $monthDay) {

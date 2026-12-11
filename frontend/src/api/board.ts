@@ -16,10 +16,14 @@ export interface ColumnPayload {
 
 export type RecurrenceKind = 'weekly' | 'monthly'
 
+export type RecurrenceTimeMode = 'project' | 'user'
+
 export interface RecurrenceRulePayload {
     kind: RecurrenceKind
     weekdays: number[]
     monthDays: number[]
+    time: string
+    timeMode: RecurrenceTimeMode
 }
 
 export type OccurrenceState = 'pending' | 'completed'
@@ -27,6 +31,8 @@ export type OccurrenceState = 'pending' | 'completed'
 export interface OccurrencePayload {
     state: OccurrenceState
     period: string
+    time: string
+    timezone: string
 }
 
 export interface ChecklistItemPayload {

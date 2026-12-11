@@ -156,6 +156,11 @@ $config = Routes::config([
         'controller' => [ProjectController::class, 'updateInfo'],
         'methods' => ['PUT'],
     ],
+    'api_project_timezone' => [
+        'path' => '/api/projects/{projectId}/timezone',
+        'controller' => [ProjectController::class, 'setTimezone'],
+        'methods' => ['PUT'],
+    ],
     'api_project_delete' => [
         'path' => '/api/projects/{projectId}',
         'controller' => [ProjectController::class, 'delete'],

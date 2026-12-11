@@ -8,6 +8,7 @@ use Aljerom\SymfonyBoilerplate\DomainEvents\DomainEventAwareInterface;
 use Aljerom\SymfonyBoilerplate\DomainEvents\EventStoreTrait;
 use App\Project\Domain\Event\ProjectArchived;
 use App\Project\Domain\Event\ProjectRestored;
+use App\Shared\Domain\ValueObject\TimeZone;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Ramsey\Uuid\UuidInterface;
@@ -27,6 +28,9 @@ final class Project implements DomainEventAwareInterface
 
     #[ORM\Column(type: Types::TEXT, options: ['default' => ''])]
     private string $info = '';
+
+    #[ORM\Column(type: Types::STRING, length: 64, nullable: true)]
+    private ?string $timezone = null;
 
     #[ORM\Column(type: 'datetimetz_micro', columnDefinition: 'TIMESTAMP(6) WITH TIME ZONE')]
     private \DateTimeImmutable $createdAt;
@@ -93,6 +97,27 @@ final class Project implements DomainEventAwareInterface
         }
 
         $this->info = $info;
+    }
+
+    public function timezone(): ?string
+    {
+        return $this->timezone;
+    }
+
+    public function changeTimezone(?string $timezone): void
+    {
+        $timezone = $timezone === null ? null : trim($timezone);
+        if ($timezone === '') {
+            $timezone = null;
+        }
+
+        if ($timezone === $this->timezone) {
+            return;
+        }
+
+        TimeZone::fromString($timezone);
+
+        $this->timezone = $timezone;
     }
 
     public function rename(string $name): void

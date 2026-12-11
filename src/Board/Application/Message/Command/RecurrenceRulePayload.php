@@ -16,6 +16,10 @@ final class RecurrenceRulePayload
         public array $weekdays = [],
         #[Assert\All([new Assert\Type('integer'), new Assert\Range(min: 1, max: 31)])]
         public array $monthDays = [],
+        #[Assert\Regex(pattern: '/^([01]\d|2[0-3]):[0-5]\d$/')]
+        public ?string $time = null,
+        #[Assert\Choice(choices: ['project', 'user'])]
+        public ?string $timeMode = null,
     ) {
     }
 
@@ -26,6 +30,8 @@ final class RecurrenceRulePayload
             'kind' => $this->kind,
             'weekdays' => $this->weekdays,
             'monthDays' => $this->monthDays,
+            'time' => $this->time ?? '00:00',
+            'timeMode' => $this->timeMode ?? 'project',
         ];
     }
 }

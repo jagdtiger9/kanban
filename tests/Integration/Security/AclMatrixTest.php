@@ -34,6 +34,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\Routing\RouterInterface;
 
@@ -68,6 +69,15 @@ final class AclMatrixTest extends DatabaseTestCase
     #[DataProvider('aclMatrix')]
     public function testAclMatrix(string $route, string $actor, int $expectedStatus): void
     {
+        // Rate limiter windows span the whole suite run; the matrix asserts ACLs, not limits.
+        foreach (['limiter.oauth_register', 'limiter.mcp_failed_auth'] as $limiterId) {
+            if (self::getContainer()->has($limiterId)) {
+                /** @var RateLimiterFactoryInterface $factory */
+                $factory = self::getContainer()->get($limiterId);
+                $factory->create('127.0.0.1')->reset();
+            }
+        }
+
         $fx = $this->seedFixture();
         /** @var array{0: string, 1: string, 2: array<string, mixed>|null, 3?: array<string, UploadedFile>} $spec */
         $spec = $this->routes($fx)[$route];
@@ -238,6 +248,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_card_checklist_item_add' => self::memberRoute(201),
             'api_card_checklist_item_done' => self::memberRoute(204),
             'api_card_checklist_item_remove' => self::memberRoute(204),
+            'api_card_checklist_item_reorder' => self::memberRoute(204),
             'api_card_complete' => self::memberRoute(204),
             'api_card_uncomplete' => self::memberRoute(204),
             'api_card_comment_create' => self::memberRoute(201),
@@ -262,6 +273,7 @@ final class AclMatrixTest extends DatabaseTestCase
             // Project admins
             'api_project_rename' => self::adminRoute(200),
             'api_project_update_info' => self::adminRoute(200),
+            'api_project_timezone' => self::adminRoute(200),
             'api_project_archive' => self::adminRoute(200),
             'api_project_restore' => self::adminRoute(200),
             'api_project_member_add' => self::adminRoute(201),
@@ -569,6 +581,7 @@ final class AclMatrixTest extends DatabaseTestCase
 
             'api_project_get' => ['GET', "/api/projects/$project", null],
             'api_project_update_info' => ['PUT', "/api/projects/$project/info", ['info' => 'acl info']],
+            'api_project_timezone' => ['PUT', "/api/projects/$project/timezone", ['timezone' => 'Europe/Paris']],
             'api_board_get' => ['GET', "/api/projects/$project/board", null],
             'api_realtime_token' => ['GET', "/api/realtime/token?projectId=$project", null],
             'api_call_join' => ['POST', "/api/projects/$project/call/join", ['sessionId' => 'acl-session-1']],
@@ -598,6 +611,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_card_checklist_item_add' => ['POST', "/api/cards/$card/checklist", ['text' => 'Created checklist item']],
             'api_card_checklist_item_done' => ['PUT', "/api/cards/$card/checklist/{$fx['checklistItemId']}", ['done' => true]],
             'api_card_checklist_item_remove' => ['DELETE', "/api/cards/$card/checklist/{$fx['checklistItemId']}", null],
+            'api_card_checklist_item_reorder' => ['PUT', "/api/cards/$card/checklist/{$fx['checklistItemId']}/position", ['position' => 0]],
             'api_card_complete' => ['POST', "/api/cards/$card/complete", null],
             'api_card_uncomplete' => ['POST', "/api/cards/$card/uncomplete", null],
             'api_card_comment_create' => ['POST', "/api/cards/$card/comments", ['body' => 'Created comment']],

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Infrastructure\Messenger;
 
 use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 
 final class CommandTransactionException extends \RuntimeException
 {
@@ -20,5 +21,19 @@ final class CommandTransactionException extends \RuntimeException
             0,
             $previous
         );
+    }
+
+    /**
+     * Back to the original exception: the middleware wraps handler failures, and
+     * Messenger wraps them again in HandlerFailedException.
+     */
+    public static function unwrap(\Throwable $throwable): \Throwable
+    {
+        while (($throwable instanceof self || $throwable instanceof HandlerFailedException)
+            && $throwable->getPrevious() !== null) {
+            $throwable = $throwable->getPrevious();
+        }
+
+        return $throwable;
     }
 }

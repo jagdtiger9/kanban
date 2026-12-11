@@ -19,6 +19,7 @@ use App\Call\Application\Service\CallCheck;
 use App\Call\Application\Service\CallsCheckReport;
 use App\Call\Domain\Exception\NotInRoomException;
 use App\Call\Domain\Exception\RoomFullException;
+use App\Shared\Infrastructure\Messenger\CommandTransactionException;
 use App\Shared\Infrastructure\Security\SecurityUser;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -137,6 +138,17 @@ final class CallController extends AbstractController
     {
         try {
             return $action();
+        } catch (CommandTransactionException $e) {
+            // the bus wraps handler exceptions; map the original one like the catches below
+            $original = CommandTransactionException::unwrap($e);
+            if ($original instanceof RoomFullException || $original instanceof NotInRoomException) {
+                throw new ConflictHttpException($original->getMessage(), $original);
+            }
+            if ($original instanceof \InvalidArgumentException) {
+                throw new BadRequestHttpException($original->getMessage(), $original);
+            }
+
+            throw $e;
         } catch (RoomFullException|NotInRoomException $e) {
             throw new ConflictHttpException($e->getMessage(), $e);
         } catch (\InvalidArgumentException $e) {

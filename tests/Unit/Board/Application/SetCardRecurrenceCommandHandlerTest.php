@@ -12,6 +12,7 @@ use App\Board\Domain\Entity\Board;
 use App\Board\Domain\Entity\Card;
 use App\Board\Domain\Entity\Column;
 use App\Board\Domain\Enum\ColumnKind;
+use App\Board\Domain\Enum\RecurrenceTimeMode;
 use App\Board\Domain\Event\CardRecurrenceChanged;
 use App\Board\Domain\Exception\CardKindMismatchException;
 use App\Board\Domain\Exception\InvalidRecurrenceException;
@@ -24,6 +25,7 @@ use App\Project\Domain\Entity\Project;
 use App\Project\Domain\Entity\ProjectMember;
 use App\Project\Domain\Enum\MemberRole;
 use App\Project\Domain\Repository\ProjectMemberRepository;
+use App\User\Domain\Entity\User;
 use App\User\Domain\Repository\UserRepository;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
@@ -60,7 +62,7 @@ final class SetCardRecurrenceCommandHandlerTest extends TestCase
             new MembershipGuard($this->memberRepository, $this->userRepository),
         );
 
-        return new SetCardRecurrenceCommandHandler($guard, $this->cardRepository);
+        return new SetCardRecurrenceCommandHandler($guard, $this->cardRepository, $this->userRepository);
     }
 
     /**
@@ -114,6 +116,75 @@ final class SetCardRecurrenceCommandHandlerTest extends TestCase
         self::assertNull($event->oldKind);
         self::assertSame('weekly', $event->newKind);
         self::assertSame($actorId->toString(), $event->actorId);
+    }
+
+    public function testProjectModePassesTimeThroughUntouched(): void
+    {
+        [$card, $column, $board, $member, $actorId] = $this->context();
+
+        $this->cardRepository->expects($this->once())->method('save');
+        $this->userRepository->method('findById')
+            ->willReturn($this->actorUser($actorId, 'Asia/Tokyo'));
+
+        $this->handler($card, $column, $board, $member)->__invoke(
+            new SetCardRecurrenceCommand(
+                (string)$card->id(),
+                new RecurrenceRulePayload('weekly', weekdays: [1], time: '18:30', timeMode: 'project'),
+                (string)$actorId,
+            )
+        );
+
+        $rule = $card->recurrence();
+        self::assertNotNull($rule);
+        self::assertTrue(RecurrenceRule::weekly([1], '18:30', RecurrenceTimeMode::Project)->equals($rule));
+    }
+
+    public function testUserModeConvertsActorTimeToUtc(): void
+    {
+        [$card, $column, $board, $member, $actorId] = $this->context();
+
+        $this->userRepository->method('findById')
+            ->willReturn($this->actorUser($actorId, 'Asia/Tokyo'));
+
+        $this->handler($card, $column, $board, $member)->__invoke(
+            new SetCardRecurrenceCommand(
+                (string)$card->id(),
+                new RecurrenceRulePayload('weekly', weekdays: [1], time: '18:30', timeMode: 'user'),
+                (string)$actorId,
+            )
+        );
+
+        $rule = $card->recurrence();
+        self::assertNotNull($rule);
+        self::assertTrue(RecurrenceRule::weekly([1], '09:30', RecurrenceTimeMode::User)->equals($rule));
+    }
+
+    public function testUserModeWithoutActorTimezoneKeepsTime(): void
+    {
+        [$card, $column, $board, $member, $actorId] = $this->context();
+
+        $this->userRepository->method('findById')
+            ->willReturn(User::create($actorId, 'actor@example.com', 'hash', 'Actor'));
+
+        $this->handler($card, $column, $board, $member)->__invoke(
+            new SetCardRecurrenceCommand(
+                (string)$card->id(),
+                new RecurrenceRulePayload('weekly', weekdays: [1], time: '18:30', timeMode: 'user'),
+                (string)$actorId,
+            )
+        );
+
+        $rule = $card->recurrence();
+        self::assertNotNull($rule);
+        self::assertTrue(RecurrenceRule::weekly([1], '18:30', RecurrenceTimeMode::User)->equals($rule));
+    }
+
+    private function actorUser(UuidInterface $actorId, ?string $timezone): User
+    {
+        $user = User::create($actorId, 'actor@example.com', 'hash', 'Actor');
+        $user->changeNotificationSettings($timezone, null, null, null);
+
+        return $user;
     }
 
     public function testClearsRecurrence(): void

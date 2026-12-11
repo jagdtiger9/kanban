@@ -58,6 +58,11 @@ export const useProjectsStore = defineStore('projects', () => {
         patch(id, { info })
     }
 
+    async function setProjectTimezone(id: string, timezone: string | null): Promise<void> {
+        const updated = await projectsApi.setProjectTimezone(id, timezone)
+        patch(id, { timezone: updated.timezone })
+    }
+
     function replace(updated: ProjectPayload): void {
         patch(updated.id, updated)
     }
@@ -85,5 +90,6 @@ export const useProjectsStore = defineStore('projects', () => {
         deleteProject,
         toggleFavourite,
         updateProjectInfo,
+        setProjectTimezone,
     }
 })

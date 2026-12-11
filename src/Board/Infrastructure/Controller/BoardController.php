@@ -439,7 +439,7 @@ final class BoardController extends AbstractController
      *     creatorId: string,
      *     executorId: ?string,
      *     linkedCardId: ?string,
-     *     recurrence: ?array{kind: string, weekdays: list<int>, monthDays: list<int>},
+     *     recurrence: ?array{kind: string, weekdays: list<int>, monthDays: list<int>, time: string, timeMode: string},
      *     checklist: list<array{id: string, text: string, done: bool}>,
      *     createdAt: string,
      *     updatedAt: string,

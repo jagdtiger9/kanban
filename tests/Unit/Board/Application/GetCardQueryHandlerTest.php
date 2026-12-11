@@ -14,6 +14,7 @@ use App\Board\Domain\Entity\CardActivity;
 use App\Board\Domain\Entity\Column;
 use App\Board\Domain\Entity\Comment;
 use App\Board\Domain\Exception\CardNotFoundException;
+use App\Board\Domain\Port\ProjectTimezoneProvider;
 use App\Board\Domain\Repository\AttachmentRepository;
 use App\Board\Domain\Repository\BoardRepository;
 use App\Board\Domain\Repository\CardActivityRepository;
@@ -29,6 +30,7 @@ use App\Project\Domain\Entity\ProjectMember;
 use App\Project\Domain\Enum\MemberRole;
 use App\Project\Domain\Exception\ProjectForbiddenException;
 use App\Project\Domain\Repository\ProjectMemberRepository;
+use App\User\Domain\Entity\User;
 use App\User\Domain\Repository\UserRepository;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
@@ -45,6 +47,7 @@ final class GetCardQueryHandlerTest extends TestCase
     private AttachmentRepository $attachmentRepository;
     private CardActivityRepository $activityRepository;
     private CardOccurrenceRepository $occurrenceRepository;
+    private ProjectTimezoneProvider $projectTimezones;
 
     protected function setUp(): void
     {
@@ -57,6 +60,7 @@ final class GetCardQueryHandlerTest extends TestCase
         $this->attachmentRepository = $this->createMock(AttachmentRepository::class);
         $this->activityRepository = $this->createMock(CardActivityRepository::class);
         $this->occurrenceRepository = $this->createMock(CardOccurrenceRepository::class);
+        $this->projectTimezones = $this->createMock(ProjectTimezoneProvider::class);
     }
 
     /**
@@ -111,6 +115,8 @@ final class GetCardQueryHandlerTest extends TestCase
             $this->activityRepository,
             $this->occurrenceRepository,
             new OccurrenceCalculator(),
+            $this->projectTimezones,
+            $this->userRepository,
         );
     }
 
@@ -222,7 +228,7 @@ final class GetCardQueryHandlerTest extends TestCase
         $result = $this->handler($card, $column, $board, $member, [], [])
             ->__invoke(new GetCardQuery((string) $card->id(), (string) $actorId));
 
-        self::assertSame(['state' => 'pending', 'period' => $today], $result['occurrence']);
+        self::assertSame(['state' => 'pending', 'period' => $today, 'time' => '00:00', 'timezone' => 'UTC'], $result['occurrence']);
     }
 
     public function testReturnsCompletedOccurrenceWhenPeriodHasRow(): void
@@ -245,7 +251,26 @@ final class GetCardQueryHandlerTest extends TestCase
             static fn(): array => [(string) $card->id() => [$today]],
         )->__invoke(new GetCardQuery((string) $card->id(), (string) $actorId));
 
-        self::assertSame(['state' => 'completed', 'period' => $today], $result['occurrence']);
+        self::assertSame(['state' => 'completed', 'period' => $today, 'time' => '00:00', 'timezone' => 'UTC'], $result['occurrence']);
+    }
+
+    public function testOccurrenceTimeIsTranslatedToViewerTimezone(): void
+    {
+        [$card, $column, $board, $project] = $this->context($actorId = Uuid::uuid4());
+        $member = ProjectMember::create(Uuid::uuid4(), $project->id(), $actorId, MemberRole::Member);
+        $card->changeRecurrence(RecurrenceRule::weekly([1, 2, 3, 4, 5, 6, 7], '18:30'));
+        $card->releaseEvents();
+
+        $viewer = User::create($actorId, 'actor@example.com', 'hash', 'Actor');
+        $viewer->changeNotificationSettings('Asia/Singapore', null, null, null);
+        $this->userRepository->method('findById')->willReturn($viewer);
+        $this->projectTimezones->method('timezoneForCard')->willReturn('Asia/Tokyo');
+
+        $result = $this->handler($card, $column, $board, $member, [], [])
+            ->__invoke(new GetCardQuery((string) $card->id(), (string) $actorId));
+
+        self::assertSame('17:30', $result['occurrence']['time']);
+        self::assertSame('Asia/Singapore', $result['occurrence']['timezone']);
     }
 
     public function testThrowsWhenCardMissing(): void

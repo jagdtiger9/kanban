@@ -15,6 +15,7 @@ use App\Board\Domain\Enum\ColumnKind;
 use App\Board\Domain\Event\CardOccurrenceUncompleted;
 use App\Board\Domain\Exception\CardForbiddenException;
 use App\Board\Domain\Exception\InvalidRecurrenceException;
+use App\Board\Domain\Port\ProjectTimezoneProvider;
 use App\Board\Domain\Repository\BoardRepository;
 use App\Board\Domain\Repository\CardOccurrenceRepository;
 use App\Board\Domain\Repository\CardRepository;
@@ -40,6 +41,7 @@ final class UncompleteCardCommandHandlerTest extends TestCase
     private ProjectMemberRepository $memberRepository;
     private UserRepository $userRepository;
     private CardOccurrenceRepository $occurrenceRepository;
+    private ProjectTimezoneProvider $projectTimezones;
 
     protected function setUp(): void
     {
@@ -49,6 +51,7 @@ final class UncompleteCardCommandHandlerTest extends TestCase
         $this->memberRepository = $this->createMock(ProjectMemberRepository::class);
         $this->userRepository = $this->createMock(UserRepository::class);
         $this->occurrenceRepository = $this->createMock(CardOccurrenceRepository::class);
+        $this->projectTimezones = $this->createMock(ProjectTimezoneProvider::class);
     }
 
     private function handler(Card $card, Column $column, Board $board, ProjectMember $actorMembership): UncompleteCardCommandHandler
@@ -70,6 +73,7 @@ final class UncompleteCardCommandHandlerTest extends TestCase
             $this->occurrenceRepository,
             new OccurrenceCalculator(),
             $this->cardRepository,
+            $this->projectTimezones,
         );
     }
 

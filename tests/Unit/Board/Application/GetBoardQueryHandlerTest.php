@@ -15,6 +15,7 @@ use App\Board\Domain\Entity\ColumnDailySetting;
 use App\Board\Domain\Entity\Label;
 use App\Board\Domain\Entity\ProjectView;
 use App\Board\Domain\Enum\DailyTasksMode;
+use App\Board\Domain\Enum\RecurrenceTimeMode;
 use App\Board\Domain\Repository\BoardRepository;
 use App\Board\Domain\Repository\CardActivityRepository;
 use App\Board\Domain\Repository\CardOccurrenceRepository;
@@ -33,6 +34,7 @@ use App\Project\Domain\Exception\ProjectForbiddenException;
 use App\Project\Domain\Exception\ProjectNotFoundException;
 use App\Project\Domain\Repository\ProjectMemberRepository;
 use App\Project\Domain\Repository\ProjectRepository;
+use App\User\Domain\Entity\User;
 use App\User\Domain\Repository\UserRepository;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
@@ -125,6 +127,7 @@ final class GetBoardQueryHandlerTest extends TestCase
             new OccurrenceCalculator(),
             new MembershipGuard($this->memberRepository, $this->userRepository),
             $this->commandBus,
+            $this->userRepository,
         );
     }
 
@@ -348,9 +351,45 @@ final class GetBoardQueryHandlerTest extends TestCase
         )->__invoke(new GetBoardQuery((string) $project->id(), (string) $actorId));
 
         self::assertSame([
-            (string) $completedCard->id() => ['state' => 'completed', 'period' => $today],
-            (string) $pendingCard->id() => ['state' => 'pending', 'period' => $today],
+            (string) $completedCard->id() => ['state' => 'completed', 'period' => $today, 'time' => '00:00', 'timezone' => 'UTC'],
+            (string) $pendingCard->id() => ['state' => 'pending', 'period' => $today, 'time' => '00:00', 'timezone' => 'UTC'],
         ], $result['occurrences']);
+    }
+
+    public function testOccurrenceTimesAreTranslatedToViewerTimezone(): void
+    {
+        $project = Project::create(Uuid::uuid4(), 'P');
+        $project->changeTimezone('Asia/Tokyo');
+        $board = Board::create(Uuid::uuid4(), $project->id(), 'P');
+        $actorId = Uuid::uuid4();
+        $member = ProjectMember::create(Uuid::uuid4(), $project->id(), $actorId, MemberRole::Member);
+        $column = Column::create(Uuid::uuid4(), $board->id(), 'To Do', 0);
+
+        $viewer = User::create($actorId, 'actor@example.com', 'hash', 'Actor');
+        $viewer->changeNotificationSettings('Asia/Singapore', null, null, null);
+        $this->userRepository->method('findById')->willReturn($viewer);
+
+        $projectModeCard = Card::create(Uuid::uuid4(), $column->id(), $actorId, 'Project mode', '', 0);
+        $projectModeCard->changeRecurrence(RecurrenceRule::weekly([1, 2, 3, 4, 5, 6, 7], '18:30'));
+        $projectModeCard->releaseEvents();
+        $userModeCard = Card::create(Uuid::uuid4(), $column->id(), $actorId, 'User mode', '', 1);
+        $userModeCard->changeRecurrence(
+            RecurrenceRule::weekly([1, 2, 3, 4, 5, 6, 7], '04:30', RecurrenceTimeMode::User)
+        );
+        $userModeCard->releaseEvents();
+
+        $result = $this->handler(
+            $project,
+            $board,
+            $member,
+            [$column],
+            [(string) $column->id() => [$projectModeCard, $userModeCard]],
+            [],
+        )->__invoke(new GetBoardQuery((string) $project->id(), (string) $actorId));
+
+        self::assertSame('17:30', $result['occurrences'][(string) $projectModeCard->id()]['time']);
+        self::assertSame('12:30', $result['occurrences'][(string) $userModeCard->id()]['time']);
+        self::assertSame('Asia/Singapore', $result['occurrences'][(string) $projectModeCard->id()]['timezone']);
     }
 
     public function testThrowsWhenProjectMissing(): void

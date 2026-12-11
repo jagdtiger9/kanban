@@ -90,6 +90,11 @@ function formatDueDate(ymd: string): string {
                             <span>{{ item.columnName }}</span>
                             <span v-if="item.dueDate !== null">due {{ formatDueDate(item.dueDate) }}</span>
                             <span
+                                v-if="item.occurrenceTime !== null"
+                                class="inline-flex items-center rounded-full bg-brand/15 px-2 py-0.5 text-brand-text">
+                                {{ item.occurrenceTime }}
+                            </span>
+                            <span
                                 v-if="item.occurrenceState === 'pending'"
                                 class="inline-flex items-center rounded-full bg-warn/15 px-2 py-0.5 text-warn-text">
                                 pending

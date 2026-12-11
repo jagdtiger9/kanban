@@ -6,6 +6,7 @@ namespace App\OAuth\Infrastructure\Subscriber;
 
 use App\OAuth\Domain\Exception\ConnectionNotFoundException;
 use App\OAuth\Domain\Exception\OAuthException;
+use App\Shared\Infrastructure\Messenger\CommandTransactionException;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,7 +29,8 @@ final class OAuthExceptionSubscriber implements EventSubscriberInterface
 
     public function __invoke(ExceptionEvent $event): void
     {
-        $throwable = $event->getThrowable();
+        $throwable = CommandTransactionException::unwrap($event->getThrowable());
+
         if ($throwable instanceof ConnectionNotFoundException) {
             $event->setResponse(new JsonResponse(['message' => $throwable->getMessage(), 'errors' => []], Response::HTTP_NOT_FOUND));
 

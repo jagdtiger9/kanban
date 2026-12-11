@@ -88,6 +88,12 @@ function canManageCard(card: BoardCardPayload): boolean {
     return props.isAdmin || card.creatorId === props.currentUserId
 }
 
+function occurrenceTimeTitle(card: BoardCardPayload): string {
+    const occurrence = card.occurrence
+    if (occurrence === null) return ''
+    return `${occurrence.time} (${occurrence.timezone})`
+}
+
 function occurrenceTitle(card: BoardCardPayload): string {
     const occurrence = card.occurrence
     if (occurrence === null) return ''
@@ -197,6 +203,12 @@ function formatTime(iso: string): string {
                                     :title="unseenLabel(card.unseenCount)"
                                     :aria-label="unseenLabel(card.unseenCount)">{{ card.unseenCount }}</span>
                                 <template v-if="card.occurrence !== null">
+                                    <span
+                                        class="occurrence-time-chip mt-0.5 shrink-0 rounded-full bg-brand/15 px-1.5 py-0.5 text-xs font-semibold text-brand-text"
+                                        :title="occurrenceTimeTitle(card)"
+                                        :aria-label="occurrenceTimeTitle(card)">
+                                        {{ card.occurrence.time }}
+                                    </span>
                                     <button
                                         v-if="canToggle(card)"
                                         type="button"

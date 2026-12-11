@@ -6,6 +6,7 @@ namespace App\User\Domain\Entity;
 
 use Aljerom\SymfonyBoilerplate\DomainEvents\DomainEventAwareInterface;
 use Aljerom\SymfonyBoilerplate\DomainEvents\EventStoreTrait;
+use App\Shared\Domain\ValueObject\TimeZone;
 use App\User\Domain\Event\UserAvatarChanged;
 use App\User\Domain\Event\UserAvatarRemoved;
 use App\User\Domain\Exception\ConfirmationTokenExpiredException;
@@ -453,8 +454,7 @@ final class User implements DomainEventAwareInterface
 
     private function isWithinDndWindow(\DateTimeImmutable $now): bool
     {
-        $timezone = $this->timezone === null ? 'UTC' : $this->timezone;
-        $hm = $now->setTimezone(new \DateTimeZone($timezone))->format('H:i');
+        $hm = TimeZone::fromString($this->timezone)->convert($now)->format('H:i');
 
         // Half-open [from, to): active exactly at from, not at to
         if ($this->dndFrom < $this->dndTo) {

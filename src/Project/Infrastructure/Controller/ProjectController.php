@@ -15,6 +15,7 @@ use App\Project\Application\Message\Command\RemoveProjectMemberCommand;
 use App\Project\Application\Message\Command\RenameProjectCommand;
 use App\Project\Application\Message\Command\RestoreProjectCommand;
 use App\Project\Application\Message\Command\SetProjectFavouriteCommand;
+use App\Project\Application\Message\Command\SetProjectTimezoneCommand;
 use App\Project\Application\Message\Command\TouchProjectPresenceCommand;
 use App\Project\Application\Message\Command\UpdateProjectInfoCommand;
 use App\Project\Application\Message\Query\GetProjectQuery;
@@ -102,6 +103,13 @@ final class ProjectController extends AbstractController
         return $this->json($this->projectPayload($this->commandBus->dispatch($command)));
     }
 
+    public function setTimezone(SetProjectTimezoneCommand $command, Security $security): JsonResponse
+    {
+        $command->actorId = $this->actorId($security);
+
+        return $this->json($this->projectPayload($this->commandBus->dispatch($command)));
+    }
+
     public function archive(ArchiveProjectCommand $command, Security $security): JsonResponse
     {
         $command->actorId = $this->actorId($security);
@@ -176,7 +184,7 @@ final class ProjectController extends AbstractController
     }
 
     /**
-     * @return array{id: string, name: string, archived: bool, createdAt: string, role?: string, memberCount?: int, isFavourite?: bool}
+     * @return array{id: string, name: string, archived: bool, createdAt: string, timezone: string|null, role?: string, memberCount?: int, isFavourite?: bool}
      */
     private function projectPayload(
         Project $project,
@@ -189,6 +197,7 @@ final class ProjectController extends AbstractController
             'name' => $project->name(),
             'archived' => $project->isArchived(),
             'createdAt' => $project->createdAt()->format(\DateTimeInterface::ATOM),
+            'timezone' => $project->timezone(),
         ];
         if ($role !== null) {
             $payload['role'] = $role->value;

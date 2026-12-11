@@ -16,7 +16,7 @@ use App\User\Domain\Entity\User;
 final class DailyCardView
 {
     /**
-     * @param array{period: string, state: string}|null $occurrence
+     * @param array{period: string, state: string, time: string, timezone: string}|null $occurrence
      */
     public static function entry(Project $project, Column $column, Card $card, ?array $occurrence = null): DailyCardEntry
     {
@@ -35,6 +35,7 @@ final class DailyCardView
             ),
             occurrencePeriod: $occurrence['period'] ?? null,
             occurrenceState: $occurrence['state'] ?? null,
+            occurrenceTime: $occurrence['time'] ?? null,
         );
     }
 }

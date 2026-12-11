@@ -9,6 +9,7 @@ use App\Board\Application\Service\CardGuard;
 use App\Board\Domain\Entity\CardOccurrence;
 use App\Board\Domain\Enum\ColumnKind;
 use App\Board\Domain\Exception\InvalidRecurrenceException;
+use App\Board\Domain\Port\ProjectTimezoneProvider;
 use App\Board\Domain\Repository\CardOccurrenceRepository;
 use App\Board\Domain\Repository\CardRepository;
 use App\Board\Domain\Service\OccurrenceCalculator;
@@ -23,6 +24,7 @@ final class CompleteCardCommandHandler
         private CardOccurrenceRepository $occurrenceRepository,
         private OccurrenceCalculator $calculator,
         private CardRepository $cardRepository,
+        private ProjectTimezoneProvider $projectTimezones,
     ) {
     }
 
@@ -45,7 +47,11 @@ final class CompleteCardCommandHandler
             throw new InvalidRecurrenceException('The card is not recurring');
         }
 
-        $period = new \DateTimeImmutable($this->calculator->currentPeriod($rule, new \DateTimeImmutable()));
+        $period = new \DateTimeImmutable($this->calculator->currentPeriod(
+            $rule,
+            new \DateTimeImmutable(),
+            $this->projectTimezones->timezoneForCard($card->id()),
+        ));
         if ($this->occurrenceRepository->findByCardAndPeriod($card->id(), $period) !== null) {
             return;
         }

@@ -169,7 +169,7 @@ useSortable({
         group: listEl.dataset.columnKind === 'sticker' ? 'board-stickers' : 'board-cards',
         ghostClass: 'opacity-40',
         draggable: '.board-card',
-        filter: '.people-badge, .card-menu, .occurrence-pill, .sticker-check, .sticker-edit, .sticker-delete',
+        filter: '.people-badge, .card-menu, .occurrence-pill, .occurrence-time-chip, .sticker-check, .sticker-edit, .sticker-delete',
         preventOnFilter: false,
         onStart: () => {
             dragging = true
@@ -267,7 +267,7 @@ async function toggleOccurrence(card: BoardCardPayload): Promise<void> {
     const occurrence = card.occurrence
     if (occurrence === null) return
     const next = occurrence.state === 'pending' ? 'completed' : 'pending'
-    card.occurrence = { state: next, period: occurrence.period }
+    card.occurrence = { ...occurrence, state: next }
     try {
         if (next === 'completed') {
             await boardApi.completeCard(card.id)

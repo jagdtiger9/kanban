@@ -37,6 +37,27 @@ final class DoctrineProjectRepositoryTest extends DatabaseTestCase
         self::assertSame('My Project', $found->name());
     }
 
+    public function testTimezoneRoundtrip(): void
+    {
+        $project = Project::create(Uuid::uuid4(), 'TZ');
+        $project->changeTimezone('Asia/Tokyo');
+        $this->repo->save($project);
+        $this->em()->flush();
+        $this->em()->clear();
+
+        $found = $this->repo->findById($project->id());
+
+        self::assertNotNull($found);
+        self::assertSame('Asia/Tokyo', $found->timezone());
+
+        $found->changeTimezone(null);
+        $this->repo->save($found);
+        $this->em()->flush();
+        $this->em()->clear();
+
+        self::assertNull($this->repo->findById($project->id())?->timezone());
+    }
+
     public function testMemberLifecycle(): void
     {
         $project = Project::create(Uuid::uuid4(), 'P');
