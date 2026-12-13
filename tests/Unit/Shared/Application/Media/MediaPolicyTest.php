@@ -89,7 +89,6 @@ final class MediaPolicyTest extends TestCase
         yield 'php' => ['text/x-php'];
         yield 'legacy ole office' => ['application/x-ole-storage'];
         yield 'legacy cdfv2' => ['application/CDFV2'];
-        yield 'legacy msword' => ['application/msword'];
         yield 'binary' => ['application/octet-stream'];
         yield 'empty' => [''];
     }

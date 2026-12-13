@@ -32,13 +32,20 @@ final class MediaPolicy
         'image/png' => 'png',
         'image/webp' => 'webp',
         'image/gif' => 'gif',
+        'image/avif' => 'avif',
         'image/svg+xml' => 'svg',
         'image/vnd.adobe.photoshop' => 'psd',
         'image/vnd.microsoft.icon' => 'ico',
         'application/pdf' => 'pdf',
+        'application/msword' => 'doc',
+        'application/vnd.ms-excel' => 'xls',
+        'application/vnd.ms-powerpoint' => 'ppt',
         'text/plain' => 'txt',
         'text/csv' => 'csv',
         'text/markdown' => 'md',
+        'text/calendar' => 'ics',
+        'text/vcard' => 'vcf',
+        'text/x-vcard' => 'vcf',
         'application/json' => 'json',
         'text/rtf' => 'rtf',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
@@ -77,12 +84,20 @@ final class MediaPolicy
 
     public function isImage(string $mimeType): bool
     {
-        return in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true);
+        return in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'], true);
     }
 
     public function isText(string $mimeType): bool
     {
-        return in_array($mimeType, ['text/plain', 'text/csv', 'text/markdown', 'application/json'], true);
+        return in_array($mimeType, [
+            'text/plain',
+            'text/csv',
+            'text/markdown',
+            'text/calendar',
+            'text/vcard',
+            'text/x-vcard',
+            'application/json',
+        ], true);
     }
 
     public function isMedia(string $mimeType): bool

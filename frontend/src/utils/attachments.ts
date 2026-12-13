@@ -8,10 +8,17 @@ const MEDIA_MIME_TYPES = [
     'image/png',
     'image/webp',
     'image/gif',
+    'image/avif',
     'application/pdf',
+    'application/msword',
+    'application/vnd.ms-excel',
+    'application/vnd.ms-powerpoint',
     'text/plain',
     'text/csv',
     'text/markdown',
+    'text/calendar',
+    'text/vcard',
+    'text/x-vcard',
     'application/json',
     'image/svg+xml',
     'image/vnd.adobe.photoshop',
@@ -47,13 +54,19 @@ const MEDIA_EXTENSIONS = [
     '.png',
     '.webp',
     '.gif',
+    '.avif',
     '.svg',
     '.psd',
     '.ico',
     '.pdf',
+    '.doc',
+    '.xls',
+    '.ppt',
     '.txt',
     '.csv',
     '.md',
+    '.ics',
+    '.vcf',
     '.json',
     '.rtf',
     '.docx',
@@ -80,11 +93,19 @@ const MEDIA_EXTENSIONS = [
 ]
 
 export const MEDIA_ACCEPT = [...MEDIA_MIME_TYPES, ...MEDIA_EXTENSIONS].join(',')
-export const AVATAR_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif'
+export const AVATAR_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,image/avif'
 
 // Thumbnailable raster types only; SVG, PSD and ICO have no server thumbnail and show a file badge.
-const IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
-const TEXT_MIME_TYPES = new Set(['text/plain', 'text/csv', 'text/markdown', 'application/json'])
+const IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'])
+const TEXT_MIME_TYPES = new Set([
+    'text/plain',
+    'text/csv',
+    'text/markdown',
+    'text/calendar',
+    'text/vcard',
+    'text/x-vcard',
+    'application/json',
+])
 
 /** Same quality the server uses for its WebP thumbnails (MediaPolicy::WEBP_QUALITY). */
 export const WEBP_QUALITY = 0.82
