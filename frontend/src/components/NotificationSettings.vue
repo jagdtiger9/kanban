@@ -53,6 +53,69 @@ function dateToHhmm(date: Date): string {
     return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 }
 
+function typedTimeToDate(text: string | null | undefined): Date | null {
+    const raw = text?.trim() ?? ''
+    if (raw === '') {
+        return null
+    }
+
+    let hours: number
+    let minutes: number
+
+    const separated = raw.match(/^(\d{1,2})\s*[:.]\s*(\d{1,2})$/)
+    if (separated !== null) {
+        hours = Number(separated[1])
+        minutes = Number(separated[2])
+    } else if (/^\d{1,4}$/.test(raw)) {
+        hours = Number(raw.length <= 2 ? raw : raw.slice(0, -2))
+        minutes = raw.length <= 2 ? 0 : Number(raw.slice(-2))
+    } else {
+        return null
+    }
+
+    if (hours > 23 || minutes > 59) {
+        return null
+    }
+
+    const date = new Date()
+    date.setHours(hours, minutes, 0, 0)
+    return date
+}
+
+type TimeField = 'from' | 'to'
+
+// PrimeVue's time-only DatePicker commits only strict HH:mm and clears the field on
+// blur without parsing it, so the blur payload is already empty. Cache the text of
+// each keystroke here and commit it yourself on blur/Enter.
+const typedTimes: Record<TimeField, string> = { from: '', to: '' }
+
+function onTimeInput(event: Event, which: TimeField): void {
+    typedTimes[which] = (event.target as HTMLInputElement | null)?.value ?? ''
+}
+
+function clearTypedTime(which: TimeField): void {
+    typedTimes[which] = ''
+}
+
+function commitTypedTime(which: TimeField): void {
+    const date = typedTimeToDate(typedTimes[which])
+    typedTimes[which] = ''
+    if (date === null) {
+        return
+    }
+    if (which === 'from') {
+        dndFromDate.value = date
+    } else {
+        dndToDate.value = date
+    }
+}
+
+function onTimeKeydown(event: Event, which: TimeField): void {
+    if (event instanceof KeyboardEvent && event.key === 'Enter') {
+        commitTypedTime(which)
+    }
+}
+
 async function submit(): Promise<void> {
     error.value = null
     fieldErrors.value = {}
@@ -174,9 +237,21 @@ function formatExpiry(iso: string): string {
                     class="w-full"/>
                 <p class="mt-1 text-xs text-muted">Pauses outgoing messages during quiet hours.</p>
                 <div v-if="dndMode === 'window'" class="mt-3 flex items-center gap-2">
-                    <DatePicker v-model="dndFromDate" time-only class="flex-1"/>
+                    <DatePicker
+                        time-only manual-input class="flex-1" hour-format="24"
+                        v-model="dndFromDate"
+                        @input="onTimeInput($event, 'from')"
+                        @date-select="clearTypedTime('from')"
+                        @blur="commitTypedTime('from')"
+                        @keydown="onTimeKeydown($event, 'from')"/>
                     <span class="text-muted">–</span>
-                    <DatePicker v-model="dndToDate" time-only class="flex-1"/>
+                    <DatePicker
+                        time-only manual-input class="flex-1" hour-format="24"
+                        v-model="dndToDate"
+                        @input="onTimeInput($event, 'to')"
+                        @date-select="clearTypedTime('to')"
+                        @blur="commitTypedTime('to')"
+                        @keydown="onTimeKeydown($event, 'to')" />
                 </div>
                 <p
                     v-if="fieldErrors.dndMode || fieldErrors.dndFrom || fieldErrors.dndTo || fieldErrors.dnd"
