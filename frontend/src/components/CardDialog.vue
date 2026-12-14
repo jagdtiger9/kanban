@@ -42,6 +42,7 @@ import CardComments from './CardComments.vue'
 import ClipboardPasteDialog from './ClipboardPasteDialog.vue'
 import MarkdownEditorDialog from './MarkdownEditorDialog.vue'
 import Modal from './Modal.vue'
+import TimePicker from './TimePicker.vue'
 
 const props = defineProps<{
     card: CardPayload
@@ -75,6 +76,10 @@ const labelIds = ref<string[]>([...props.card.labelIds])
 const dueDate = ref<string | null>(props.card.dueDate)
 const dueDateModel = computed(() => fromYmd(dueDate.value))
 const recurrence = ref<RecurrenceRulePayload | null>(props.card.recurrence)
+const savedRecurrence = ref<RecurrenceRulePayload | null>(props.card.recurrence)
+const savedDueDate = ref<string | null>(props.card.dueDate)
+const scheduleSaving = ref(false)
+const scheduleChanged = ref(false)
 const scheduleMode = computed((): ScheduleMode => (recurrence.value === null ? 'single' : 'recurring'))
 
 const occurrence = ref<OccurrencePayload | null>(null)
@@ -137,6 +142,7 @@ const unsavedParts = computed((): string[] => {
     const parts: string[] = []
     if (titleDirty.value) parts.push('title')
     if (descriptionDirty.value) parts.push('description')
+    if (scheduleChanged.value) parts.push('schedule')
     if (commentsDirty.value) parts.push('comment')
     return parts
 })
@@ -206,22 +212,26 @@ watch(
 watch(
     () => props.card.dueDate,
     (value) => {
+        if (scheduleChanged.value || scheduleSaving.value) return
         dueDate.value = value
+        savedDueDate.value = value
     },
 )
 
 watch(
     () => props.card.recurrence,
     (value) => {
+        if (scheduleChanged.value || scheduleSaving.value) return
         if (value === recurrence.value) return
         recurrence.value = value
+        savedRecurrence.value = value
         timeMode.value = value?.timeMode ?? 'project'
         if (value !== null) syncTime(timeMode.value)
     },
 )
 
 watch(occurrence, (value) => {
-    if (value !== null && timeMode.value === 'user') {
+    if (value !== null && timeMode.value === 'user' && !scheduleChanged.value && !scheduleSaving.value) {
         syncTime('user')
     }
 })
@@ -392,23 +402,13 @@ async function toggleLabel(labelId: string): Promise<void> {
     }
 }
 
-async function changeDue(value: string | null): Promise<void> {
-    dueDate.value = value
-    error.value = null
-    try {
-        await boardApi.setCardDueDate(props.card.id, value)
-        emit('updated', { dueDate: value })
-    } catch (e) {
-        dueDate.value = props.card.dueDate
-        error.value = e instanceof ApiError ? e.message : 'Failed to set due date'
-    }
-}
-
 function onDueChange(value: Date | Date[] | Array<Date | null> | null | undefined): void {
     if (value instanceof Date) {
-        void changeDue(toYmd(value))
+        dueDate.value = toYmd(value)
+        scheduleChanged.value = true
     } else if (value == null) {
-        void changeDue(null)
+        dueDate.value = null
+        scheduleChanged.value = true
     }
 }
 
@@ -451,6 +451,16 @@ function defaultRule(kind: RecurrenceKind): RecurrenceRulePayload {
     }
 }
 
+function currentRule(): RecurrenceRulePayload | null {
+    const rule = recurrence.value
+    if (rule === null) return null
+    return {
+        ...rule,
+        time: dateToHhmm(timeDraft.value),
+        timeMode: timeMode.value,
+    }
+}
+
 function hhmmToDate(hhmm: string): Date {
     const [hours, minutes] = hhmm.split(':').map(Number)
     const date = new Date()
@@ -472,34 +482,53 @@ function syncTime(mode: RecurrenceTimeMode): void {
     timeDraft.value = hhmmToDate(sourceTime(mode))
 }
 
-async function applyRecurrence(next: RecurrenceRulePayload | null): Promise<void> {
-    const previous = recurrence.value
-    const previousDueDate = dueDate.value
-    recurrence.value = next
-    if (next !== null) {
-        dueDate.value = null
-    }
+async function saveSchedule(): Promise<void> {
+    if (scheduleSaving.value || !scheduleChanged.value) return
+    const draft = currentRule()
+    const draftDueDate = dueDate.value
+    scheduleSaving.value = true
+    scheduleChanged.value = false
     error.value = null
     try {
-        await boardApi.setCardRecurrence(props.card.id, next)
-        emit('updated', next !== null ? { recurrence: next, dueDate: null } : { recurrence: null })
+        if (draft !== null) {
+            await boardApi.setCardRecurrence(props.card.id, draft)
+            savedRecurrence.value = draft
+            savedDueDate.value = null
+            emit('updated', { recurrence: draft, dueDate: null })
+        } else if (draftDueDate !== null) {
+            await boardApi.setCardDueDate(props.card.id, draftDueDate)
+            savedRecurrence.value = null
+            savedDueDate.value = draftDueDate
+            emit('updated', { dueDate: draftDueDate, recurrence: null })
+        } else {
+            if (savedDueDate.value !== null) {
+                await boardApi.setCardDueDate(props.card.id, null)
+                savedDueDate.value = null
+                emit('updated', { dueDate: null })
+            }
+            if (savedRecurrence.value !== null) {
+                await boardApi.setCardRecurrence(props.card.id, null)
+                savedRecurrence.value = null
+                savedDueDate.value = null
+                emit('updated', { recurrence: null, dueDate: null })
+            }
+        }
         await onCommentsRefresh()
     } catch (e) {
-        recurrence.value = previous
-        dueDate.value = previousDueDate
-        if (previous !== null) {
-            timeMode.value = previous.timeMode
-            syncTime(previous.timeMode)
-        }
-        error.value = e instanceof ApiError ? e.message : 'Failed to update recurrence'
+        scheduleChanged.value = true
+        error.value = e instanceof ApiError ? e.message : 'Failed to save schedule'
+    } finally {
+        scheduleSaving.value = false
     }
 }
 
 function onKindChange(kind: RecurrenceKind): void {
+    if (recurrence.value?.kind === kind) return
     const rule = defaultRule(kind)
     timeMode.value = rule.timeMode
     timeDraft.value = hhmmToDate(rule.time)
-    void applyRecurrence(rule)
+    recurrence.value = rule
+    scheduleChanged.value = true
 }
 
 function changeScheduleMode(mode: ScheduleMode): void {
@@ -508,26 +537,32 @@ function changeScheduleMode(mode: ScheduleMode): void {
         const rule = defaultRule('weekly')
         timeMode.value = rule.timeMode
         timeDraft.value = hhmmToDate(rule.time)
-        void applyRecurrence(rule)
+        recurrence.value = rule
+        dueDate.value = null
+        scheduleChanged.value = true
         return
     }
-    void applyRecurrence(null)
+    recurrence.value = null
+    scheduleChanged.value = true
 }
 
 function changeTimeMode(mode: RecurrenceTimeMode): void {
     if (mode === timeMode.value) return
     timeMode.value = mode
+    scheduleChanged.value = true
     const rule = recurrence.value
     if (rule === null) return
     // Switching the mode keeps the typed value — only its meaning changes; the API converts mode 'user' to UTC on save.
-    void applyRecurrence({ ...rule, time: dateToHhmm(timeDraft.value), timeMode: mode })
+    recurrence.value = { ...rule, time: dateToHhmm(timeDraft.value), timeMode: mode }
 }
 
-function onTimeChange(value: Date | Date[] | Array<Date | null> | null | undefined): void {
-    if (!(value instanceof Date)) return
+function onTimeChange(value: Date | null): void {
+    if (value === null) return
+    timeDraft.value = value
+    scheduleChanged.value = true
     const rule = recurrence.value
     if (rule === null) return
-    void applyRecurrence({ ...rule, time: dateToHhmm(value), timeMode: timeMode.value })
+    recurrence.value = { ...rule, time: dateToHhmm(value), timeMode: timeMode.value }
 }
 
 function toggleNumber(values: number[], value: number): number[] {
@@ -538,15 +573,21 @@ function toggleNumber(values: number[], value: number): number[] {
 }
 
 function toggleWeekday(day: number): void {
-    const rule = recurrence.value
+    const rule = currentRule()
     if (rule === null) return
-    void applyRecurrence({ ...rule, weekdays: toggleNumber(rule.weekdays, day) })
+    const weekdays = toggleNumber(rule.weekdays, day)
+    if (weekdays === rule.weekdays) return
+    recurrence.value = { ...rule, weekdays }
+    scheduleChanged.value = true
 }
 
 function toggleMonthDay(day: number): void {
-    const rule = recurrence.value
+    const rule = currentRule()
     if (rule === null) return
-    void applyRecurrence({ ...rule, monthDays: toggleNumber(rule.monthDays, day) })
+    const monthDays = toggleNumber(rule.monthDays, day)
+    if (monthDays === rule.monthDays) return
+    recurrence.value = { ...rule, monthDays }
+    scheduleChanged.value = true
 }
 
 function syncChecklist(items: ChecklistItemPayload[]): void {
@@ -991,6 +1032,7 @@ function formatTime(iso: string): string {
                         @updated="emit('updated', $event)"
                         @error="error = $event"/>
 
+                    <!-- Recurring settings -->
                     <template v-if="!isSticker">
                         <Divider class="my-4"/>
                         <div>
@@ -1032,8 +1074,9 @@ function formatTime(iso: string): string {
                                     </button>
                                 </div>
                                 <div class="mt-4 flex items-center gap-2">
-                                    <DatePicker time-only input-class="w-30"
-                                        :model-value="timeDraft" @update:model-value="onTimeChange"/>
+                                    <TimePicker input-class="w-30"
+                                        :model-value="timeDraft"
+                                        @update:model-value="onTimeChange"/>
                                     <p class="text-xs text-faint">{{ timeHint }}</p>
                                 </div>
                                 <div class="mt-2 flex flex-wrap gap-1">
@@ -1054,6 +1097,16 @@ function formatTime(iso: string): string {
                                     show-icon
                                     show-clear
                                     @update:model-value="onDueChange"/>
+                            </div>
+                            <div class="mt-3 flex items-center gap-2">
+                                <Button
+                                    label="Save"
+                                    size="small"
+                                    outlined
+                                    :severity="scheduleChanged ? 'primary' : 'secondary'"
+                                    :disabled="!scheduleChanged || scheduleSaving"
+                                    @click="saveSchedule"/>
+                                <span v-if="scheduleSaving" class="text-xs text-faint">Saving…</span>
                             </div>
                         </div>
                     </template>
