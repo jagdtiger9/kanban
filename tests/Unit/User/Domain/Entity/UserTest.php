@@ -578,4 +578,54 @@ final class UserTest extends TestCase
         self::assertSame(str_repeat('b', 64), $user->telegramLinkTokenHash());
         self::assertGreaterThan(new \DateTimeImmutable('+36 hours'), $user->telegramLinkTokenExpiresAt());
     }
+
+    public function testRemoveTelegramLinkClearsToken(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $user->beginTelegramLinkToken(str_repeat('a', 64), new \DateTimeImmutable('+24 hours'));
+
+        $user->removeTelegramLink();
+
+        self::assertNull($user->telegramLinkTokenHash());
+        self::assertNull($user->telegramLinkTokenExpiresAt());
+    }
+
+    public function testRemoveTelegramLinkIsNoOpWhenNothingStored(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        $user->removeTelegramLink();
+
+        self::assertNull($user->telegramLinkTokenHash());
+        self::assertNull($user->telegramLinkTokenExpiresAt());
+    }
+
+    public function testIsNotDeletedByDefault(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        self::assertFalse($user->isDeleted());
+        self::assertNull($user->deletedAt());
+    }
+
+    public function testDeleteMarksUserAsDeleted(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        $user->delete();
+
+        self::assertTrue($user->isDeleted());
+        self::assertNotNull($user->deletedAt());
+    }
+
+    public function testDeleteIsIdempotent(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $user->delete();
+        $deletedAt = $user->deletedAt();
+
+        $user->delete();
+
+        self::assertSame($deletedAt, $user->deletedAt());
+    }
 }

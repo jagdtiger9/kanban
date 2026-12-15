@@ -65,6 +65,11 @@ final class PasswordAuthenticator extends AbstractAuthenticator implements Inter
             throw new CustomUserMessageAuthenticationException('Please confirm your email address before signing in.');
         }
 
+        // same reasoning: only someone who knows the password learns the account is gone
+        if ($user->user()->isDeleted()) {
+            throw new CustomUserMessageAuthenticationException('This account has been deleted.');
+        }
+
         $passport = new SelfValidatingPassport(
             new UserBadge($user->getUserIdentifier(), fn() => $user),
         );

@@ -9,6 +9,7 @@ use App\OAuth\Domain\Repository\AuthorizationCodeRepository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
+use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
@@ -38,6 +39,16 @@ final class DoctrineAuthorizationCodeRepository extends ServiceEntityRepository 
             ->delete()
             ->where('c.createdAt < :moment')
             ->setParameter('moment', $moment, 'datetimetz_micro')
+            ->getQuery()
+            ->execute();
+    }
+
+    public function deleteByUser(UuidInterface $userId): int
+    {
+        return (int)$this->createQueryBuilder('c')
+            ->delete()
+            ->where('c.userId = :userId')
+            ->setParameter('userId', $userId, 'uuid')
             ->getQuery()
             ->execute();
     }

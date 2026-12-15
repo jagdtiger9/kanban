@@ -6,6 +6,7 @@ namespace App\Tests\Unit\OAuth\Application;
 
 use App\OAuth\Domain\Entity\AuthorizationCode;
 use App\OAuth\Domain\Repository\AuthorizationCodeRepository;
+use Ramsey\Uuid\UuidInterface;
 
 final class InMemoryAuthorizationCodeRepository implements AuthorizationCodeRepository
 {
@@ -35,6 +36,14 @@ final class InMemoryAuthorizationCodeRepository implements AuthorizationCodeRepo
     {
         $before = count($this->codes);
         $this->codes = array_values(array_filter($this->codes, static fn(AuthorizationCode $c): bool => $c->createdAt() >= $moment));
+
+        return $before - count($this->codes);
+    }
+
+    public function deleteByUser(UuidInterface $userId): int
+    {
+        $before = count($this->codes);
+        $this->codes = array_values(array_filter($this->codes, static fn(AuthorizationCode $c): bool => !$c->userId()->equals($userId)));
 
         return $before - count($this->codes);
     }

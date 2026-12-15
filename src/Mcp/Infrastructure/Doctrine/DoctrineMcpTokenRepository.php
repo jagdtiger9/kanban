@@ -38,4 +38,14 @@ final class DoctrineMcpTokenRepository extends ServiceEntityRepository implement
     {
         return $this->find($userId)?->toToken();
     }
+
+    public function remove(UuidInterface $userId): void
+    {
+        $this->createQueryBuilder('t')
+            ->delete()
+            ->where('t.userId = :userId')
+            ->setParameter('userId', $userId, 'uuid')
+            ->getQuery()
+            ->execute();
+    }
 }

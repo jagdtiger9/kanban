@@ -286,6 +286,36 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
         ));
     }
 
+    public function testFindByAssigneeReturnsOnlyAssignedCardsAcrossColumns(): void
+    {
+        $column = $this->column();
+        $otherColumn = Column::create(Uuid::uuid4(), $column->boardId(), 'Done', 1);
+        $this->columns->save($otherColumn);
+        $user = User::create(Uuid::uuid4(), 'frank@example.com', 'hash', 'Frank');
+        $otherUser = User::create(Uuid::uuid4(), 'grace@example.com', 'hash', 'Grace');
+        $this->users->save($user);
+        $this->users->save($otherUser);
+
+        $assignedA = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'A', '', 0);
+        $assignedA->assign($user);
+        $assignedB = Card::create(Uuid::uuid4(), $otherColumn->id(), Uuid::uuid4(), 'B', '', 0);
+        $assignedB->assign($user);
+        $unrelated = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'C', '', 1);
+        $unrelated->assign($otherUser);
+        foreach ([$assignedA, $assignedB, $unrelated] as $card) {
+            $this->cards->save($card);
+        }
+        $this->em()->flush();
+        $this->em()->clear();
+
+        $cards = $this->cards->findByAssignee($user->id());
+
+        $titles = array_map(static fn(Card $c): string => $c->title(), $cards);
+        sort($titles);
+        self::assertSame(['A', 'B'], $titles);
+        self::assertSame([], $this->cards->findByAssignee(Uuid::uuid4()));
+    }
+
     private function column(): Column
     {
         $board = Board::create(Uuid::uuid4(), Uuid::uuid4(), 'Board');

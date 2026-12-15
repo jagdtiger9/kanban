@@ -28,4 +28,14 @@ final class DoctrineCardViewRepository extends ServiceEntityRepository implement
     {
         return $this->findOneBy(['userId' => $userId, 'cardId' => $cardId]);
     }
+
+    public function deleteByUser(UuidInterface $userId): void
+    {
+        $this->createQueryBuilder('v')
+            ->delete()
+            ->where('v.userId = :userId')
+            ->setParameter('userId', $userId, 'uuid')
+            ->getQuery()
+            ->execute();
+    }
 }

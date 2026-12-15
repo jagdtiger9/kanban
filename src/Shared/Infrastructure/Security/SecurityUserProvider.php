@@ -34,7 +34,7 @@ final class SecurityUserProvider implements UserProviderInterface
         }
 
         $fresh = $this->userRepository->findById($user->getId());
-        if ($fresh === null) {
+        if ($fresh === null || $fresh->isDeleted()) {
             throw new UserNotFoundException('User no longer exists.');
         }
 

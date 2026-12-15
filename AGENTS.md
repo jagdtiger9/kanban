@@ -70,6 +70,9 @@ setup is unavailable.
 - For multi-step or heavy-logic work, state the plan as a numbered list of discrete steps
   and wait for explicit approval before changing code. Then execute one step at a time and
   wait for approval after each. Single-file, obviously scoped changes need no plan.
+- Task specs and decisions live in a markdown file (`docs/plans/`), not in chat. Claude
+  drafts and maintains the file with small edits — never full rewrites. Chat keeps only
+  short prompts and one-line progress, so `/clear` between steps loses nothing.
 - Keep the working context small: never keep copied debug, trace, log, SQL, or HTML output
   in the conversation — write it to a temp file and report the conclusion or a one-line
   summary. Read files in ranges and summarize rather than dumping them.

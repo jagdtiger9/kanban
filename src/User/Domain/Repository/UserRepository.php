@@ -27,6 +27,7 @@ interface UserRepository
     /**
      * Case-insensitive substring match on email or display name,
      * ordered by display name, capped at 20 results.
+     * Deleted users are never matched.
      *
      * @return list<User>
      */

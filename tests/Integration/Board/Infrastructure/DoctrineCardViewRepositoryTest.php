@@ -63,4 +63,23 @@ final class DoctrineCardViewRepositoryTest extends DatabaseTestCase
     {
         self::assertNull($this->repo->findByUserAndCard(Uuid::uuid4(), Uuid::uuid4()));
     }
+
+    public function testDeleteByUserRemovesOnlyThatUsersViews(): void
+    {
+        $userId = Uuid::uuid4();
+        $otherUserId = Uuid::uuid4();
+        $cardIdA = Uuid::uuid4();
+        $cardIdB = Uuid::uuid4();
+        $this->repo->save(CardView::create(Uuid::uuid4(), $userId, $cardIdA));
+        $this->repo->save(CardView::create(Uuid::uuid4(), $userId, $cardIdB));
+        $this->repo->save(CardView::create(Uuid::uuid4(), $otherUserId, $cardIdA));
+        $this->em()->flush();
+        $this->em()->clear();
+
+        $this->repo->deleteByUser($userId);
+
+        self::assertNull($this->repo->findByUserAndCard($userId, $cardIdA));
+        self::assertNull($this->repo->findByUserAndCard($userId, $cardIdB));
+        self::assertNotNull($this->repo->findByUserAndCard($otherUserId, $cardIdA));
+    }
 }

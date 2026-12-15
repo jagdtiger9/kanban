@@ -59,6 +59,7 @@ final class DoctrineUserRepository extends ServiceEntityRepository implements Us
 
         return $this->createQueryBuilder('u')
             ->where('LOWER(u.email) LIKE :term OR LOWER(u.displayName) LIKE :term')
+            ->andWhere('u.deletedAt IS NULL')
             ->setParameter('term', $pattern)
             ->orderBy('u.displayName', 'ASC')
             ->setMaxResults(20)

@@ -65,4 +65,14 @@ final class DoctrineCardRepository extends ServiceEntityRepository implements Ca
     {
         return $this->count(['columnId' => $columnId]);
     }
+
+    public function findByAssignee(UuidInterface $userId): array
+    {
+        return $this->createQueryBuilder('c')
+            ->join('c.assignees', 'a')
+            ->where('a.id = :userId')
+            ->setParameter('userId', $userId, 'uuid')
+            ->getQuery()
+            ->getResult();
+    }
 }

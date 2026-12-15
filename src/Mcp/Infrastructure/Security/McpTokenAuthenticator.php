@@ -84,8 +84,8 @@ final class McpTokenAuthenticator extends AbstractAuthenticator implements Authe
 
         return new SelfValidatingPassport(new UserBadge($userId->toString(), function (string $id): SecurityUser {
             $user = $this->userRepository->findById(Uuid::fromString($id));
-            if ($user === null || !$user->isConfirmed()) {
-                throw new UserNotFoundException('MCP token owner is missing or unconfirmed');
+            if ($user === null || !$user->isConfirmed() || $user->isDeleted()) {
+                throw new UserNotFoundException('MCP token owner is missing, unconfirmed or deleted');
             }
 
             return SecurityUser::fromUser($user);

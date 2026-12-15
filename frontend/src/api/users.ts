@@ -21,12 +21,17 @@ export interface AdminUserPayload {
     isNewsMaker: boolean
     confirmed: boolean
     createdAt: string
+    deletedAt: string | null
     avatarVersion: string | null
     avatarColor: string | null
 }
 
 export function listUsers(): Promise<AdminUserPayload[]> {
     return api<AdminUserPayload[]>('/users')
+}
+
+export function deleteUser(id: string): Promise<AdminUserPayload> {
+    return api<AdminUserPayload>(`/users/${id}`, { method: 'DELETE' })
 }
 
 export function confirmUser(id: string): Promise<AdminUserPayload> {

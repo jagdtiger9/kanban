@@ -8,6 +8,7 @@ use Aljerom\SymfonyBoilerplate\CQRS\CommandBus;
 use Aljerom\SymfonyBoilerplate\CQRS\QueryBus;
 use App\Shared\Infrastructure\Security\SecurityUser;
 use App\User\Application\Message\Command\ConfirmUserAccountCommand;
+use App\User\Application\Message\Command\DeleteUserCommand;
 use App\User\Application\Message\Command\DemoteUserFromNewsMakerCommand;
 use App\User\Application\Message\Command\PromoteUserToNewsMakerCommand;
 use App\User\Application\Message\Query\ListUsersQuery;
@@ -74,6 +75,13 @@ final class UserController extends AbstractController
         return $this->json($this->adminUserPayload($this->commandBus->dispatch($command)));
     }
 
+    public function delete(DeleteUserCommand $command, Security $security): JsonResponse
+    {
+        $command->actorId = $this->actorId($security);
+
+        return $this->json($this->adminUserPayload($this->commandBus->dispatch($command)));
+    }
+
     private function actorId(Security $security): string
     {
         $user = $security->getUser();
@@ -85,7 +93,7 @@ final class UserController extends AbstractController
     }
 
     /**
-     * @return array{id: string, email: string, displayName: string, isGlobalAdmin: bool, isNewsMaker: bool, confirmed: bool, createdAt: string, avatarVersion: ?string, avatarColor: ?string}
+     * @return array{id: string, email: string, displayName: string, isGlobalAdmin: bool, isNewsMaker: bool, confirmed: bool, createdAt: string, deletedAt: ?string, avatarVersion: ?string, avatarColor: ?string}
      */
     private function adminUserPayload(User $user): array
     {
@@ -97,6 +105,7 @@ final class UserController extends AbstractController
             'isNewsMaker' => $user->isNewsMaker(),
             'confirmed' => $user->isConfirmed(),
             'createdAt' => $user->createdAt()->format(\DateTimeInterface::ATOM),
+            'deletedAt' => $user->deletedAt()?->format(\DateTimeInterface::ATOM),
             'avatarVersion' => $user->avatarVersion(),
             'avatarColor' => $user->avatarColor(),
         ];

@@ -48,4 +48,20 @@ final class DoctrineMcpTokenRepositoryTest extends DatabaseTestCase
         self::assertTrue($found->matches('new', new \DateTimeImmutable('2026-12-15')));
         self::assertFalse($found->matches('old', new \DateTimeImmutable('2026-11-30')));
     }
+
+    public function testRemoveDeletesOnlyThatUsersToken(): void
+    {
+        $repository = $this->repo(McpTokenRepository::class);
+        $userId = Uuid::uuid4();
+        $otherUserId = Uuid::uuid4();
+        $repository->save(new McpToken($userId, McpToken::hashSecret('secret'), new \DateTimeImmutable('2026-12-01')));
+        $repository->save(new McpToken($otherUserId, McpToken::hashSecret('secret'), new \DateTimeImmutable('2026-12-01')));
+        $this->em()->flush();
+        $this->em()->clear();
+
+        $repository->remove($userId);
+
+        self::assertNull($repository->findByUser($userId));
+        self::assertNotNull($repository->findByUser($otherUserId));
+    }
 }

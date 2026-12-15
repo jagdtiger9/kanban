@@ -79,6 +79,24 @@ final class DoctrineUserRepositoryTest extends DatabaseTestCase
         self::assertSame([], $this->repo->findBySearchTerm('  '));
     }
 
+    public function testFindBySearchTermExcludesDeletedUsers(): void
+    {
+        $alive = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice Cooper');
+        $deleted = User::create(Uuid::uuid4(), 'dave@example.com', 'hash', 'Dave Grohl');
+        $deleted->delete();
+        $this->repo->save($alive);
+        $this->repo->save($deleted);
+        $this->em()->flush();
+        $this->em()->clear();
+
+        self::assertSame([], $this->repo->findBySearchTerm('dave'));
+        self::assertSame([], $this->repo->findBySearchTerm('grohl'));
+
+        $bySharedEmail = $this->repo->findBySearchTerm('example.com');
+        self::assertCount(1, $bySharedEmail);
+        self::assertTrue($bySharedEmail[0]->id()->equals($alive->id()));
+    }
+
     public function testFindByConfirmationTokenHash(): void
     {
         $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');

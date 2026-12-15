@@ -28,4 +28,14 @@ final class DoctrineProjectViewRepository extends ServiceEntityRepository implem
     {
         return $this->findOneBy(['userId' => $userId, 'projectId' => $projectId]);
     }
+
+    public function deleteByUser(UuidInterface $userId): void
+    {
+        $this->createQueryBuilder('v')
+            ->delete()
+            ->where('v.userId = :userId')
+            ->setParameter('userId', $userId, 'uuid')
+            ->getQuery()
+            ->execute();
+    }
 }

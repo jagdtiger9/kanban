@@ -2,12 +2,14 @@
 import { onMounted, ref } from 'vue'
 import Button from 'primevue/button'
 import ToggleSwitch from 'primevue/toggleswitch'
+import { useConfirm } from 'primevue/useconfirm'
 import { ApiError } from '../api/client'
-import { confirmUser, demoteNewsMaker, listUsers, promoteNewsMaker } from '../api/users'
+import { confirmUser, deleteUser, demoteNewsMaker, listUsers, promoteNewsMaker } from '../api/users'
 import type { AdminUserPayload } from '../api/users'
 import { useAuthStore } from '../stores/auth'
 
 const auth = useAuthStore()
+const confirm = useConfirm()
 
 const users = ref<AdminUserPayload[]>([])
 const loading = ref(true)
@@ -50,6 +52,16 @@ function setNewsMaker(user: AdminUserPayload, enabled: boolean): Promise<void> {
     return run(user, enabled ? promoteNewsMaker : demoteNewsMaker)
 }
 
+function askDeleteUser(user: AdminUserPayload): void {
+    confirm.require({
+        header: 'Delete user',
+        message: `Delete “${user.displayName}”? Their cards, comments, files and projects stay on the board. They will no longer be able to log in.`,
+        acceptProps: { label: 'Delete', severity: 'danger' },
+        rejectProps: { label: 'Cancel', severity: 'secondary' },
+        accept: () => run(user, deleteUser),
+    })
+}
+
 onMounted(load)
 </script>
 
@@ -58,7 +70,7 @@ onMounted(load)
         <div class="mx-auto max-w-3xl">
             <div class="mb-6">
                 <h1 class="text-xl font-semibold">Users</h1>
-                <p class="mt-1 text-muted">Confirm accounts and manage news makers.</p>
+                <p class="mt-1 text-muted">Confirm or delete accounts and manage news makers.</p>
             </div>
 
             <p v-if="error"
@@ -92,7 +104,13 @@ onMounted(load)
                                     >
                                         admin
                                     </span>
-                                <span class="flex items-center gap-1.5 text-[10px] font-medium text-muted">
+                                <span
+                                        v-if="user.deletedAt !== null"
+                                        class="rounded-full bg-danger/15 px-1.5 py-0.5 text-[10px] font-medium text-danger-text"
+                                    >
+                                        deleted
+                                    </span>
+                                <span v-if="user.deletedAt === null" class="flex items-center gap-1.5 text-[10px] font-medium text-muted">
                                         <ToggleSwitch
                                             aria-label="News maker"
                                             :model-value="user.isNewsMaker"
@@ -118,12 +136,21 @@ onMounted(load)
                         <td class="px-3 py-2.5 sm:px-4">
                             <div v-if="user.id !== auth.user?.id" class="flex justify-end gap-2">
                                 <Button
-                                    v-if="!user.confirmed"
+                                    v-if="!user.confirmed && user.deletedAt === null"
                                     text
                                     size="small"
                                     :disabled="busyUserId === user.id"
                                     label="Confirm"
                                     @click="confirmAccount(user)"
+                                />
+                                <Button
+                                    v-if="user.deletedAt === null"
+                                    text
+                                    size="small"
+                                    severity="danger"
+                                    :disabled="busyUserId === user.id"
+                                    label="Delete"
+                                    @click="askDeleteUser(user)"
                                 />
                             </div>
                         </td>

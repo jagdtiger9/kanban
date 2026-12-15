@@ -22,4 +22,9 @@ final class InMemoryMcpTokenRepository implements McpTokenRepository
     {
         return $this->tokens[$userId->toString()] ?? null;
     }
+
+    public function remove(UuidInterface $userId): void
+    {
+        unset($this->tokens[$userId->toString()]);
+    }
 }

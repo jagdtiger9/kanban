@@ -1036,14 +1036,27 @@ function formatTime(iso: string): string {
                     <template v-if="!isSticker">
                         <Divider class="my-4"/>
                         <div>
-                            <div class="flex flex-wrap gap-1">
-                                <button
-                                    v-for="option in SCHEDULE_MODES" :key="option.value"
-                                    type="button"
-                                    class="cursor-pointer rounded-full border px-2.5 py-1 text-sm transition-colors"
-                                    :class="scheduleMode === option.value ? 'border-brand bg-brand/15 font-medium text-brand-text' : 'border-line-strong text-muted hover:border-line-emphasis hover:text-body'"
-                                    @click="changeScheduleMode(option.value)">{{ option.label }}
-                                </button>
+                            <div class="flex justify-between">
+                                <div class="flex flex-wrap gap-1">
+                                    <button
+                                        v-for="option in SCHEDULE_MODES" :key="option.value"
+                                        type="button"
+                                        class="cursor-pointer rounded-full border px-2.5 py-1 text-sm transition-colors"
+                                        :class="scheduleMode === option.value ? 'border-brand bg-brand/15 font-medium text-brand-text' : 'border-line-strong text-muted hover:border-line-emphasis hover:text-body'"
+                                        @click="changeScheduleMode(option.value)">{{ option.label }}
+                                    </button>
+                                </div>
+
+                                <div class="flex items-center gap-2">
+                                    <Button
+                                        label="Save"
+                                        size="small"
+                                        outlined
+                                        :severity="scheduleChanged ? 'primary' : 'secondary'"
+                                        :disabled="!scheduleChanged || scheduleSaving"
+                                        @click="saveSchedule"/>
+                                    <span v-if="scheduleSaving" class="text-xs text-faint">Saving…</span>
+                                </div>
                             </div>
                             <template v-if="recurrence !== null">
                                 <div class="mt-2">
@@ -1075,8 +1088,8 @@ function formatTime(iso: string): string {
                                 </div>
                                 <div class="mt-4 flex items-center gap-2">
                                     <TimePicker input-class="w-30"
-                                        :model-value="timeDraft"
-                                        @update:model-value="onTimeChange"/>
+                                                :model-value="timeDraft"
+                                                @update:model-value="onTimeChange"/>
                                     <p class="text-xs text-faint">{{ timeHint }}</p>
                                 </div>
                                 <div class="mt-2 flex flex-wrap gap-1">
@@ -1097,16 +1110,6 @@ function formatTime(iso: string): string {
                                     show-icon
                                     show-clear
                                     @update:model-value="onDueChange"/>
-                            </div>
-                            <div class="mt-3 flex items-center gap-2">
-                                <Button
-                                    label="Save"
-                                    size="small"
-                                    outlined
-                                    :severity="scheduleChanged ? 'primary' : 'secondary'"
-                                    :disabled="!scheduleChanged || scheduleSaving"
-                                    @click="saveSchedule"/>
-                                <span v-if="scheduleSaving" class="text-xs text-faint">Saving…</span>
                             </div>
                         </div>
                     </template>

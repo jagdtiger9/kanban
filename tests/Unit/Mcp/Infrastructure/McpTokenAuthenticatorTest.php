@@ -10,6 +10,7 @@ use App\Mcp\Domain\ValueObject\McpTokenFormat;
 use App\Mcp\Infrastructure\Security\McpTokenAuthenticator;
 use App\Shared\Application\Security\AccessTokenVerifier;
 use App\Tests\Unit\Mcp\Application\InMemoryMcpTokenRepository;
+use App\User\Domain\Entity\User;
 use App\User\Domain\Repository\UserRepository;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
@@ -20,6 +21,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
+use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 
 final class McpTokenAuthenticatorTest extends TestCase
@@ -105,6 +107,23 @@ final class McpTokenAuthenticatorTest extends TestCase
         $this->authenticator([])->authenticate($this->request('oauth-access-token'));
     }
 
+    public function testDeletedUserTokenOwnerIsRefused(): void
+    {
+        $userId = Uuid::uuid4();
+        $oauth = new RecordingAccessTokenVerifier($userId);
+        $user = User::create($userId, 'alice@example.com', 'hash', 'Alice');
+        $user->confirmAccount();
+        $user->delete();
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->method('findById')->willReturn($user);
+
+        $passport = $this->authenticator([$oauth], userRepository: $userRepository)
+            ->authenticate($this->request('oauth-access-token'));
+
+        $this->expectException(UserNotFoundException::class);
+        $passport->getUser();
+    }
+
     private function request(string $token): Request
     {
         return Request::create('https://kanban.example/api/mcp', 'POST', server: ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
@@ -113,8 +132,11 @@ final class McpTokenAuthenticatorTest extends TestCase
     /**
      * @param list<AccessTokenVerifier> $accessTokenVerifiers
      */
-    private function authenticator(array $accessTokenVerifiers, ?InMemoryMcpTokenRepository $repository = null): McpTokenAuthenticator
-    {
+    private function authenticator(
+        array $accessTokenVerifiers,
+        ?InMemoryMcpTokenRepository $repository = null,
+        ?UserRepository $userRepository = null,
+    ): McpTokenAuthenticator {
         $limiter = static fn(string $id): RateLimiterFactory => new RateLimiterFactory(
             ['id' => $id, 'policy' => 'fixed_window', 'limit' => 100, 'interval' => '1 minute'],
             new InMemoryStorage(),
@@ -123,7 +145,7 @@ final class McpTokenAuthenticatorTest extends TestCase
         return new McpTokenAuthenticator(
             new McpTokenVerifier($repository ?? new InMemoryMcpTokenRepository(), new MockClock('2026-11-28')),
             $accessTokenVerifiers,
-            $this->createStub(UserRepository::class),
+            $userRepository ?? $this->createStub(UserRepository::class),
             $limiter('requests'),
             $limiter('failed'),
         );

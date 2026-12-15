@@ -12,4 +12,6 @@ interface ProjectViewRepository
     public function save(ProjectView $view): void;
 
     public function findByUserAndProject(UuidInterface $userId, UuidInterface $projectId): ?ProjectView;
+
+    public function deleteByUser(UuidInterface $userId): void;
 }

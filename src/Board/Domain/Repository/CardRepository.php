@@ -29,4 +29,7 @@ interface CardRepository
     public function findActiveByColumns(array $columnIds, bool $recurringOnly = false): array;
 
     public function countByColumn(UuidInterface $columnId): int;
+
+    /** @return list<Card> where the user is an assignee, any state */
+    public function findByAssignee(UuidInterface $userId): array;
 }

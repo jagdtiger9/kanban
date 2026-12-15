@@ -12,4 +12,6 @@ interface CardViewRepository
     public function save(CardView $view): void;
 
     public function findByUserAndCard(UuidInterface $userId, UuidInterface $cardId): ?CardView;
+
+    public function deleteByUser(UuidInterface $userId): void;
 }

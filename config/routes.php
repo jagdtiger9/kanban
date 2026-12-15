@@ -226,6 +226,11 @@ $config = Routes::config([
         'controller' => [UserController::class, 'demoteNewsMaker'],
         'methods' => ['DELETE'],
     ],
+    'api_user_delete' => [
+        'path' => '/api/users/{userId}',
+        'controller' => [UserController::class, 'delete'],
+        'methods' => ['DELETE'],
+    ],
     'api_news_list' => [
         'path' => '/api/news',
         'controller' => [NewsController::class, 'list'],

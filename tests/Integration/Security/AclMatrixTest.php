@@ -315,6 +315,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_user_confirm' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200],
             'api_user_promote_news_maker' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403],
             'api_user_demote_news_maker' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403],
+            'api_user_delete' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403],
         ];
     }
 
@@ -655,6 +656,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_user_confirm' => ['POST', "/api/users/$candidateId/confirm", null],
             'api_user_promote_news_maker' => ['POST', "/api/users/$candidateId/news-maker", null],
             'api_user_demote_news_maker' => ['DELETE', "/api/users/$candidateId/news-maker", null],
+            'api_user_delete' => ['DELETE', "/api/users/$candidateId", null],
         ];
     }
 }

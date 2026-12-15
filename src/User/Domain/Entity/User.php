@@ -82,6 +82,9 @@ final class User implements DomainEventAwareInterface
     #[ORM\Column(type: 'datetimetz_micro', columnDefinition: 'TIMESTAMP(6) WITH TIME ZONE', nullable: true)]
     private ?\DateTimeImmutable $telegramLinkTokenExpiresAt;
 
+    #[ORM\Column(type: 'datetimetz_micro', columnDefinition: 'TIMESTAMP(6) WITH TIME ZONE', nullable: true)]
+    private ?\DateTimeImmutable $deletedAt;
+
     private function __construct(
         UuidInterface $id,
         string $email,
@@ -108,6 +111,7 @@ final class User implements DomainEventAwareInterface
         $this->dndTo = null;
         $this->telegramLinkTokenHash = null;
         $this->telegramLinkTokenExpiresAt = null;
+        $this->deletedAt = null;
     }
 
     public static function create(
@@ -362,6 +366,25 @@ final class User implements DomainEventAwareInterface
         return $this->telegramLinkTokenExpiresAt;
     }
 
+    public function deletedAt(): ?\DateTimeImmutable
+    {
+        return $this->deletedAt;
+    }
+
+    public function isDeleted(): bool
+    {
+        return $this->deletedAt !== null;
+    }
+
+    public function delete(): void
+    {
+        if ($this->isDeleted()) {
+            return;
+        }
+
+        $this->deletedAt = new \DateTimeImmutable();
+    }
+
     public function beginEmailConfirmation(string $tokenHash, \DateTimeImmutable $expiresAt): void
     {
         if ($this->isConfirmed()) {
@@ -383,6 +406,16 @@ final class User implements DomainEventAwareInterface
 
         $this->telegramLinkTokenHash = $tokenHash;
         $this->telegramLinkTokenExpiresAt = $expiresAt;
+    }
+
+    public function removeTelegramLink(): void
+    {
+        if ($this->telegramLinkTokenHash === null && $this->telegramLinkTokenExpiresAt === null) {
+            return;
+        }
+
+        $this->telegramLinkTokenHash = null;
+        $this->telegramLinkTokenExpiresAt = null;
     }
 
     public function confirmWithToken(string $tokenHash, \DateTimeImmutable $now): void

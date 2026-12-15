@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\OAuth\Domain\Repository;
 
 use App\OAuth\Domain\Entity\AuthorizationCode;
+use Ramsey\Uuid\UuidInterface;
 
 interface AuthorizationCodeRepository
 {
@@ -18,4 +19,7 @@ interface AuthorizationCodeRepository
 
     /** @return int how many were deleted */
     public function deleteCreatedBefore(\DateTimeImmutable $moment): int;
+
+    /** @return int how many were deleted */
+    public function deleteByUser(UuidInterface $userId): int;
 }

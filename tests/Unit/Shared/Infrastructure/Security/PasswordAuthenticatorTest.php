@@ -52,6 +52,33 @@ final class PasswordAuthenticatorTest extends TestCase
         self::assertSame('alice@example.com', $passport->getUser()->getUserIdentifier());
     }
 
+    public function testDeletedUserWithValidPasswordIsRejected(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $user->confirmAccount();
+        $user->delete();
+        $authenticator = $this->authenticator($user, passwordValid: true);
+
+        $this->expectException(CustomUserMessageAuthenticationException::class);
+        $this->expectExceptionMessage('This account has been deleted.');
+
+        $authenticator->authenticate($this->loginRequest());
+    }
+
+    public function testDeletedUserWithWrongPasswordGetsGenericError(): void
+    {
+        // wrong password must not reveal the account exists but is deleted
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $user->confirmAccount();
+        $user->delete();
+        $authenticator = $this->authenticator($user, passwordValid: false);
+
+        $this->expectException(CustomUserMessageAuthenticationException::class);
+        $this->expectExceptionMessage('Invalid credentials');
+
+        $authenticator->authenticate($this->loginRequest());
+    }
+
     public function testUnknownEmailIsRejected(): void
     {
         $authenticator = $this->authenticator(null, passwordValid: true);

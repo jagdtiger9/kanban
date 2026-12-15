@@ -42,4 +42,23 @@ final class DoctrineProjectViewRepositoryTest extends DatabaseTestCase
     {
         self::assertNull($this->repo->findByUserAndProject(Uuid::uuid4(), Uuid::uuid4()));
     }
+
+    public function testDeleteByUserRemovesOnlyThatUsersViews(): void
+    {
+        $userId = Uuid::uuid4();
+        $otherUserId = Uuid::uuid4();
+        $projectIdA = Uuid::uuid4();
+        $projectIdB = Uuid::uuid4();
+        $this->repo->save(ProjectView::create(Uuid::uuid4(), $userId, $projectIdA));
+        $this->repo->save(ProjectView::create(Uuid::uuid4(), $userId, $projectIdB));
+        $this->repo->save(ProjectView::create(Uuid::uuid4(), $otherUserId, $projectIdA));
+        $this->em()->flush();
+        $this->em()->clear();
+
+        $this->repo->deleteByUser($userId);
+
+        self::assertNull($this->repo->findByUserAndProject($userId, $projectIdA));
+        self::assertNull($this->repo->findByUserAndProject($userId, $projectIdB));
+        self::assertNotNull($this->repo->findByUserAndProject($otherUserId, $projectIdA));
+    }
 }

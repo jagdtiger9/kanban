@@ -13,4 +13,6 @@ interface McpTokenRepository
     public function save(McpToken $token): void;
 
     public function findByUser(UuidInterface $userId): ?McpToken;
+
+    public function remove(UuidInterface $userId): void;
 }
