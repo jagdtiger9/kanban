@@ -32,4 +32,10 @@ interface CardRepository
 
     /** @return list<Card> where the user is an assignee, any state */
     public function findByAssignee(UuidInterface $userId): array;
+
+    /** Anonymizes every card created by the user, in one UPDATE. */
+    public function nullifyCreator(UuidInterface $userId): void;
+
+    /** @return list<Card> the user's unpublished cards, any state */
+    public function findDraftsByCreator(UuidInterface $userId): array;
 }

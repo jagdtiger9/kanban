@@ -231,6 +231,11 @@ $config = Routes::config([
         'controller' => [UserController::class, 'delete'],
         'methods' => ['DELETE'],
     ],
+    'api_user_purge' => [
+        'path' => '/api/users/{userId}/purge',
+        'controller' => [UserController::class, 'purge'],
+        'methods' => ['POST'],
+    ],
     'api_news_list' => [
         'path' => '/api/news',
         'controller' => [NewsController::class, 'list'],

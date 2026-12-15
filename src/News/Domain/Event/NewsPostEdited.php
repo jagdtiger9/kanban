@@ -13,7 +13,7 @@ final class NewsPostEdited implements DomainEventInterface
 
     public function __construct(
         public string $newsPostId,
-        public string $authorId,
+        public ?string $authorId,
     ) {
         $this->initEvent($newsPostId, $authorId);
     }

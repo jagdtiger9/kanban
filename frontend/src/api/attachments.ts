@@ -4,7 +4,7 @@ export interface AttachmentPayload {
     id: string
     cardId: string
     commentId: string | null
-    uploaderId: string
+    uploaderId: string | null
     name: string
     mimeType: string
     sizeBytes: number

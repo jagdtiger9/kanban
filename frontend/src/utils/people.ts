@@ -1,5 +1,9 @@
 export type CardRole = 'creator' | 'assignee' | 'executor'
 
+export const DELETED_USER_NAME = 'Deleted user'
+
+const DELETED_CREATOR_ID = '__deleted_creator__'
+
 export interface CardPerson {
     id: string
     name: string | null
@@ -53,17 +57,25 @@ export function avatarColor(userId: string): string {
 }
 
 export function buildCardPeople(
-    creatorId: string,
+    creatorId: string | null,
     assigneeIds: string[],
     memberNames: Map<string, string>,
 ): CardPerson[] {
     const people = new Map<string, CardPerson>()
 
-    people.set(creatorId, {
-        id: creatorId,
-        name: memberNames.get(creatorId) ?? null,
-        roles: ['creator'],
-    })
+    if (creatorId === null) {
+        people.set(DELETED_CREATOR_ID, {
+            id: DELETED_CREATOR_ID,
+            name: DELETED_USER_NAME,
+            roles: ['creator'],
+        })
+    } else {
+        people.set(creatorId, {
+            id: creatorId,
+            name: memberNames.get(creatorId) ?? null,
+            roles: ['creator'],
+        })
+    }
 
     for (const userId of assigneeIds) {
         const existing = people.get(userId)

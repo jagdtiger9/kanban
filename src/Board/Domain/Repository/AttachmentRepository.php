@@ -29,4 +29,7 @@ interface AttachmentRepository
     public function allStorageKeys(): array;
 
     public function remove(Attachment $attachment): void;
+
+    /** Anonymizes every attachment uploaded by the user, in one UPDATE. */
+    public function nullifyUploader(UuidInterface $userId): void;
 }

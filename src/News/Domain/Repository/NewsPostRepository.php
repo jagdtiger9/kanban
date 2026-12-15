@@ -21,4 +21,7 @@ interface NewsPostRepository
     public function findPage(int $page, int $perPage): array;
 
     public function remove(NewsPost $newsPost): void;
+
+    /** Anonymizes every post authored by the user, in one UPDATE. */
+    public function nullifyAuthor(UuidInterface $userId): void;
 }

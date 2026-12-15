@@ -85,6 +85,16 @@ final class DoctrineOAuthTokenRepository extends ServiceEntityRepository impleme
             ->execute();
     }
 
+    public function deleteByUser(UuidInterface $userId): int
+    {
+        return (int)$this->createQueryBuilder('t')
+            ->delete()
+            ->where('t.userId = :userId')
+            ->setParameter('userId', $userId, 'uuid')
+            ->getQuery()
+            ->execute();
+    }
+
     private function findOneForUpdate(string $field, string $hash): ?OAuthToken
     {
         /** @var OAuthToken|null $token */

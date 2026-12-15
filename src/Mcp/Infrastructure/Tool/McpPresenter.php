@@ -40,7 +40,7 @@ final class McpPresenter
             ),
             // the one person doing the card; may differ from the assignees
             'executor' => $executor,
-            'creatorId' => (string)$card->creatorId(),
+            'creatorId' => $card->creatorId()?->toString(),
             'updatedAt' => $card->updatedAt()->format(\DateTimeInterface::ATOM),
             'archived' => $card->isArchived(),
             // opens the board with this card's dialog, ready to share with the user

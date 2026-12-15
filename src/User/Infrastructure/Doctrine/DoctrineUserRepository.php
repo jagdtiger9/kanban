@@ -24,6 +24,11 @@ final class DoctrineUserRepository extends ServiceEntityRepository implements Us
         $this->getEntityManager()->persist($user);
     }
 
+    public function remove(User $user): void
+    {
+        $this->getEntityManager()->remove($user);
+    }
+
     public function findById(UuidInterface $id): ?User
     {
         return $this->findOneBy(['id' => $id]);

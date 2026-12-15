@@ -4,7 +4,7 @@ import Button from 'primevue/button'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { useConfirm } from 'primevue/useconfirm'
 import { ApiError } from '../api/client'
-import { confirmUser, deleteUser, demoteNewsMaker, listUsers, promoteNewsMaker } from '../api/users'
+import { confirmUser, deleteUser, demoteNewsMaker, listUsers, promoteNewsMaker, purgeUser } from '../api/users'
 import type { AdminUserPayload } from '../api/users'
 import { useAuthStore } from '../stores/auth'
 
@@ -59,6 +59,29 @@ function askDeleteUser(user: AdminUserPayload): void {
         acceptProps: { label: 'Delete', severity: 'danger' },
         rejectProps: { label: 'Cancel', severity: 'secondary' },
         accept: () => run(user, deleteUser),
+    })
+}
+
+async function runPurge(user: AdminUserPayload): Promise<void> {
+    busyUserId.value = user.id
+    error.value = null
+    try {
+        await purgeUser(user.id)
+        users.value = users.value.filter((u) => u.id !== user.id)
+    } catch (e) {
+        error.value = e instanceof ApiError ? e.message : 'Something went wrong'
+    } finally {
+        busyUserId.value = null
+    }
+}
+
+function askPurgeUser(user: AdminUserPayload): void {
+    confirm.require({
+        header: 'Purge user',
+        message: `Permanently delete “${user.displayName}” and erase all their data from the board? This cannot be undone.`,
+        acceptProps: { label: 'Purge', severity: 'danger' },
+        rejectProps: { label: 'Cancel', severity: 'secondary' },
+        accept: () => runPurge(user),
     })
 }
 
@@ -151,6 +174,15 @@ onMounted(load)
                                     :disabled="busyUserId === user.id"
                                     label="Delete"
                                     @click="askDeleteUser(user)"
+                                />
+                                <Button
+                                    v-if="user.deletedAt !== null"
+                                    text
+                                    size="small"
+                                    severity="danger"
+                                    :disabled="busyUserId === user.id"
+                                    label="Purge"
+                                    @click="askPurgeUser(user)"
                                 />
                             </div>
                         </td>

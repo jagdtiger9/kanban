@@ -44,4 +44,13 @@ final class DoctrineNewsPostRepository extends ServiceEntityRepository implement
     {
         $this->getEntityManager()->remove($newsPost);
     }
+
+    public function nullifyAuthor(UuidInterface $userId): void
+    {
+        $this->getEntityManager()->createQuery(
+            'UPDATE ' . NewsPost::class . ' n SET n.authorId = NULL WHERE n.authorId = :userId',
+        )
+            ->setParameter('userId', $userId, 'uuid')
+            ->execute();
+    }
 }

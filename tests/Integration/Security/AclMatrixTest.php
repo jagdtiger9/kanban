@@ -316,6 +316,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_user_promote_news_maker' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403],
             'api_user_demote_news_maker' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403],
             'api_user_delete' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403],
+            'api_user_purge' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 204, 'news' => 403],
         ];
     }
 
@@ -385,7 +386,7 @@ final class AclMatrixTest extends DatabaseTestCase
      * with no project membership; news holds the news-maker role; outsider has no
      * access at all; candidate is unconfirmed with a pending token.
      *
-     * @return array{users: array<string, User>, projectId: string, columnId: string, column2Id: string, stickerColumnId: string, labelId: string, cardId: string, archivedCardId: string, stickerCardId: string, draftCardId: string, checklistItemId: string, commentId: string, newsPostId: string, fileAttachmentId: string, thumbnailAttachmentId: string, commentAttachmentId: string, confirmationToken: string}
+     * @return array{users: array<string, User>, projectId: string, columnId: string, column2Id: string, stickerColumnId: string, labelId: string, cardId: string, archivedCardId: string, stickerCardId: string, draftCardId: string, checklistItemId: string, commentId: string, newsPostId: string, fileAttachmentId: string, thumbnailAttachmentId: string, commentAttachmentId: string, confirmationToken: string, purgeTargetId: string}
      */
     private function seedFixture(): array
     {
@@ -412,6 +413,10 @@ final class AclMatrixTest extends DatabaseTestCase
             $usersRepo->save($user);
             $users[$name] = $user;
         }
+
+        $purgeTarget = User::create(Uuid::uuid4(), 'purged@acl.test', $passwordHash, 'Purged');
+        $purgeTarget->delete();
+        $usersRepo->save($purgeTarget);
 
         $project = Project::create(Uuid::uuid4(), 'ACL project');
         $this->repo(ProjectRepository::class)->save($project);
@@ -525,11 +530,12 @@ final class AclMatrixTest extends DatabaseTestCase
             'thumbnailAttachmentId' => (string)$imageAttachment->id(),
             'commentAttachmentId' => (string)$commentAttachment->id(),
             'confirmationToken' => $confirmationToken,
+            'purgeTargetId' => (string)$purgeTarget->id(),
         ];
     }
 
     /**
-     * @param array{users: array<string, User>, projectId: string, columnId: string, column2Id: string, stickerColumnId: string, labelId: string, cardId: string, archivedCardId: string, stickerCardId: string, draftCardId: string, checklistItemId: string, commentId: string, newsPostId: string, fileAttachmentId: string, thumbnailAttachmentId: string, commentAttachmentId: string, confirmationToken: string} $fx
+     * @param array{users: array<string, User>, projectId: string, columnId: string, column2Id: string, stickerColumnId: string, labelId: string, cardId: string, archivedCardId: string, stickerCardId: string, draftCardId: string, checklistItemId: string, commentId: string, newsPostId: string, fileAttachmentId: string, thumbnailAttachmentId: string, commentAttachmentId: string, confirmationToken: string, purgeTargetId: string} $fx
      *
      * @return array<string, array{0: string, 1: string, 2: array<string, mixed>|null, 3?: array<string, UploadedFile>}>
      */
@@ -544,6 +550,7 @@ final class AclMatrixTest extends DatabaseTestCase
         $memberId = (string)$fx['users']['member']->id();
         $otherId = (string)$fx['users']['other']->id();
         $candidateId = (string)$fx['users']['candidate']->id();
+        $purgeTargetId = $fx['purgeTargetId'];
 
         return [
             'api_projects_list' => ['GET', '/api/projects', null],
@@ -657,6 +664,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_user_promote_news_maker' => ['POST', "/api/users/$candidateId/news-maker", null],
             'api_user_demote_news_maker' => ['DELETE', "/api/users/$candidateId/news-maker", null],
             'api_user_delete' => ['DELETE', "/api/users/$candidateId", null],
+            'api_user_purge' => ['POST', "/api/users/$purgeTargetId/purge", null],
         ];
     }
 }

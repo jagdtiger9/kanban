@@ -95,4 +95,26 @@ final class DoctrineColumnDailySettingRepositoryTest extends DatabaseTestCase
         $this->repo->save(ColumnDailySetting::create(Uuid::uuid4(), $userId, $columnId, DailyTasksMode::Assigned));
         $this->em()->flush();
     }
+
+    public function testDeleteByUserRemovesOnlyThatUsersSettings(): void
+    {
+        $userId = Uuid::uuid4();
+        $otherUserId = Uuid::uuid4();
+        $this->repo->save(ColumnDailySetting::create(Uuid::uuid4(), $userId, Uuid::uuid4(), DailyTasksMode::All));
+        $this->repo->save(ColumnDailySetting::create(Uuid::uuid4(), $userId, Uuid::uuid4(), DailyTasksMode::Assigned));
+        $this->repo->save(ColumnDailySetting::create(Uuid::uuid4(), $otherUserId, Uuid::uuid4(), DailyTasksMode::All));
+        $this->em()->flush();
+        $this->em()->clear();
+
+        $deleted = $this->repo->deleteByUser($userId);
+
+        self::assertSame(2, $deleted);
+        self::assertSame([], $this->repo->findByUser($userId));
+        self::assertCount(1, $this->repo->findByUser($otherUserId));
+    }
+
+    public function testDeleteByUserReturnsZeroForUnknownUser(): void
+    {
+        self::assertSame(0, $this->repo->deleteByUser(Uuid::uuid4()));
+    }
 }

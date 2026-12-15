@@ -38,4 +38,14 @@ final class DoctrineColumnDailySettingRepository extends ServiceEntityRepository
     {
         $this->getEntityManager()->remove($setting);
     }
+
+    public function deleteByUser(UuidInterface $userId): int
+    {
+        return (int)$this->createQueryBuilder('s')
+            ->delete()
+            ->where('s.userId = :userId')
+            ->setParameter('userId', $userId, 'uuid')
+            ->getQuery()
+            ->execute();
+    }
 }

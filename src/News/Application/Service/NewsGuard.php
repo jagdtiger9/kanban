@@ -29,7 +29,7 @@ final class NewsGuard
 
     public function requireAuthorOrGlobalAdmin(NewsPost $newsPost, UuidInterface $actorId): void
     {
-        if ($newsPost->authorId()->equals($actorId)) {
+        if ($newsPost->authorId()?->equals($actorId) === true) {
             return;
         }
 

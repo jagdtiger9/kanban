@@ -42,4 +42,7 @@ interface OAuthTokenRepository
 
     /** @return int how many were deleted: revoked, or with an expired refresh token */
     public function deleteInactive(\DateTimeImmutable $now): int;
+
+    /** @return int how many of the user's tokens were deleted */
+    public function deleteByUser(UuidInterface $userId): int;
 }

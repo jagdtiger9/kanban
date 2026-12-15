@@ -11,12 +11,14 @@ use App\User\Application\Message\Command\ConfirmUserAccountCommand;
 use App\User\Application\Message\Command\DeleteUserCommand;
 use App\User\Application\Message\Command\DemoteUserFromNewsMakerCommand;
 use App\User\Application\Message\Command\PromoteUserToNewsMakerCommand;
+use App\User\Application\Message\Command\PurgeUserCommand;
 use App\User\Application\Message\Query\ListUsersQuery;
 use App\User\Application\Message\Query\SearchUsersQuery;
 use App\User\Domain\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 final class UserController extends AbstractController
 {
@@ -80,6 +82,14 @@ final class UserController extends AbstractController
         $command->actorId = $this->actorId($security);
 
         return $this->json($this->adminUserPayload($this->commandBus->dispatch($command)));
+    }
+
+    public function purge(PurgeUserCommand $command, Security $security): Response
+    {
+        $command->actorId = $this->actorId($security);
+        $this->commandBus->dispatch($command);
+
+        return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
     private function actorId(Security $security): string

@@ -11,6 +11,8 @@ interface UserRepository
 {
     public function save(User $user): void;
 
+    public function remove(User $user): void;
+
     public function findById(UuidInterface $id): ?User;
 
     public function findByEmail(string $email): ?User;

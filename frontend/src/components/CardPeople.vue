@@ -6,7 +6,7 @@ import { avatarColor, buildCardPeople, roleLabel, type CardPerson } from '../uti
 
 const props = defineProps<{
     cardTitle: string
-    creatorId: string
+    creatorId: string | null
     executorId: string | null
     assigneeIds: string[]
     memberNames: Map<string, string>

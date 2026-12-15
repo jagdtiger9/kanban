@@ -82,4 +82,13 @@ final class DoctrineAttachmentRepository extends ServiceEntityRepository impleme
     {
         $this->getEntityManager()->remove($attachment);
     }
+
+    public function nullifyUploader(UuidInterface $userId): void
+    {
+        $this->getEntityManager()->createQuery(
+            'UPDATE ' . Attachment::class . ' a SET a.uploaderId = NULL WHERE a.uploaderId = :userId',
+        )
+            ->setParameter('userId', $userId, 'uuid')
+            ->execute();
+    }
 }

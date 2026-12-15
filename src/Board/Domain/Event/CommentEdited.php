@@ -14,7 +14,7 @@ final class CommentEdited implements DomainEventInterface
     public function __construct(
         public string $cardId,
         public string $commentId,
-        public string $authorId,
+        public ?string $authorId,
     ) {
         $this->initEvent($commentId, $authorId);
     }

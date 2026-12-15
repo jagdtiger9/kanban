@@ -19,4 +19,7 @@ interface ColumnDailySettingRepository
     public function findByUserAndColumn(UuidInterface $userId, UuidInterface $columnId): ?ColumnDailySetting;
 
     public function remove(ColumnDailySetting $setting): void;
+
+    /** @return int how many settings were deleted */
+    public function deleteByUser(UuidInterface $userId): int;
 }

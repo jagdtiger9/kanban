@@ -38,4 +38,27 @@ final class DoctrineCommentRepository extends ServiceEntityRepository implements
     {
         $this->getEntityManager()->remove($comment);
     }
+
+    public function nullifyAuthor(UuidInterface $userId): void
+    {
+        $this->getEntityManager()->createQuery(
+            'UPDATE ' . Comment::class . ' c SET c.authorId = NULL WHERE c.authorId = :userId',
+        )
+            ->setParameter('userId', $userId, 'uuid')
+            ->execute();
+    }
+
+    public function deleteByCards(array $cardIds): int
+    {
+        if ($cardIds === []) {
+            return 0;
+        }
+
+        return (int)$this->createQueryBuilder('c')
+            ->delete()
+            ->where('c.cardId IN (:cardIds)')
+            ->setParameter('cardIds', $cardIds)
+            ->getQuery()
+            ->execute();
+    }
 }

@@ -316,6 +316,45 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
         self::assertSame([], $this->cards->findByAssignee(Uuid::uuid4()));
     }
 
+    public function testNullifyCreatorClearsOnlyThatUsersCards(): void
+    {
+        $column = $this->column();
+        $userId = Uuid::uuid4();
+        $otherUserId = Uuid::uuid4();
+        $mine = Card::create(Uuid::uuid4(), $column->id(), $userId, 'Mine', '', 0);
+        $other = Card::create(Uuid::uuid4(), $column->id(), $otherUserId, 'Other', '', 1);
+        $this->cards->save($mine);
+        $this->cards->save($other);
+        $this->em()->flush();
+        $this->em()->clear();
+
+        $this->cards->nullifyCreator($userId);
+
+        self::assertNull($this->cards->findById($mine->id())?->creatorId());
+        self::assertTrue($this->cards->findById($other->id())?->creatorId()?->equals($otherUserId));
+    }
+
+    public function testFindDraftsByCreatorReturnsOnlyThatUsersDrafts(): void
+    {
+        $column = $this->column();
+        $userId = Uuid::uuid4();
+        $otherUserId = Uuid::uuid4();
+        $draft = Card::create(Uuid::uuid4(), $column->id(), $userId, 'Draft', '', 0, null, true);
+        $active = Card::create(Uuid::uuid4(), $column->id(), $userId, 'Active', '', 1);
+        $otherDraft = Card::create(Uuid::uuid4(), $column->id(), $otherUserId, 'Other draft', '', 2, null, true);
+        foreach ([$draft, $active, $otherDraft] as $card) {
+            $this->cards->save($card);
+        }
+        $this->em()->flush();
+        $this->em()->clear();
+
+        $drafts = $this->cards->findDraftsByCreator($userId);
+
+        self::assertCount(1, $drafts);
+        self::assertTrue($drafts[0]->id()->equals($draft->id()));
+        self::assertSame([], $this->cards->findDraftsByCreator(Uuid::uuid4()));
+    }
+
     private function column(): Column
     {
         $board = Board::create(Uuid::uuid4(), Uuid::uuid4(), 'Board');

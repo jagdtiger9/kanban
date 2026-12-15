@@ -48,7 +48,7 @@ export interface CardPayload {
     description: string
     position: number
     dueDate: string | null
-    creatorId: string
+    creatorId: string | null
     executorId: string | null
     linkedCardId: string | null
     recurrence: RecurrenceRulePayload | null
@@ -268,7 +268,7 @@ export function deleteLabel(labelId: string): Promise<void> {
 export interface CommentPayload {
     id: string
     cardId: string
-    authorId: string
+    authorId: string | null
     body: string
     createdAt: string
     updatedAt: string

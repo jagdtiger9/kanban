@@ -17,7 +17,7 @@ final class CardRemover
     ) {
     }
 
-    public function remove(Card $card, UuidInterface $actorId): void
+    public function remove(Card $card, ?UuidInterface $actorId): void
     {
         foreach ($this->attachmentRepository->findByCard($card->id()) as $attachment) {
             $attachment->remove($actorId);

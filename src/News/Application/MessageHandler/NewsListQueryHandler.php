@@ -29,16 +29,21 @@ final class NewsListQueryHandler
 
         $authors = [];
         foreach ($posts as $post) {
-            $authorId = (string) $post->authorId();
-            if (isset($authors[$authorId])) {
+            $authorId = $post->authorId();
+            if ($authorId === null) {
                 continue;
             }
 
-            $author = $this->userRepository->findById($post->authorId());
+            $key = $authorId->toString();
+            if (isset($authors[$key])) {
+                continue;
+            }
+
+            $author = $this->userRepository->findById($authorId);
             if ($author === null) {
                 throw new \LogicException('Author must exist for every news post');
             }
-            $authors[$authorId] = $author;
+            $authors[$key] = $author;
         }
 
         return ['posts' => $posts, 'authors' => $authors];

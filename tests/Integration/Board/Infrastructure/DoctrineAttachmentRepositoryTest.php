@@ -173,6 +173,24 @@ final class DoctrineAttachmentRepositoryTest extends DatabaseTestCase
         self::assertSame(['files' => 0, 'bytes' => 0], $this->repo->usageByCard($card->id()));
     }
 
+    public function testNullifyUploaderClearsOnlyThatUsersAttachments(): void
+    {
+        $card = $this->createCard();
+        $userId = Uuid::uuid4();
+        $otherUserId = Uuid::uuid4();
+        $mine = Attachment::create(Uuid::uuid4(), $card->id(), null, $userId, 'mine.txt', 'a/mine.txt', null, 'text/plain', 12);
+        $other = Attachment::create(Uuid::uuid4(), $card->id(), null, $otherUserId, 'other.txt', 'a/other.txt', null, 'text/plain', 12);
+        $this->repo->save($mine);
+        $this->repo->save($other);
+        $this->em()->flush();
+        $this->em()->clear();
+
+        $this->repo->nullifyUploader($userId);
+
+        self::assertNull($this->repo->findById($mine->id())?->uploaderId());
+        self::assertTrue($this->repo->findById($other->id())?->uploaderId()?->equals($otherUserId));
+    }
+
     private function createCard(): Card
     {
         $board = Board::create(Uuid::uuid4(), Uuid::uuid4(), 'Board');

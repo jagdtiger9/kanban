@@ -7,6 +7,7 @@ import { createNews, deleteNews, listNews, updateNews } from '../api/news'
 import type { NewsPostPayload } from '../api/news'
 import { useAuthStore } from '../stores/auth'
 import { canPostNews, isGlobalAdmin } from '../utils/roles'
+import { DELETED_USER_NAME } from '../utils/people'
 import { MARKDOWN_CLASS, renderMarkdown } from '../utils/markdown'
 import UserAvatar from './UserAvatar.vue'
 
@@ -191,13 +192,13 @@ function askDelete(post: NewsPostPayload): void {
                     <header class="mb-1.5 flex items-start gap-2">
                         <UserAvatar
                             :user-id="post.authorId"
-                            :name="post.authorName"
+                            :name="post.authorName ?? DELETED_USER_NAME"
                             :avatar-version="post.authorAvatarVersion"
                             :color="post.authorAvatarColor"
                             size="md"/>
                         <div class="min-w-0">
                             <div class="flex items-center gap-2">
-                                <span class="truncate font-medium">{{ post.authorName }}</span>
+                                <span class="truncate font-medium">{{ post.authorName ?? DELETED_USER_NAME }}</span>
                                 <span v-if="post.updatedAt !== post.createdAt" class="text-xs text-faint">
                                     edited
                                 </span>

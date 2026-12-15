@@ -24,8 +24,8 @@ final class NewsPost implements DomainEventAwareInterface
     #[ORM\Column(type: 'uuid', unique: true)]
     private UuidInterface $id;
 
-    #[ORM\Column(type: 'uuid')]
-    private UuidInterface $authorId;
+    #[ORM\Column(type: 'uuid', nullable: true)]
+    private ?UuidInterface $authorId;
 
     #[ORM\Column(type: Types::TEXT)]
     private string $body;
@@ -67,7 +67,7 @@ final class NewsPost implements DomainEventAwareInterface
         return $this->id;
     }
 
-    public function authorId(): UuidInterface
+    public function authorId(): ?UuidInterface
     {
         return $this->authorId;
     }
@@ -99,7 +99,7 @@ final class NewsPost implements DomainEventAwareInterface
 
         $this->body = $body;
         $this->updatedAt = new \DateTimeImmutable();
-        $this->recordEvent(new NewsPostEdited($this->id->toString(), $this->authorId->toString()));
+        $this->recordEvent(new NewsPostEdited($this->id->toString(), $this->authorId?->toString()));
     }
 
     public function delete(?UuidInterface $actorId = null): void

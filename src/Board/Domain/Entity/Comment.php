@@ -27,8 +27,8 @@ final class Comment implements DomainEventAwareInterface
     #[ORM\Column(type: 'uuid')]
     private UuidInterface $cardId;
 
-    #[ORM\Column(type: 'uuid')]
-    private UuidInterface $authorId;
+    #[ORM\Column(type: 'uuid', nullable: true)]
+    private ?UuidInterface $authorId;
 
     #[ORM\Column(type: Types::TEXT)]
     private string $body;
@@ -77,7 +77,7 @@ final class Comment implements DomainEventAwareInterface
         return $this->cardId;
     }
 
-    public function authorId(): UuidInterface
+    public function authorId(): ?UuidInterface
     {
         return $this->authorId;
     }
@@ -109,7 +109,7 @@ final class Comment implements DomainEventAwareInterface
 
         $this->body = $body;
         $this->updatedAt = new \DateTimeImmutable();
-        $this->recordEvent(new CommentEdited($this->cardId->toString(), $this->id->toString(), $this->authorId->toString()));
+        $this->recordEvent(new CommentEdited($this->cardId->toString(), $this->id->toString(), $this->authorId?->toString()));
     }
 
     public function delete(?UuidInterface $actorId = null): void

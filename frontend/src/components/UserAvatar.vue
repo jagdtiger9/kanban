@@ -5,7 +5,7 @@ import { avatarColor, initials } from '../utils/people'
 
 const props = withDefaults(
     defineProps<{
-        userId: string
+        userId: string | null
         name: string | null
         avatarVersion?: string | null
         color?: string | null
@@ -30,8 +30,8 @@ const sizeClass = computed(() => {
     }
 })
 const label = computed(() => initials(props.name))
-const color = computed(() => props.color ?? avatarColor(props.userId))
-const src = computed(() => avatarUrl(props.userId, props.avatarVersion))
+const color = computed(() => props.color ?? avatarColor(props.userId ?? ''))
+const src = computed(() => (props.userId === null ? null : avatarUrl(props.userId, props.avatarVersion)))
 </script>
 
 <template>

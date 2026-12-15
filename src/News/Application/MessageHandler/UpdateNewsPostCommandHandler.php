@@ -25,7 +25,7 @@ final class UpdateNewsPostCommandHandler
     }
 
     /**
-     * @return array{post: NewsPost, author: User}
+     * @return array{post: NewsPost, author: ?User}
      */
     public function __invoke(UpdateNewsPostCommand $command): array
     {
@@ -39,9 +39,12 @@ final class UpdateNewsPostCommandHandler
         $post->edit($command->body);
         $this->newsPostRepository->save($post);
 
-        $author = $this->userRepository->findById($post->authorId());
-        if ($author === null) {
-            throw new \LogicException('Author must exist for every news post');
+        $author = null;
+        if ($post->authorId() !== null) {
+            $author = $this->userRepository->findById($post->authorId());
+            if ($author === null) {
+                throw new \LogicException('Author must exist for every news post');
+            }
         }
 
         return ['post' => $post, 'author' => $author];

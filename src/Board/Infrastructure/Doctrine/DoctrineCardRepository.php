@@ -75,4 +75,18 @@ final class DoctrineCardRepository extends ServiceEntityRepository implements Ca
             ->getQuery()
             ->getResult();
     }
+
+    public function nullifyCreator(UuidInterface $userId): void
+    {
+        $this->getEntityManager()->createQuery(
+            'UPDATE ' . Card::class . ' c SET c.creatorId = NULL WHERE c.creatorId = :userId',
+        )
+            ->setParameter('userId', $userId, 'uuid')
+            ->execute();
+    }
+
+    public function findDraftsByCreator(UuidInterface $userId): array
+    {
+        return $this->findBy(['creatorId' => $userId, 'isDraft' => true]);
+    }
 }

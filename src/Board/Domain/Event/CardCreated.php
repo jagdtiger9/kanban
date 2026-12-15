@@ -13,7 +13,7 @@ final class CardCreated implements DomainEventInterface
 
     public function __construct(
         public string $cardId,
-        string $actorId,
+        ?string $actorId,
     ) {
         $this->initEvent($cardId, $actorId);
     }

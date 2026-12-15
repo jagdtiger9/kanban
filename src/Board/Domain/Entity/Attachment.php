@@ -30,8 +30,8 @@ final class Attachment implements DomainEventAwareInterface
     #[ORM\Column(type: 'uuid', nullable: true)]
     private ?UuidInterface $commentId;
 
-    #[ORM\Column(type: 'uuid')]
-    private UuidInterface $uploaderId;
+    #[ORM\Column(type: 'uuid', nullable: true)]
+    private ?UuidInterface $uploaderId;
 
     #[ORM\Column(type: Types::STRING, length: 255)]
     private string $originalName;
@@ -175,7 +175,7 @@ final class Attachment implements DomainEventAwareInterface
         return $this->commentId !== null;
     }
 
-    public function uploaderId(): UuidInterface
+    public function uploaderId(): ?UuidInterface
     {
         return $this->uploaderId;
     }

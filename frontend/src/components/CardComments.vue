@@ -11,6 +11,7 @@ import type { MemberPayload } from '../api/projects'
 import { ApiError } from '../api/client'
 import { useAuthStore } from '../stores/auth'
 import { MARKDOWN_CLASS, renderMarkdown } from '../utils/markdown'
+import { DELETED_USER_NAME } from '../utils/people'
 import { MAX_COMMENT_BYTES, MAX_COMMENT_FILES, MEDIA_ACCEPT } from '../utils/attachments'
 import AttachmentChip from './AttachmentChip.vue'
 import ClipboardPasteDialog from './ClipboardPasteDialog.vue'
@@ -81,16 +82,20 @@ const memberColors = computed(() => {
     return colors
 })
 
-function memberName(userId: string): string {
+function memberName(userId: string | null): string {
+    if (userId === null) {
+        return DELETED_USER_NAME
+    }
+
     return memberNames.value.get(userId) ?? 'Unknown member'
 }
 
-function memberAvatarVersion(userId: string): string | null {
-    return memberAvatars.value.get(userId) ?? null
+function memberAvatarVersion(userId: string | null): string | null {
+    return userId === null ? null : memberAvatars.value.get(userId) ?? null
 }
 
-function memberColor(userId: string): string | null {
-    return memberColors.value.get(userId) ?? null
+function memberColor(userId: string | null): string | null {
+    return userId === null ? null : memberColors.value.get(userId) ?? null
 }
 
 function formatTime(iso: string): string {

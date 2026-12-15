@@ -2,8 +2,8 @@ import { api } from './client'
 
 export interface NewsPostPayload {
     id: string
-    authorId: string
-    authorName: string
+    authorId: string | null
+    authorName: string | null
     authorAvatarVersion: string | null
     authorAvatarColor: string | null
     body: string

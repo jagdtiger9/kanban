@@ -176,7 +176,7 @@ final class ReadTools
             'comments' => array_map(fn(Comment $comment): array => [
                 'id' => (string)$comment->id(),
                 'author' => $this->context->userName($comment->authorId()),
-                'authorId' => (string)$comment->authorId(),
+                'authorId' => $comment->authorId()?->toString(),
                 'body' => $comment->body(),
                 'createdAt' => $comment->createdAt()->format(\DateTimeInterface::ATOM),
                 'attachments' => $commentFiles[$comment->id()->toString()] ?? [],

@@ -64,8 +64,8 @@ final class Card implements DomainEventAwareInterface
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $dueDate;
 
-    #[ORM\Column(type: 'uuid')]
-    private UuidInterface $creatorId;
+    #[ORM\Column(type: 'uuid', nullable: true)]
+    private ?UuidInterface $creatorId;
 
     #[ORM\Column(type: 'uuid', nullable: true)]
     private ?UuidInterface $executorId;
@@ -201,7 +201,7 @@ final class Card implements DomainEventAwareInterface
         return $this->dueDate;
     }
 
-    public function creatorId(): UuidInterface
+    public function creatorId(): ?UuidInterface
     {
         return $this->creatorId;
     }
@@ -276,7 +276,7 @@ final class Card implements DomainEventAwareInterface
         $this->isDraft = false;
         $this->createdAt = $now;
         $this->updatedAt = $now;
-        $this->record(new CardCreated($this->id->toString(), ($actorId ?? $this->creatorId)->toString()));
+        $this->record(new CardCreated($this->id->toString(), ($actorId ?? $this->creatorId)?->toString()));
     }
 
     /** @return Collection<int, Label> */

@@ -34,6 +34,10 @@ export function deleteUser(id: string): Promise<AdminUserPayload> {
     return api<AdminUserPayload>(`/users/${id}`, { method: 'DELETE' })
 }
 
+export function purgeUser(id: string): Promise<void> {
+    return api<void>(`/users/${id}/purge`, { method: 'POST' })
+}
+
 export function confirmUser(id: string): Promise<AdminUserPayload> {
     return api<AdminUserPayload>(`/users/${id}/confirm`, { method: 'POST' })
 }

@@ -51,8 +51,12 @@ final class CardContext
         );
     }
 
-    public function userName(UuidInterface $userId): string
+    public function userName(?UuidInterface $userId): string
     {
+        if ($userId === null) {
+            return 'Deleted user';
+        }
+
         $key = $userId->toString();
         if (!isset($this->userNames[$key])) {
             $this->userNames[$key] = $this->userRepository->findById(Uuid::fromString($key))?->displayName() ?? 'unknown';
@@ -74,7 +78,7 @@ final class CardContext
     {
         $actor = Uuid::fromString($actorId);
 
-        return $card->creatorId()->equals($actor)
+        return $card->creatorId()?->equals($actor) === true
             || $this->cardGuard->effectiveRoleOnCard($card, $actor) === MemberRole::Admin;
     }
 

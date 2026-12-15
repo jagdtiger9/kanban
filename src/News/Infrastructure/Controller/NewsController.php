@@ -33,7 +33,7 @@ final class NewsController extends AbstractController
         return $this->json(array_map(
             fn(NewsPost $post): array => $this->newsPostPayload(
                 $post,
-                $result['authors'][(string)$post->authorId()],
+                $post->authorId() === null ? null : $result['authors'][$post->authorId()->toString()],
             ),
             $result['posts'],
         ));
@@ -81,8 +81,8 @@ final class NewsController extends AbstractController
     /**
      * @return array{
      *     id: string,
-     *     authorId: string,
-     *     authorName: string,
+     *     authorId: ?string,
+     *     authorName: ?string,
      *     authorAvatarVersion: ?string,
      *     authorAvatarColor: ?string,
      *     body: string,
@@ -90,14 +90,14 @@ final class NewsController extends AbstractController
      *     updatedAt: string,
      * }
      */
-    private function newsPostPayload(NewsPost $post, User $author): array
+    private function newsPostPayload(NewsPost $post, ?User $author): array
     {
         return [
             'id' => (string)$post->id(),
-            'authorId' => (string)$post->authorId(),
-            'authorName' => $author->displayName(),
-            'authorAvatarVersion' => $author->avatarVersion(),
-            'authorAvatarColor' => $author->avatarColor(),
+            'authorId' => $post->authorId()?->toString(),
+            'authorName' => $author?->displayName(),
+            'authorAvatarVersion' => $author?->avatarVersion(),
+            'authorAvatarColor' => $author?->avatarColor(),
             'body' => $post->body(),
             'createdAt' => $post->createdAt()->format(\DateTimeInterface::ATOM),
             'updatedAt' => $post->updatedAt()->format(\DateTimeInterface::ATOM),

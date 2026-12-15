@@ -59,6 +59,14 @@ final class InMemoryOAuthTokenRepository implements OAuthTokenRepository
         return $before - count($this->tokens);
     }
 
+    public function deleteByUser(UuidInterface $userId): int
+    {
+        $before = count($this->tokens);
+        $this->tokens = array_filter($this->tokens, static fn(OAuthToken $t): bool => !$t->userId()->equals($userId));
+
+        return $before - count($this->tokens);
+    }
+
     private function findByField(string $field, string $hash): ?OAuthToken
     {
         foreach ($this->tokens as $token) {

@@ -67,4 +67,21 @@ final class DoctrineNewsPostRepositoryTest extends DatabaseTestCase
         self::assertSame(['First'], $page(3));
         self::assertSame([], $page(4));
     }
+
+    public function testNullifyAuthorClearsOnlyThatUsersPosts(): void
+    {
+        $userId = Uuid::uuid4();
+        $otherUserId = Uuid::uuid4();
+        $mine = NewsPost::create(Uuid::uuid4(), $userId, 'Mine');
+        $other = NewsPost::create(Uuid::uuid4(), $otherUserId, 'Other');
+        $this->repo->save($mine);
+        $this->repo->save($other);
+        $this->em()->flush();
+        $this->em()->clear();
+
+        $this->repo->nullifyAuthor($userId);
+
+        self::assertNull($this->repo->findById($mine->id())?->authorId());
+        self::assertTrue($this->repo->findById($other->id())?->authorId()?->equals($otherUserId));
+    }
 }

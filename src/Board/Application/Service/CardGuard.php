@@ -39,7 +39,7 @@ final class CardGuard
             throw new CardNotFoundException('Card not found');
         }
         $this->guard->requireMember($this->resolveBoard($card)->projectId(), $actorId);
-        if ($card->isDraft() && !$card->creatorId()->equals($actorId)) {
+        if ($card->isDraft() && $card->creatorId()?->equals($actorId) !== true) {
             throw new CardForbiddenException('Draft cards are visible only to their creator');
         }
 
@@ -49,7 +49,7 @@ final class CardGuard
     public function requireCardEditable(UuidInterface $cardId, UuidInterface $actorId): Card
     {
         $card = $this->requireCard($cardId, $actorId);
-        if (!$card->creatorId()->equals($actorId)
+        if ($card->creatorId()?->equals($actorId) !== true
             && $this->effectiveRoleOnCard($card, $actorId) !== MemberRole::Admin) {
             throw new CardForbiddenException('Only the card creator or a project admin can edit or archive this card');
         }
@@ -63,7 +63,7 @@ final class CardGuard
         if ($this->column($card)->kind() === ColumnKind::Sticker) {
             return $card;
         }
-        if (!$card->creatorId()->equals($actorId)
+        if ($card->creatorId()?->equals($actorId) !== true
             && $this->effectiveRoleOnCard($card, $actorId) !== MemberRole::Admin) {
             throw new CardForbiddenException('Only the card creator or a project admin can delete this card');
         }
@@ -116,7 +116,7 @@ final class CardGuard
     public function requireCommentDeletable(Comment $comment, UuidInterface $actorId): void
     {
         $card = $this->requireCard($comment->cardId(), $actorId);
-        if ($comment->authorId()->equals($actorId)) {
+        if ($comment->authorId()?->equals($actorId) === true) {
             return;
         }
         if ($this->effectiveRoleOnCard($card, $actorId) !== MemberRole::Admin) {
@@ -127,7 +127,7 @@ final class CardGuard
     public function requireCommentEditable(Comment $comment, UuidInterface $actorId): void
     {
         $this->requireCard($comment->cardId(), $actorId);
-        if (!$comment->authorId()->equals($actorId)) {
+        if ($comment->authorId()?->equals($actorId) !== true) {
             throw new CommentForbiddenException('Only the comment author can edit this comment');
         }
     }
