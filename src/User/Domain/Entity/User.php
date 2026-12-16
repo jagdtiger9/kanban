@@ -46,8 +46,8 @@ final class User implements DomainEventAwareInterface
     #[ORM\Column(type: Types::STRING, length: 7, nullable: true)]
     private ?string $avatarColor;
 
-    #[ORM\Column(type: Types::BOOLEAN)]
-    private bool $isGlobalAdmin;
+    #[ORM\Column(type: Types::STRING, length: 32, enumType: UserRole::class, options: ['default' => UserRole::ROLE_USER->value])]
+    private UserRole $role;
 
     #[ORM\Column(type: Types::BOOLEAN)]
     private bool $isNewsMaker;
@@ -99,7 +99,7 @@ final class User implements DomainEventAwareInterface
         $this->avatarStorageKey = null;
         $this->avatarUpdatedAt = null;
         $this->avatarColor = null;
-        $this->isGlobalAdmin = false;
+        $this->role = UserRole::ROLE_USER;
         $this->isNewsMaker = false;
         $this->createdAt = $createdAt;
         $this->confirmedAt = null;
@@ -301,9 +301,29 @@ final class User implements DomainEventAwareInterface
         $this->recordEvent(new UserAvatarRemoved($this->id->toString(), $storageKey));
     }
 
+    public function role(): UserRole
+    {
+        return $this->role;
+    }
+
     public function isGlobalAdmin(): bool
     {
-        return $this->isGlobalAdmin;
+        return $this->role === UserRole::ROLE_GLOBAL_ADMIN;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === UserRole::ROLE_ADMIN;
+    }
+
+    public function isModerator(): bool
+    {
+        return $this->role === UserRole::ROLE_MODERATOR;
+    }
+
+    public function isAdminTier(): bool
+    {
+        return $this->isGlobalAdmin() || $this->isAdmin();
     }
 
     public function isNewsMaker(): bool
@@ -467,12 +487,25 @@ final class User implements DomainEventAwareInterface
 
     public function promoteToGlobalAdmin(): void
     {
-        $this->isGlobalAdmin = true;
+        $this->role = UserRole::ROLE_GLOBAL_ADMIN;
     }
 
     public function demoteFromGlobalAdmin(): void
     {
-        $this->isGlobalAdmin = false;
+        $this->role = UserRole::ROLE_USER;
+    }
+
+    /**
+     * Assigns a non-global tier. The global admin tier is only reachable
+     * through promoteToGlobalAdmin()/demoteFromGlobalAdmin(), which are CLI-only.
+     */
+    public function assignRole(UserRole $role): void
+    {
+        if (!in_array($role, [UserRole::ROLE_USER, UserRole::ROLE_MODERATOR, UserRole::ROLE_ADMIN], true)) {
+            throw new \DomainException(sprintf('Role "%s" cannot be assigned directly', $role->value));
+        }
+
+        $this->role = $role;
     }
 
     public function promoteToNewsMaker(): void
@@ -504,8 +537,8 @@ final class User implements DomainEventAwareInterface
     public function roles(): array
     {
         $roles = [UserRole::ROLE_USER->name];
-        if ($this->isGlobalAdmin) {
-            $roles[] = UserRole::ROLE_GLOBAL_ADMIN->name;
+        if ($this->role !== UserRole::ROLE_USER) {
+            $roles[] = $this->role->name;
         }
         if ($this->isNewsMaker) {
             $roles[] = UserRole::ROLE_NEWS_MAKER->name;

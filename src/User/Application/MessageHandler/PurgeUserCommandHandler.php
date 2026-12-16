@@ -48,9 +48,12 @@ final class PurgeUserCommandHandler
         }
 
         if ($actorId !== null) {
-            $this->guard->requireGlobalAdmin($actorId);
+            $actor = $this->guard->requireAdminOrAbove($actorId);
             if ($userId->equals($actorId)) {
                 throw new AccessForbiddenException('You cannot purge your own account');
+            }
+            if ($actor->isAdmin() && $user->isAdmin()) {
+                throw new AccessForbiddenException('Only global admins can purge admins');
             }
         }
 

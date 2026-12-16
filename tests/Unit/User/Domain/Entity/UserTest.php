@@ -11,6 +11,7 @@ use App\User\Domain\Exception\ConfirmationTokenExpiredException;
 use App\User\Domain\Exception\ConfirmationTokenInvalidException;
 use App\User\Domain\Exception\UserAlreadyConfirmedException;
 use App\User\Domain\ValueObject\DndMode;
+use App\User\Domain\ValueObject\UserRole;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
@@ -83,6 +84,81 @@ final class UserTest extends TestCase
         $user->promoteToNewsMaker();
 
         self::assertSame(['ROLE_USER', 'ROLE_GLOBAL_ADMIN', 'ROLE_NEWS_MAKER'], $user->roles());
+    }
+
+    public function testNewUserHasDefaultRoleUser(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        self::assertSame(UserRole::ROLE_USER, $user->role());
+        self::assertFalse($user->isAdmin());
+        self::assertFalse($user->isModerator());
+        self::assertFalse($user->isAdminTier());
+    }
+
+    public function testAssignRoleAdmin(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        $user->assignRole(UserRole::ROLE_ADMIN);
+
+        self::assertSame(UserRole::ROLE_ADMIN, $user->role());
+        self::assertTrue($user->isAdmin());
+        self::assertTrue($user->isAdminTier());
+        self::assertFalse($user->isGlobalAdmin());
+        self::assertSame(['ROLE_USER', 'ROLE_ADMIN'], $user->roles());
+    }
+
+    public function testAssignRoleModerator(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        $user->assignRole(UserRole::ROLE_MODERATOR);
+
+        self::assertSame(UserRole::ROLE_MODERATOR, $user->role());
+        self::assertTrue($user->isModerator());
+        self::assertFalse($user->isAdminTier());
+        self::assertSame(['ROLE_USER', 'ROLE_MODERATOR'], $user->roles());
+    }
+
+    public function testAssignRoleBackToUser(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $user->assignRole(UserRole::ROLE_ADMIN);
+
+        $user->assignRole(UserRole::ROLE_USER);
+
+        self::assertSame(UserRole::ROLE_USER, $user->role());
+        self::assertFalse($user->isAdminTier());
+        self::assertSame(['ROLE_USER'], $user->roles());
+    }
+
+    public function testAssignRoleRejectsGlobalAdmin(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        $this->expectException(\DomainException::class);
+        $user->assignRole(UserRole::ROLE_GLOBAL_ADMIN);
+    }
+
+    public function testAssignRoleRejectsNewsMaker(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        $this->expectException(\DomainException::class);
+        $user->assignRole(UserRole::ROLE_NEWS_MAKER);
+    }
+
+    public function testDemoteFromGlobalAdminLandsOnUserRole(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $user->promoteToGlobalAdmin();
+
+        $user->demoteFromGlobalAdmin();
+
+        self::assertSame(UserRole::ROLE_USER, $user->role());
+        self::assertFalse($user->isGlobalAdmin());
+        self::assertSame(['ROLE_USER'], $user->roles());
     }
 
     public function testIdReturnsId(): void

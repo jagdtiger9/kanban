@@ -13,17 +13,26 @@ export function searchUsers(term: string): Promise<UserSuggestion[]> {
     return api<UserSuggestion[]>(`/users/search?term=${encodeURIComponent(term)}`)
 }
 
+export type AdminUserRole = 'ROLE_USER' | 'ROLE_MODERATOR' | 'ROLE_ADMIN' | 'ROLE_GLOBAL_ADMIN'
+
 export interface AdminUserPayload {
     id: string
     email: string
     displayName: string
-    isGlobalAdmin: boolean
+    role: AdminUserRole
     isNewsMaker: boolean
     confirmed: boolean
     createdAt: string
     deletedAt: string | null
     avatarVersion: string | null
     avatarColor: string | null
+}
+
+export function updateUserRole(id: string, role: AdminUserRole): Promise<AdminUserPayload> {
+    return api<AdminUserPayload>(`/users/${id}/role`, {
+        method: 'PUT',
+        body: JSON.stringify({ role }),
+    })
 }
 
 export function listUsers(): Promise<AdminUserPayload[]> {

@@ -46,13 +46,16 @@ final class DeleteUserCommandHandler
             throw new UserNotFoundException('User not found');
         }
 
-        $this->guard->requireGlobalAdmin($actorId);
+        $actor = $this->guard->requireAdminOrAbove($actorId);
 
         if ($userId->equals($actorId)) {
             throw new AccessForbiddenException('You cannot delete your own account');
         }
         if ($user->isGlobalAdmin()) {
             throw new AccessForbiddenException('Demote the user from global admin before deleting');
+        }
+        if ($actor->isAdmin() && $user->isAdmin()) {
+            throw new AccessForbiddenException('Only global admins can delete admins');
         }
 
         $user->delete();

@@ -12,6 +12,7 @@ use App\User\Application\Message\Command\DeleteUserCommand;
 use App\User\Application\Message\Command\DemoteUserFromNewsMakerCommand;
 use App\User\Application\Message\Command\PromoteUserToNewsMakerCommand;
 use App\User\Application\Message\Command\PurgeUserCommand;
+use App\User\Application\Message\Command\UpdateUserRoleCommand;
 use App\User\Application\Message\Query\ListUsersQuery;
 use App\User\Application\Message\Query\SearchUsersQuery;
 use App\User\Domain\Entity\User;
@@ -92,6 +93,13 @@ final class UserController extends AbstractController
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
+    public function updateRole(UpdateUserRoleCommand $command, Security $security): JsonResponse
+    {
+        $command->actorId = $this->actorId($security);
+
+        return $this->json($this->adminUserPayload($this->commandBus->dispatch($command)));
+    }
+
     private function actorId(Security $security): string
     {
         $user = $security->getUser();
@@ -103,7 +111,7 @@ final class UserController extends AbstractController
     }
 
     /**
-     * @return array{id: string, email: string, displayName: string, isGlobalAdmin: bool, isNewsMaker: bool, confirmed: bool, createdAt: string, deletedAt: ?string, avatarVersion: ?string, avatarColor: ?string}
+     * @return array{id: string, email: string, displayName: string, role: string, isNewsMaker: bool, confirmed: bool, createdAt: string, deletedAt: ?string, avatarVersion: ?string, avatarColor: ?string}
      */
     private function adminUserPayload(User $user): array
     {
@@ -111,7 +119,7 @@ final class UserController extends AbstractController
             'id' => (string)$user->id(),
             'email' => $user->email(),
             'displayName' => $user->displayName(),
-            'isGlobalAdmin' => $user->isGlobalAdmin(),
+            'role' => $user->role()->value,
             'isNewsMaker' => $user->isNewsMaker(),
             'confirmed' => $user->isConfirmed(),
             'createdAt' => $user->createdAt()->format(\DateTimeInterface::ATOM),

@@ -25,7 +25,7 @@ final class ListUsersQueryHandler
      */
     public function __invoke(ListUsersQuery $query): array
     {
-        $this->globalAdminGuard->requireGlobalAdmin(Uuid::fromString($query->actorId));
+        $this->globalAdminGuard->requireAdminOrAbove(Uuid::fromString($query->actorId));
 
         return $this->userRepository->findAllOrderedByDisplayName();
     }

@@ -23,7 +23,7 @@ import { useUserRealtime } from '../composables/useUserRealtime'
 import { useOnlinePresence } from '../composables/useOnlinePresence'
 import { useTheme } from '../composables/useTheme'
 import { relativeTime } from '../utils/dates'
-import { isGlobalAdmin } from '../utils/roles'
+import { isAdminTier, isGlobalAdmin } from '../utils/roles'
 import { USER_EVENT_GUIDE } from '../utils/userEventGuide'
 import { userEventVerb } from '../utils/userEventVerbs'
 
@@ -87,6 +87,7 @@ function onProjectFilterChange(value: string): void {
 
 const apiState = ref<ApiState>('checking')
 const isAdmin = computed(() => isGlobalAdmin(auth.user))
+const canManageUsers = computed(() => isAdminTier(auth.user))
 
 const showCreate = ref(false)
 const renameTarget = ref<ProjectPayload | null>(null)
@@ -420,7 +421,7 @@ const openSettings = (event: Event) => {
                 </RouterLink>
 
                 <RouterLink
-                    v-if="isAdmin"
+                    v-if="canManageUsers"
                     to="/admin/users"
                     class="text-body transition-colors hover:border-line-emphasis hover:text-strong">
                     Users

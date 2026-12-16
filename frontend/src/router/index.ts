@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
-import { isGlobalAdmin } from '../utils/roles'
+import { isAdminTier } from '../utils/roles'
 
 const router = createRouter({
     history: createWebHistory(),
@@ -22,7 +22,7 @@ const router = createRouter({
                     path: 'admin/users',
                     name: 'adminUsers',
                     component: () => import('../views/AdminUsersView.vue'),
-                    meta: { requiresGlobalAdmin: true },
+                    meta: { requiresAdminTier: true },
                 },
                 {
                     path: 'projects/:id',
@@ -56,7 +56,7 @@ router.beforeEach(async (to) => {
     if (auth.isAuth && (to.name === 'login' || to.name === 'register' || to.name === 'confirm')) {
         return { name: 'board' }
     }
-    if (to.meta.requiresGlobalAdmin && !isGlobalAdmin(auth.user)) {
+    if (to.meta.requiresAdminTier && !isAdminTier(auth.user)) {
         return { name: 'board' }
     }
 })

@@ -236,6 +236,11 @@ $config = Routes::config([
         'controller' => [UserController::class, 'purge'],
         'methods' => ['POST'],
     ],
+    'api_user_role_update' => [
+        'path' => '/api/users/{userId}/role',
+        'controller' => [UserController::class, 'updateRole'],
+        'methods' => ['PUT'],
+    ],
     'api_news_list' => [
         'path' => '/api/news',
         'controller' => [NewsController::class, 'list'],

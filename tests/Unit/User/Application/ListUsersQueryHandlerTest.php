@@ -10,6 +10,7 @@ use App\User\Application\MessageHandler\ListUsersQueryHandler;
 use App\User\Application\Service\GlobalAdminGuard;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Repository\UserRepository;
+use App\User\Domain\ValueObject\UserRole;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
@@ -48,10 +49,34 @@ final class ListUsersQueryHandlerTest extends TestCase
             ->__invoke(new ListUsersQuery((string) $actor->id()));
     }
 
+    public function testAdminCanListUsers(): void
+    {
+        $actor = $this->admin();
+        $alice = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        $repo = $this->createMock(UserRepository::class);
+        $repo->method('findById')->willReturn($actor);
+        $repo->expects(self::once())
+            ->method('findAllOrderedByDisplayName')
+            ->willReturn([$alice]);
+
+        $handler = new ListUsersQueryHandler($repo, new GlobalAdminGuard($repo));
+
+        self::assertSame([$alice], $handler(new ListUsersQuery((string) $actor->id())));
+    }
+
     private function globalAdmin(): User
     {
         $user = User::create(Uuid::uuid4(), 'admin@example.com', 'hash', 'Admin');
         $user->promoteToGlobalAdmin();
+
+        return $user;
+    }
+
+    private function admin(): User
+    {
+        $user = User::create(Uuid::uuid4(), 'admin@example.com', 'hash', 'Admin');
+        $user->assignRole(UserRole::ROLE_ADMIN);
 
         return $user;
     }

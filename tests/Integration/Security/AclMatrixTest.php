@@ -30,6 +30,7 @@ use App\Shared\Infrastructure\Security\SecurityUser;
 use App\Tests\Integration\DatabaseTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Repository\UserRepository;
+use App\User\Domain\ValueObject\UserRole;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -40,8 +41,9 @@ use Symfony\Component\Routing\RouterInterface;
 
 /**
  * Route × actor matrix over the HTTP edge: every route must answer the agreed
- * status for anonymous, non-member, project member, project admin, global admin
- * and news maker actors. One request per test on a freshly reset database.
+ * status for anonymous, non-member, project member, project admin, global admin,
+ * site admin (ROLE_ADMIN), moderator (ROLE_MODERATOR) and news maker actors.
+ * One request per test on a freshly reset database.
  */
 final class AclMatrixTest extends DatabaseTestCase
 {
@@ -166,6 +168,70 @@ final class AclMatrixTest extends DatabaseTestCase
         self::assertSame(400, $this->requestAs($fx, 'member', 'DELETE', '/api/columns/' . $fx['columnId'] . '/cards'));
     }
 
+    public function testGlobalAdminCannotChangeGlobalAdminRole(): void
+    {
+        $fx = $this->seedFixture();
+
+        self::assertSame(
+            403,
+            $this->requestWithBodyAs($fx, 'global', 'PUT', '/api/users/' . $fx['users']['global2']->id() . '/role', ['role' => 'ROLE_USER']),
+        );
+    }
+
+    public function testGlobalAdminRoleIsRejectedByValidation(): void
+    {
+        $fx = $this->seedFixture();
+
+        self::assertSame(
+            400,
+            $this->requestWithBodyAs($fx, 'global', 'PUT', '/api/users/' . $fx['users']['candidate']->id() . '/role', ['role' => 'ROLE_GLOBAL_ADMIN']),
+        );
+    }
+
+    public function testSiteAdminCannotChangeAdminRole(): void
+    {
+        $fx = $this->seedFixture();
+
+        self::assertSame(
+            403,
+            $this->requestWithBodyAs($fx, 'siteadmin', 'PUT', '/api/users/' . $fx['users']['admin2']->id() . '/role', ['role' => 'ROLE_USER']),
+        );
+    }
+
+    public function testSiteAdminCannotAssignAdminRole(): void
+    {
+        $fx = $this->seedFixture();
+
+        self::assertSame(
+            403,
+            $this->requestWithBodyAs($fx, 'siteadmin', 'PUT', '/api/users/' . $fx['users']['candidate']->id() . '/role', ['role' => 'ROLE_ADMIN']),
+        );
+    }
+
+    public function testSiteAdminCannotDeleteAdmin(): void
+    {
+        $fx = $this->seedFixture();
+
+        self::assertSame(403, $this->requestAs($fx, 'siteadmin', 'DELETE', '/api/users/' . $fx['users']['admin2']->id()));
+    }
+
+    public function testSiteAdminCannotDeleteGlobalAdmin(): void
+    {
+        $fx = $this->seedFixture();
+
+        self::assertSame(403, $this->requestAs($fx, 'siteadmin', 'DELETE', '/api/users/' . $fx['users']['global2']->id()));
+    }
+
+    public function testSelfRoleChangeIsRejected(): void
+    {
+        $fx = $this->seedFixture();
+
+        self::assertSame(
+            403,
+            $this->requestWithBodyAs($fx, 'siteadmin', 'PUT', '/api/users/' . $fx['users']['siteadmin']->id() . '/role', ['role' => 'ROLE_USER']),
+        );
+    }
+
     /**
      * @param array{users: array<string, User>} $fx
      */
@@ -176,6 +242,29 @@ final class AclMatrixTest extends DatabaseTestCase
             'CONTENT_TYPE' => 'application/json',
             'HTTP_ACCEPT' => 'application/json',
         ]);
+
+        return $this->client->getResponse()->getStatusCode();
+    }
+
+    /**
+     * @param array{users: array<string, User>} $fx
+     * @param array<string, mixed>|null $body
+     */
+    private function requestWithBodyAs(array $fx, string $actor, string $method, string $path, ?array $body): int
+    {
+        $this->client->loginUser(SecurityUser::fromUser($fx['users'][$actor]));
+        $this->client->request(
+            $method,
+            $path,
+            [],
+            [],
+            [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_ACCEPT' => 'application/json',
+                'HTTP_SEC_FETCH_SITE' => 'same-origin',
+            ],
+            $body === null ? null : json_encode($body, JSON_THROW_ON_ERROR),
+        );
 
         return $this->client->getResponse()->getStatusCode();
     }
@@ -311,12 +400,14 @@ final class AclMatrixTest extends DatabaseTestCase
 
             // Global admins only
             'api_project_delete' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 204],
-            'api_users_list' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200],
-            'api_user_confirm' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200],
-            'api_user_promote_news_maker' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403],
-            'api_user_demote_news_maker' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403],
-            'api_user_delete' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403],
-            'api_user_purge' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 204, 'news' => 403],
+            'api_user_confirm' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403, 'siteadmin' => 403, 'moderator' => 403],
+            'api_user_promote_news_maker' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403, 'siteadmin' => 403, 'moderator' => 403],
+            'api_user_demote_news_maker' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403, 'siteadmin' => 403, 'moderator' => 403],
+            // User administration: global admins and site admins (ROLE_ADMIN)
+            'api_users_list' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403, 'siteadmin' => 200, 'moderator' => 403],
+            'api_user_delete' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403, 'siteadmin' => 200, 'moderator' => 403],
+            'api_user_purge' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 204, 'news' => 403, 'siteadmin' => 204, 'moderator' => 403],
+            'api_user_role_update' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403, 'siteadmin' => 200, 'moderator' => 403],
         ];
     }
 
@@ -382,9 +473,11 @@ final class AclMatrixTest extends DatabaseTestCase
 
     /**
      * Actors: member authored the seeded card, comment and news post; other is a
-     * plain member; admin holds the project admin role; global is a global admin
-     * with no project membership; news holds the news-maker role; outsider has no
-     * access at all; candidate is unconfirmed with a pending token.
+     * plain member; admin holds the project admin role; global and global2 are
+     * global admins with no project membership; siteadmin and admin2 hold the
+     * site ROLE_ADMIN (admin2 exists as a target for negative cases); moderator
+     * holds the badge-only ROLE_MODERATOR; news holds the news-maker role;
+     * outsider has no access at all; candidate is unconfirmed with a pending token.
      *
      * @return array{users: array<string, User>, projectId: string, columnId: string, column2Id: string, stickerColumnId: string, labelId: string, cardId: string, archivedCardId: string, stickerCardId: string, draftCardId: string, checklistItemId: string, commentId: string, newsPostId: string, fileAttachmentId: string, thumbnailAttachmentId: string, commentAttachmentId: string, confirmationToken: string, purgeTargetId: string}
      */
@@ -397,10 +490,16 @@ final class AclMatrixTest extends DatabaseTestCase
             ->getPasswordHasher(User::class)
             ->hash('secret123');
         $users = [];
-        foreach (['outsider', 'member', 'other', 'admin', 'global', 'news', 'candidate'] as $name) {
+        foreach (['outsider', 'member', 'other', 'admin', 'global', 'global2', 'news', 'candidate', 'siteadmin', 'admin2', 'moderator'] as $name) {
             $user = User::create(Uuid::uuid4(), sprintf('%s@acl.test', $name), $passwordHash, ucfirst($name));
-            if ($name === 'global') {
+            if ($name === 'global' || $name === 'global2') {
                 $user->promoteToGlobalAdmin();
+            }
+            if ($name === 'siteadmin' || $name === 'admin2') {
+                $user->assignRole(UserRole::ROLE_ADMIN);
+            }
+            if ($name === 'moderator') {
+                $user->assignRole(UserRole::ROLE_MODERATOR);
             }
             if ($name === 'news') {
                 $user->promoteToNewsMaker();
@@ -665,6 +764,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_user_demote_news_maker' => ['DELETE', "/api/users/$candidateId/news-maker", null],
             'api_user_delete' => ['DELETE', "/api/users/$candidateId", null],
             'api_user_purge' => ['POST', "/api/users/$purgeTargetId/purge", null],
+            'api_user_role_update' => ['PUT', "/api/users/$candidateId/role", ['role' => 'ROLE_MODERATOR']],
         ];
     }
 }

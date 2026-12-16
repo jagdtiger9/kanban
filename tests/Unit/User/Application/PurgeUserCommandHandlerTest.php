@@ -19,6 +19,7 @@ use App\User\Application\Service\GlobalAdminGuard;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Exception\UserNotFoundException;
 use App\User\Domain\Repository\UserRepository;
+use App\User\Domain\ValueObject\UserRole;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
@@ -203,6 +204,112 @@ final class PurgeUserCommandHandlerTest extends TestCase
         );
     }
 
+    public function testAdminPurgesPlainUser(): void
+    {
+        $actor = $this->admin();
+        $user = $this->deletedUser();
+
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->method('findById')->willReturnCallback(
+            fn(UuidInterface $id): ?User => match ((string)$id) {
+                (string)$actor->id() => $actor,
+                (string)$user->id() => $user,
+                default => null,
+            },
+        );
+        $userRepository->expects(self::once())->method('remove')->with($user);
+
+        $this->handler($userRepository)->__invoke(
+            new PurgeUserCommand((string)$user->id(), (string)$actor->id()),
+        );
+    }
+
+    public function testAdminPurgesModerator(): void
+    {
+        $actor = $this->admin();
+        $user = $this->deletedUser();
+        $user->assignRole(UserRole::ROLE_MODERATOR);
+
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->method('findById')->willReturnCallback(
+            fn(UuidInterface $id): ?User => match ((string)$id) {
+                (string)$actor->id() => $actor,
+                (string)$user->id() => $user,
+                default => null,
+            },
+        );
+        $userRepository->expects(self::once())->method('remove')->with($user);
+
+        $this->handler($userRepository)->__invoke(
+            new PurgeUserCommand((string)$user->id(), (string)$actor->id()),
+        );
+    }
+
+    public function testAdminCannotPurgeAdminTarget(): void
+    {
+        $actor = $this->admin();
+        $user = $this->deletedUser();
+        $user->assignRole(UserRole::ROLE_ADMIN);
+
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->method('findById')->willReturnCallback(
+            fn(UuidInterface $id): ?User => match ((string)$id) {
+                (string)$actor->id() => $actor,
+                (string)$user->id() => $user,
+                default => null,
+            },
+        );
+        $userRepository->expects(self::never())->method('remove');
+
+        $this->expectException(AccessForbiddenException::class);
+        $this->handler($userRepository)->__invoke(
+            new PurgeUserCommand((string)$user->id(), (string)$actor->id()),
+        );
+    }
+
+    public function testAdminCannotPurgeGlobalAdminTarget(): void
+    {
+        $actor = $this->admin();
+        $user = $this->deletedUser();
+        $user->promoteToGlobalAdmin();
+
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->method('findById')->willReturnCallback(
+            fn(UuidInterface $id): ?User => match ((string)$id) {
+                (string)$actor->id() => $actor,
+                (string)$user->id() => $user,
+                default => null,
+            },
+        );
+        $userRepository->expects(self::never())->method('remove');
+
+        $this->expectException(AccessForbiddenException::class);
+        $this->handler($userRepository)->__invoke(
+            new PurgeUserCommand((string)$user->id(), (string)$actor->id()),
+        );
+    }
+
+    public function testGlobalAdminPurgesAdminTarget(): void
+    {
+        $actor = $this->globalAdmin();
+        $user = $this->deletedUser();
+        $user->assignRole(UserRole::ROLE_ADMIN);
+
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->method('findById')->willReturnCallback(
+            fn(UuidInterface $id): ?User => match ((string)$id) {
+                (string)$actor->id() => $actor,
+                (string)$user->id() => $user,
+                default => null,
+            },
+        );
+        $userRepository->expects(self::once())->method('remove')->with($user);
+
+        $this->handler($userRepository)->__invoke(
+            new PurgeUserCommand((string)$user->id(), (string)$actor->id()),
+        );
+    }
+
     /**
      * @param CardRepository|null $cardRepository
      */
@@ -237,6 +344,14 @@ final class PurgeUserCommandHandlerTest extends TestCase
     {
         $user = User::create(Uuid::uuid4(), 'admin@example.com', 'hash', 'Admin');
         $user->promoteToGlobalAdmin();
+
+        return $user;
+    }
+
+    private function admin(): User
+    {
+        $user = User::create(Uuid::uuid4(), 'admin@example.com', 'hash', 'Admin');
+        $user->assignRole(UserRole::ROLE_ADMIN);
 
         return $user;
     }

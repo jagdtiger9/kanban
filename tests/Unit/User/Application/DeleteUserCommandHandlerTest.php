@@ -23,6 +23,7 @@ use App\User\Application\Service\GlobalAdminGuard;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Exception\UserNotFoundException;
 use App\User\Domain\Repository\UserRepository;
+use App\User\Domain\ValueObject\UserRole;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
@@ -181,6 +182,116 @@ final class DeleteUserCommandHandlerTest extends TestCase
         );
     }
 
+    public function testAdminDeletesPlainUser(): void
+    {
+        $actor = $this->admin();
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->method('findById')->willReturnCallback(
+            fn(UuidInterface $id): ?User => match ((string)$id) {
+                (string)$actor->id() => $actor,
+                (string)$user->id() => $user,
+                default => null,
+            },
+        );
+        $userRepository->expects(self::once())->method('save')->with($user);
+
+        $result = $this->handler($userRepository)->__invoke(
+            new DeleteUserCommand((string)$user->id(), (string)$actor->id()),
+        );
+
+        self::assertSame($user, $result);
+        self::assertTrue($result->isDeleted());
+    }
+
+    public function testAdminDeletesModerator(): void
+    {
+        $actor = $this->admin();
+        $user = User::create(Uuid::uuid4(), 'mod@example.com', 'hash', 'Mod');
+        $user->assignRole(UserRole::ROLE_MODERATOR);
+
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->method('findById')->willReturnCallback(
+            fn(UuidInterface $id): ?User => match ((string)$id) {
+                (string)$actor->id() => $actor,
+                (string)$user->id() => $user,
+                default => null,
+            },
+        );
+        $userRepository->expects(self::once())->method('save')->with($user);
+
+        $this->handler($userRepository)->__invoke(
+            new DeleteUserCommand((string)$user->id(), (string)$actor->id()),
+        );
+
+        self::assertTrue($user->isDeleted());
+    }
+
+    public function testAdminCannotDeleteAdminTarget(): void
+    {
+        $actor = $this->admin();
+        $user = $this->admin();
+
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->method('findById')->willReturnCallback(
+            fn(UuidInterface $id): ?User => match ((string)$id) {
+                (string)$actor->id() => $actor,
+                (string)$user->id() => $user,
+                default => null,
+            },
+        );
+        $userRepository->expects(self::never())->method('save');
+
+        $this->expectException(AccessForbiddenException::class);
+        $this->handler($userRepository)->__invoke(
+            new DeleteUserCommand((string)$user->id(), (string)$actor->id()),
+        );
+    }
+
+    public function testAdminCannotDeleteGlobalAdminTarget(): void
+    {
+        $actor = $this->admin();
+        $user = $this->globalAdmin();
+
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->method('findById')->willReturnCallback(
+            fn(UuidInterface $id): ?User => match ((string)$id) {
+                (string)$actor->id() => $actor,
+                (string)$user->id() => $user,
+                default => null,
+            },
+        );
+        $userRepository->expects(self::never())->method('save');
+
+        $this->expectException(AccessForbiddenException::class);
+        $this->handler($userRepository)->__invoke(
+            new DeleteUserCommand((string)$user->id(), (string)$actor->id()),
+        );
+    }
+
+    public function testGlobalAdminDeletesAdminTarget(): void
+    {
+        $actor = $this->globalAdmin();
+        $user = $this->admin();
+
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->method('findById')->willReturnCallback(
+            fn(UuidInterface $id): ?User => match ((string)$id) {
+                (string)$actor->id() => $actor,
+                (string)$user->id() => $user,
+                default => null,
+            },
+        );
+        $userRepository->expects(self::once())->method('save')->with($user);
+
+        $this->handler($userRepository)->__invoke(
+            new DeleteUserCommand((string)$user->id(), (string)$actor->id()),
+        );
+
+        self::assertTrue($user->isDeleted());
+    }
+
     private function handler(UserRepository $userRepository): DeleteUserCommandHandler
     {
         return new DeleteUserCommandHandler(
@@ -200,6 +311,14 @@ final class DeleteUserCommandHandlerTest extends TestCase
     {
         $user = User::create(Uuid::uuid4(), 'admin@example.com', 'hash', 'Admin');
         $user->promoteToGlobalAdmin();
+
+        return $user;
+    }
+
+    private function admin(): User
+    {
+        $user = User::create(Uuid::uuid4(), 'admin@example.com', 'hash', 'Admin');
+        $user->assignRole(UserRole::ROLE_ADMIN);
 
         return $user;
     }
