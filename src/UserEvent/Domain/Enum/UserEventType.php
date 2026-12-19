@@ -15,4 +15,5 @@ enum UserEventType: string
     case ProjectMemberRoleChanged = 'project.member_role_changed';
     case ProjectArchived = 'project.archived';
     case ProjectRestored = 'project.restored';
+    case UserDisplayNameChanged = 'user.display_name_changed';
 }

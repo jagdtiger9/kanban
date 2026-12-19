@@ -41,6 +41,7 @@ final class UserEventViewTest extends TestCase
             'cardId' => (string) $cardId,
             'cardTitle' => 'Fix it',
             'role' => null,
+            'newName' => null,
             'occurredOn' => '2026-11-20T10:00:00+00:00',
             'seenAt' => null,
         ], UserEventView::item($event));

@@ -131,7 +131,7 @@ onMounted(load)
 
 <template>
     <main class="flex-1 overflow-y-auto p-6">
-        <div class="mx-auto max-w-3xl">
+        <div class="max-w-3xl">
             <div class="mb-6">
                 <h1 class="text-xl font-semibold">Users</h1>
                 <p class="mt-1 text-muted">Assign roles, confirm or delete accounts, and manage news makers.</p>

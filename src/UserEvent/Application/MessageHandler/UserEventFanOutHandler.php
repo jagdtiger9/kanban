@@ -14,6 +14,7 @@ use App\Board\Domain\Event\CommentCreated;
 use App\Project\Domain\Event\ProjectArchived;
 use App\Project\Domain\Event\ProjectMemberRoleChanged;
 use App\Project\Domain\Event\ProjectRestored;
+use App\User\Domain\Event\UserDisplayNameChanged;
 use App\UserEvent\Application\Port\UserEventContextProvider;
 use App\UserEvent\Application\Port\UserEventNotifierInterface;
 use App\UserEvent\Application\Service\UserEventView;
@@ -86,6 +87,16 @@ final class UserEventFanOutHandler
     public function onProjectRestored(ProjectRestored $event): void
     {
         $this->fanOutProject($event, $event->projectId);
+    }
+
+    #[AsMessageHandler]
+    public function onUserDisplayNameChanged(UserDisplayNameChanged $event): void
+    {
+        // No project or card: the item is informational and not clickable.
+        $this->persist($event, null, null, [
+            'actorName' => $event->oldName,
+            'newName' => $event->newName,
+        ]);
     }
 
     private function fanOutCard(DomainEventInterface $event, string $cardIdValue): void

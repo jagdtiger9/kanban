@@ -12,6 +12,7 @@ use App\Project\Domain\Enum\MemberRole;
 use App\Project\Domain\Event\ProjectArchived;
 use App\Project\Domain\Event\ProjectMemberRoleChanged;
 use App\Project\Domain\Event\ProjectRestored;
+use App\User\Domain\Event\UserDisplayNameChanged;
 use App\UserEvent\Application\Dto\CardEventContext;
 use App\UserEvent\Application\MessageHandler\UserEventFanOutHandler;
 use App\UserEvent\Application\Port\UserEventContextProvider;
@@ -19,6 +20,7 @@ use App\UserEvent\Application\Port\UserEventNotifierInterface;
 use App\UserEvent\Domain\Entity\UserEvent;
 use App\UserEvent\Domain\Enum\UserEventType;
 use App\UserEvent\Domain\Port\CardParticipantsProvider;
+use App\UserEvent\Domain\Port\CoMembersProvider;
 use App\UserEvent\Domain\Port\ProjectMembersProvider;
 use App\UserEvent\Domain\Repository\UserEventRepository;
 use App\UserEvent\Domain\Service\RecipientResolver;
@@ -29,6 +31,7 @@ use App\UserEvent\Domain\Service\Rule\CommentCreatedRule;
 use App\UserEvent\Domain\Service\Rule\ProjectArchivedRule;
 use App\UserEvent\Domain\Service\Rule\ProjectMemberRoleChangedRule;
 use App\UserEvent\Domain\Service\Rule\ProjectRestoredRule;
+use App\UserEvent\Domain\Service\Rule\UserDisplayNameChangedRule;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
@@ -39,6 +42,7 @@ final class UserEventFanOutHandlerTest extends TestCase
     private UserEventContextProvider&MockObject $contexts;
     private CardParticipantsProvider&MockObject $participants;
     private ProjectMembersProvider&MockObject $members;
+    private CoMembersProvider&MockObject $coMembers;
     private UserEventNotifierInterface&MockObject $notifier;
 
     /** @var list<UserEvent> */
@@ -53,6 +57,7 @@ final class UserEventFanOutHandlerTest extends TestCase
         $this->contexts = $this->createMock(UserEventContextProvider::class);
         $this->participants = $this->createMock(CardParticipantsProvider::class);
         $this->members = $this->createMock(ProjectMembersProvider::class);
+        $this->coMembers = $this->createMock(CoMembersProvider::class);
         $this->notifier = $this->createMock(UserEventNotifierInterface::class);
         $this->saved = [];
         $this->notified = [];
@@ -253,6 +258,26 @@ final class UserEventFanOutHandlerTest extends TestCase
         $this->handler()->onProjectArchived(new ProjectArchived((string) Uuid::uuid4(), (string) Uuid::uuid4()));
     }
 
+    public function testDisplayNameChangeNotifiesCoMembersExceptTheUser(): void
+    {
+        $user = Uuid::uuid4();
+        $coMember = Uuid::uuid4();
+        $this->coMembers->method('coMemberIds')->willReturn([$user, $coMember]);
+        $this->captureSaves(1);
+        $this->captureNotify(1);
+
+        $this->handler()->onUserDisplayNameChanged(new UserDisplayNameChanged((string) $user, 'Alice', 'Alice Smith'));
+
+        $event = $this->saved[0];
+        self::assertTrue($coMember->equals($event->userId()));
+        self::assertSame(UserEventType::UserDisplayNameChanged, $event->type());
+        self::assertTrue($user->equals($event->aggregateRootId()));
+        self::assertNull($event->projectId());
+        self::assertNull($event->cardId());
+        self::assertSame(['actorName' => 'Alice', 'newName' => 'Alice Smith'], $event->payload());
+        self::assertSame('Alice Smith', $this->notified[0]['item']['newName']);
+    }
+
     private function handler(): UserEventFanOutHandler
     {
         return new UserEventFanOutHandler(
@@ -264,6 +289,7 @@ final class UserEventFanOutHandlerTest extends TestCase
                 new ProjectMemberRoleChangedRule(),
                 new ProjectArchivedRule($this->members),
                 new ProjectRestoredRule($this->members),
+                new UserDisplayNameChangedRule($this->coMembers),
             ]),
             $this->events,
             $this->contexts,

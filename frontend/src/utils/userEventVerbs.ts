@@ -13,6 +13,8 @@ const USER_EVENT_VERBS: Record<string, (item: UserEventItem) => string> = {
             : `changed your role in ${item.projectName ?? 'a project'}`,
     'project.archived': (item) => `archived ${item.projectName ?? 'a project'}`,
     'project.restored': (item) => `restored ${item.projectName ?? 'a project'}`,
+    'user.display_name_changed': (item) =>
+        item.newName !== null ? `changed their name to ${item.newName}` : 'changed their name',
 }
 
 export function userEventVerb(item: UserEventItem): string {

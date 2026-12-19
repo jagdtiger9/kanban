@@ -23,6 +23,7 @@ function parseItem(data: unknown): UserEventItem | null {
         cardId: typeof item.cardId === 'string' ? item.cardId : null,
         cardTitle: typeof item.cardTitle === 'string' ? item.cardTitle : null,
         role: typeof item.role === 'string' ? item.role : null,
+        newName: typeof item.newName === 'string' ? item.newName : null,
         occurredOn: item.occurredOn,
         seenAt: typeof item.seenAt === 'string' ? item.seenAt : null,
     }

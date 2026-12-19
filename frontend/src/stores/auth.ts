@@ -64,6 +64,13 @@ export const useAuthStore = defineStore('auth', () => {
         }
     }
 
+    async function updateDisplayName(name: string): Promise<void> {
+        const { displayName } = await usersApi.updateDisplayName(name)
+        if (user.value !== null) {
+            user.value = { ...user.value, displayName }
+        }
+    }
+
     async function updateNotificationSettings(settings: usersApi.NotificationSettings): Promise<void> {
         const saved = await usersApi.updateNotificationSettings(settings)
         if (user.value !== null) {
@@ -87,6 +94,7 @@ export const useAuthStore = defineStore('auth', () => {
         updateAvatar,
         removeAvatar,
         updateColor,
+        updateDisplayName,
         updateNotificationSettings,
         logout,
     }

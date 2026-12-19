@@ -9,31 +9,58 @@ const router = createRouter({
             path: '/',
             component: () => import('../views/Layout.vue'),
             children: [
-                { path: '', name: 'board', component: () => import('../views/BoardHomeView.vue') },
-                { path: 'daily', name: 'daily', component: () => import('../views/DailyView.vue') },
-                { path: 'settings', name: 'settings', component: () => import('../views/SettingsView.vue') },
-                // Calls diagnostics for any signed-in user (not linked from the menu).
                 {
-                    path: 'calls-check',
-                    name: 'calls-check',
-                    component: () => import('../views/CallsCheckView.vue')
+                    path: '',
+                    component: () => import('../views/BoardsSection.vue'),
+                    children: [
+                        { path: '', name: 'board', component: () => import('../views/BoardHomeView.vue') },
+                        { path: 'daily', name: 'daily', component: () => import('../views/DailyView.vue') },
+                        // Calls diagnostics for any signed-in user (not linked from the menu).
+                        {
+                            path: 'calls-check',
+                            name: 'calls-check',
+                            component: () => import('../views/CallsCheckView.vue')
+                        },
+                        {
+                            path: 'projects/:id',
+                            name: 'project',
+                            component: () => import('../views/ProjectView.vue')
+                        },
+                        {
+                            path: ':pathMatch(.*)*',
+                            name: 'notFound',
+                            component: () => import('../views/NotFoundView.vue'),
+                        },
+                    ],
                 },
                 {
-                    path: 'admin/users',
-                    name: 'adminUsers',
-                    component: () => import('../views/AdminUsersView.vue'),
-                    meta: { requiresAdminTier: true },
+                    path: 'settings',
+                    component: () => import('../views/SettingsSection.vue'),
+                    children: [
+                        { path: '', name: 'settings', component: () => import('../components/SettingsGeneral.vue') },
+                        { path: 'avatar', name: 'settingsAvatar', component: () => import('../components/SettingsAvatar.vue') },
+                        { path: 'password', name: 'settingsPassword', component: () => import('../components/SettingsPassword.vue') },
+                        { path: 'mcp', name: 'settingsMcp', component: () => import('../components/SettingsMcp.vue') },
+                        {
+                            path: 'notifications',
+                            name: 'settingsNotifications',
+                            component: () => import('../components/NotificationSettings.vue'),
+                        },
+                        {
+                            path: 'users',
+                            name: 'adminUsers',
+                            component: () => import('../views/AdminUsersView.vue'),
+                            meta: { requiresAdminTier: true, fullPage: true },
+                        },
+                        {
+                            path: 'delete-account',
+                            name: 'settingsDeleteAccount',
+                            component: () => import('../components/SettingsDeleteAccount.vue'),
+                        },
+                    ],
                 },
-                {
-                    path: 'projects/:id',
-                    name: 'project',
-                    component: () => import('../views/ProjectView.vue')
-                },
-                {
-                    path: ':pathMatch(.*)*',
-                    name: 'notFound',
-                    component: () => import('../views/NotFoundView.vue'),
-                },
+                // Old address of the users page.
+                { path: 'admin/users', redirect: { name: 'adminUsers' } },
             ],
         },
         { path: '/login', name: 'login', component: () => import('../views/LoginView.vue') },

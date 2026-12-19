@@ -84,6 +84,17 @@ export function updateAvatarColor(color: string | null): Promise<AvatarColorPayl
     })
 }
 
+export interface DisplayNamePayload {
+    displayName: string
+}
+
+export function updateDisplayName(displayName: string): Promise<DisplayNamePayload> {
+    return api<DisplayNamePayload>('/users/me/display-name', {
+        method: 'PUT',
+        body: JSON.stringify({ displayName }),
+    })
+}
+
 export interface NotificationSettings {
     timezone: string | null
     dndMode: DndMode

@@ -16,8 +16,8 @@ import * as projectsApi from '../api/projects'
 import { ApiError } from '../api/client'
 import BoardColumn from '../components/BoardColumn.vue'
 import CallBadge from '../call/CallBadge.vue'
-import CallButton from '../call/CallButton.vue'
 import CardDialog from '../components/CardDialog.vue'
+import OnlineDot from '../components/OnlineDot.vue'
 import LabelsDialog from '../components/LabelsDialog.vue'
 import ProjectInfoDialog from '../components/ProjectInfoDialog.vue'
 import ProjectUsersDialog from '../components/ProjectUsersDialog.vue'
@@ -776,7 +776,6 @@ function openUsersDialog(): void {
                             @click="infoOpen = true">
                             <i class="fa-solid fa-circle-info"></i>
                         </Button>
-                        <CallButton v-if="!detail.project.archived" :project-id="projectId"/>
                         <Button
                             severity="info" text size="small" class="fa-lg"
                             title="Users" aria-label="Users"
@@ -805,7 +804,8 @@ function openUsersDialog(): void {
                     <span
                         v-for="member in detail.members"
                         :key="member.userId"
-                        class="rounded-full bg-raised px-2.5 py-1 text-xs text-body">
+                        class="inline-flex items-center gap-1.5 rounded-full bg-raised px-2.5 py-1 text-xs text-body">
+                        <OnlineDot :user-id="member.userId"/>
                         {{ member.displayName }}
                         <span v-if="member.role === 'admin'" class="text-muted">· admin</span>
                         <CallBadge :project-id="projectId" :user-id="member.userId"/>

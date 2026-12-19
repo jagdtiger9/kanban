@@ -131,8 +131,8 @@ function formatExpiry(iso: string): string {
 </script>
 
 <template>
-    <section class="w-full max-w-sm rounded-2xl border border-line bg-panel/60 p-8 shadow-xl">
-        <div class="mb-6 text-center">
+    <section class="w-full max-w-sm">
+        <div class="mb-6">
             <h2 class="text-2xl font-semibold">Notifications</h2>
             <p class="mt-1 text-sm text-muted">
                 For Telegram and future messengers. In-app events always arrive immediately.

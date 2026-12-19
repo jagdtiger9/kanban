@@ -18,6 +18,7 @@ use App\UserEvent\Domain\Service\Rule\CommentCreatedRule;
 use App\UserEvent\Domain\Service\Rule\ProjectArchivedRule;
 use App\UserEvent\Domain\Service\Rule\ProjectMemberRoleChangedRule;
 use App\UserEvent\Domain\Service\Rule\ProjectRestoredRule;
+use App\UserEvent\Domain\Service\Rule\UserDisplayNameChangedRule;
 use Redis;
 use Symfony\Component\HttpFoundation\Session\Storage\Handler\RedisSessionHandler;
 
@@ -65,6 +66,7 @@ return App::config([
                     service(ProjectMemberRoleChangedRule::class),
                     service(ProjectArchivedRule::class),
                     service(ProjectRestoredRule::class),
+                    service(UserDisplayNameChangedRule::class),
                 ]
             ],
         ],

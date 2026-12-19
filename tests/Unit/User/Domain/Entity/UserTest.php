@@ -6,6 +6,7 @@ namespace App\Tests\Unit\User\Domain\Entity;
 
 use App\User\Domain\Entity\User;
 use App\User\Domain\Event\UserAvatarChanged;
+use App\User\Domain\Event\UserDisplayNameChanged;
 use App\User\Domain\Event\UserAvatarRemoved;
 use App\User\Domain\Exception\ConfirmationTokenExpiredException;
 use App\User\Domain\Exception\ConfirmationTokenInvalidException;
@@ -38,6 +39,32 @@ final class UserTest extends TestCase
 
         $this->expectException(\InvalidArgumentException::class);
         $user->changeDisplayName('  ');
+    }
+
+    public function testChangeDisplayNameRecordsEvent(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $user->releaseEvents();
+
+        $user->changeDisplayName('  Alice Smith ');
+
+        self::assertSame('Alice Smith', $user->displayName());
+        $events = $user->releaseEvents();
+        self::assertCount(1, $events);
+        self::assertInstanceOf(UserDisplayNameChanged::class, $events[0]);
+        self::assertSame('Alice', $events[0]->oldName);
+        self::assertSame('Alice Smith', $events[0]->newName);
+        self::assertSame($user->id()->toString(), $events[0]->getActorId());
+    }
+
+    public function testChangeDisplayNameToTheSameNameIsSilent(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $user->releaseEvents();
+
+        $user->changeDisplayName(' Alice ');
+
+        self::assertCount(0, $user->releaseEvents());
     }
 
     public function testGlobalAdminPromotionAndDemotion(): void

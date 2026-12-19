@@ -9,6 +9,7 @@ use Aljerom\SymfonyBoilerplate\DomainEvents\EventStoreTrait;
 use App\Shared\Domain\ValueObject\TimeZone;
 use App\User\Domain\Event\UserAvatarChanged;
 use App\User\Domain\Event\UserAvatarRemoved;
+use App\User\Domain\Event\UserDisplayNameChanged;
 use App\User\Domain\Exception\ConfirmationTokenExpiredException;
 use App\User\Domain\Exception\ConfirmationTokenInvalidException;
 use App\User\Domain\Exception\UserAlreadyConfirmedException;
@@ -472,8 +473,14 @@ final class User implements DomainEventAwareInterface
         if ($displayName === '') {
             throw new \InvalidArgumentException('Display name must not be empty');
         }
+        if ($displayName === $this->displayName) {
+            return;
+        }
 
+        $oldName = $this->displayName;
         $this->displayName = $displayName;
+
+        $this->recordEvent(new UserDisplayNameChanged($this->id->toString(), $oldName, $displayName));
     }
 
     public function changePasswordHash(string $passwordHash): void

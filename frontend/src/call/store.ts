@@ -23,7 +23,7 @@ export interface CallTile {
 }
 
 // picking: the window is open on the member list, no microphone, not in the room yet
-type CallStatus = 'idle' | 'picking' | 'joining' | 'active'
+type CallStatus = 'idle' | 'joining' | 'active'
 
 const HEARTBEAT_MS = 20000
 const INVITE_TIMEOUT_MS = 30000
@@ -271,46 +271,13 @@ export const useCallStore = defineStore('call', () => {
             .catch(() => {})
     }
 
-    /** "Call" button: open the window on the member list, nothing starts yet. */
-    async function open(id: string): Promise<void> {
-        if (inCall.value) {
-            if (projectId.value === id) {
-                minimized.value = false
-                return
-            }
-            await leave()
-        }
-
-        // Without the call channel neither invites nor signals arrive.
+    /** Call a member from a project's user list: join the room, then ring them. */
+    async function callUser(id: string, userId: string): Promise<void> {
         if (!realtimeReady.value || selfId.value === null) {
             error.value = 'Calls are unavailable: no connection to the realtime server'
             return
         }
-
-        error.value = null
-        status.value = 'picking'
-        projectId.value = id
-        projectName.value = ''
-        members.value = []
-        minimized.value = false
-        try {
-            const detail = await getProject(id)
-            if (status.value !== 'picking' || projectId.value !== id) return
-            projectName.value = detail.project.name
-            members.value = detail.members
-        } catch (e) {
-            if (status.value !== 'picking' || projectId.value !== id) return
-            status.value = 'idle'
-            projectId.value = null
-            error.value = e instanceof Error ? e.message : 'Could not load the project'
-        }
-    }
-
-    /** Click on a member in the list: join the room, then ring them. */
-    async function callMember(userId: string): Promise<void> {
-        const id = projectId.value
-        if (id === null) return
-        if (status.value === 'picking') await start(id)
+        await start(id)
         if (status.value === 'active' && projectId.value === id) await inviteMember(userId)
     }
 
@@ -553,8 +520,7 @@ export const useCallStore = defineStore('call', () => {
         handleMessage,
         acceptInvite,
         declineInvite,
-        open,
-        callMember,
+        callUser,
         start,
         leave,
         toggleMic,

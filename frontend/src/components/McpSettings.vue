@@ -55,11 +55,11 @@ function formatDate(iso: string): string {
 </script>
 
 <template>
-    <section class="w-full max-w-sm rounded-2xl border border-line bg-panel/60 p-8 shadow-xl">
-        <div class="mb-6 text-center">
+    <section class="w-full max-w-sm">
+        <div class="mb-6">
             <h2 class="text-2xl font-semibold">MCP</h2>
             <p class="mt-1 text-sm text-muted">Connect a CLI agent (Claude Code, Codex, Gemini…) to your boards</p>
-            <p class="mt-1 flex items-center justify-center gap-1.5 text-xs text-faint">
+            <p class="mt-1 flex items-center gap-1.5 text-xs text-faint">
                 <span v-if="version !== null">Server version {{ version }}</span>
                 <button type="button" title="How to connect an agent" class="cursor-pointer text-muted hover:text-strong"
                         @click="helpOpen = true">

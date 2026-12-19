@@ -11,6 +11,7 @@ export interface UserEventItem {
     cardId: string | null
     cardTitle: string | null
     role: string | null
+    newName: string | null
     occurredOn: string
     seenAt: string | null
 }

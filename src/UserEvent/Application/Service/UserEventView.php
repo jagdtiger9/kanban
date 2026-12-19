@@ -26,6 +26,7 @@ final class UserEventView
             'cardId' => $event->cardId() === null ? null : (string) $event->cardId(),
             'cardTitle' => $payload['cardTitle'] ?? null,
             'role' => $payload['role'] ?? null,
+            'newName' => $payload['newName'] ?? null,
             'occurredOn' => $event->occurredOn()->format(\DateTimeInterface::ATOM),
             'seenAt' => $event->seenAt()?->format(\DateTimeInterface::ATOM),
         ];

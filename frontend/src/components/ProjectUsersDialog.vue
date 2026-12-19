@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import Button from 'primevue/button'
+import { useConfirm } from 'primevue/useconfirm'
 import * as projectsApi from '../api/projects'
 import type { MemberPayload } from '../api/projects'
 import { ApiError } from '../api/client'
 import { useAuthStore } from '../stores/auth'
+import { useCallStore } from '../call/store'
 import { relativeTime } from '../utils/dates'
 import Modal from './Modal.vue'
+import OnlineDot from './OnlineDot.vue'
 import UserAvatar from './UserAvatar.vue'
 
 const props = defineProps<{
@@ -17,6 +21,25 @@ const props = defineProps<{
 const emit = defineEmits<{ close: [] }>()
 
 const auth = useAuthStore()
+const call = useCallStore()
+const confirm = useConfirm()
+
+function callMember(member: MemberPayload): void {
+    emit('close')
+    void call.callUser(props.projectId, member.userId)
+}
+
+function askNotify(member: MemberPayload): void {
+    confirm.require({
+        header: 'Notify',
+        message: `Notify ${member.displayName} that you want to call?`,
+        acceptProps: { label: 'Yes' },
+        rejectProps: { label: 'No', severity: 'secondary' },
+        accept: () => {
+            // TODO: send the notification (Telegram) — not implemented yet.
+        },
+    })
+}
 
 const members = ref<MemberPayload[]>([])
 const loading = ref(true)
@@ -101,11 +124,29 @@ onMounted(loadMembers)
                         <span
                             v-if="presenceShown && isOnline(member.userId)"
                             class="inline-flex items-center gap-1.5 text-brand-text">
-                            <span class="h-1.5 w-1.5 rounded-full bg-brand"/>
+                            <OnlineDot :user-id="member.userId"/>
                             Online
                         </span>
-                        <span v-else class="text-faint">{{ lastSeenLabel(member) }}</span>
+                        <span v-else class="inline-flex items-center gap-1.5 text-faint">
+                            <OnlineDot :user-id="member.userId"/>
+                            {{ lastSeenLabel(member) }}
+                        </span>
                     </div>
+                    <div v-if="member.userId !== selfId" class="w-16 shrink-0 text-right">
+                        <Button
+                            v-if="presenceShown && isOnline(member.userId)"
+                            size="small"
+                            label="Call"
+                            :disabled="!call.realtimeReady || call.status === 'joining'"
+                            @click="callMember(member)"/>
+                        <Button
+                            v-else
+                            size="small"
+                            severity="secondary"
+                            label="Notify"
+                            @click="askNotify(member)"/>
+                    </div>
+                    <div v-else class="w-16 shrink-0"/>
                 </li>
             </ul>
             <p v-if="!loading && sortedMembers.length === 0" class="text-faint">No members yet.</p>

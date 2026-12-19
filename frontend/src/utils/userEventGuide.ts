@@ -50,4 +50,9 @@ export const USER_EVENT_GUIDE: UserEventGuideEntry[] = [
         label: 'Project restored',
         recipients: 'All project members, except the person who restored it',
     },
+    {
+        type: 'user.display_name_changed',
+        label: 'Name changed',
+        recipients: 'Everyone who shares a project with the user',
+    },
 ]
