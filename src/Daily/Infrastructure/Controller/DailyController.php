@@ -53,6 +53,7 @@ final class DailyController extends AbstractController
      *     assigneeIds: list<string>,
      *     occurrencePeriod: ?string,
      *     occurrenceState: ?string,
+     *     occurrenceTime: ?string,
      * }
      */
     private function entryPayload(DailyCardEntry $entry): array
@@ -69,6 +70,7 @@ final class DailyController extends AbstractController
             'assigneeIds' => $entry->assigneeIds,
             'occurrencePeriod' => $entry->occurrencePeriod,
             'occurrenceState' => $entry->occurrenceState,
+            'occurrenceTime' => $entry->occurrenceTime,
         ];
     }
 }

@@ -96,7 +96,10 @@ function openEvent(item: UserEventItem): void {
                                 <span class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-faint">
                                     <span
                                         v-if="item.projectName !== null"
-                                        class="inline-flex items-center rounded-full border border-line px-2 py-0.5 text-muted">{{ item.projectName }}</span>
+                                        class="inline-flex items-center gap-1 rounded-full bg-brand/15 px-2 py-0.5 font-medium text-brand-text">
+                                        <i class="fa-solid fa-folder text-[0.625rem]" aria-hidden="true"/>
+                                        {{ item.projectName }}
+                                    </span>
                                     {{ relativeTime(item.occurredOn) }}
                                 </span>
                             </button>

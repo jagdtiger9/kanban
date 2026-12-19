@@ -76,6 +76,7 @@ final class DailyControllerTest extends DatabaseTestCase
         self::assertSame((string) $fx['pendingRec']->id(), $payload['recurrentTasks'][0]['cardId']);
         self::assertSame($today, $payload['recurrentTasks'][0]['occurrencePeriod']);
         self::assertSame('pending', $payload['recurrentTasks'][0]['occurrenceState']);
+        self::assertSame('00:00', $payload['recurrentTasks'][0]['occurrenceTime']);
 
         self::assertSame([(string) $fx['sticker']->id()], array_column($payload['stickers'], 'cardId'));
     }
