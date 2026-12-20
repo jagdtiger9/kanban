@@ -59,6 +59,37 @@ const router = createRouter({
                         },
                     ],
                 },
+                {
+                    path: 'projects/:id/settings',
+                    component: () => import('../views/ProjectSettingsSection.vue'),
+                    props: true,
+                    children: [
+                        {
+                            path: '',
+                            name: 'projectSettings',
+                            component: () => import('../components/ProjectSettingsGeneral.vue'),
+                            props: true,
+                        },
+                        {
+                            path: 'notes',
+                            name: 'projectSettingsNotes',
+                            component: () => import('../components/ProjectSettingsNotes.vue'),
+                            props: true,
+                        },
+                        {
+                            path: 'members',
+                            name: 'projectSettingsMembers',
+                            component: () => import('../components/ProjectSettingsMembers.vue'),
+                            props: true,
+                        },
+                        {
+                            path: 'danger',
+                            name: 'projectSettingsDanger',
+                            component: () => import('../components/ProjectSettingsDanger.vue'),
+                            props: true,
+                        },
+                    ],
+                },
                 // Old address of the users page.
                 { path: 'admin/users', redirect: { name: 'adminUsers' } },
             ],

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
@@ -9,16 +9,14 @@ import { searchUsers } from '../api/users'
 import type { UserSuggestion } from '../api/users'
 import { ApiError } from '../api/client'
 import { useAuthStore } from '../stores/auth'
-import Modal from './Modal.vue'
+import { useProjectsStore } from '../stores/projects'
 
-const props = defineProps<{ projectId: string }>()
-
-const emit = defineEmits<{ close: [] }>()
+const props = defineProps<{ id: string }>()
 
 const auth = useAuthStore()
+const projects = useProjectsStore()
 
 const members = ref<MemberPayload[]>([])
-const myRole = ref<MemberRole | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
 
@@ -29,7 +27,6 @@ const searching = ref(false)
 const busyUserId = ref<string | null>(null)
 let debounceTimer: ReturnType<typeof setTimeout> | undefined
 
-const isAdmin = computed(() => myRole.value === 'admin')
 const selfId = computed(() => auth.user?.id ?? '')
 
 const roleOptions: { label: string; value: MemberRole }[] = [
@@ -40,9 +37,8 @@ const roleOptions: { label: string; value: MemberRole }[] = [
 async function loadMembers(): Promise<void> {
     loading.value = true
     try {
-        const detail = await projectsApi.getProject(props.projectId)
+        const detail = await projectsApi.getProject(props.id)
         members.value = detail.members
-        myRole.value = detail.project.role ?? null
     } catch (e) {
         error.value = e instanceof ApiError ? e.message : 'Failed to load members'
     } finally {
@@ -86,7 +82,7 @@ async function addMember(): Promise<void> {
     busyUserId.value = user.id
     error.value = null
     try {
-        const added = await projectsApi.addMember(props.projectId, user.id, 'member')
+        const added = await projectsApi.addMember(props.id, user.id, 'member')
         members.value.push({
             ...added,
             email: user.email,
@@ -98,6 +94,7 @@ async function addMember(): Promise<void> {
         searchTerm.value = ''
         suggestions.value = []
         selectedUser.value = null
+        void projects.fetchProjects()
     } catch (e) {
         error.value = e instanceof ApiError ? e.message : 'Failed to add member'
     } finally {
@@ -109,7 +106,7 @@ async function changeRole(member: MemberPayload, role: MemberRole): Promise<void
     busyUserId.value = member.userId
     error.value = null
     try {
-        const updated = await projectsApi.changeMemberRole(props.projectId, member.userId, role)
+        const updated = await projectsApi.changeMemberRole(props.id, member.userId, role)
         const index = members.value.findIndex((m) => m.userId === updated.userId)
         if (index >= 0) {
             members.value[index] = { ...members.value[index], role: updated.role }
@@ -126,8 +123,9 @@ async function removeMember(member: MemberPayload): Promise<void> {
     busyUserId.value = member.userId
     error.value = null
     try {
-        await projectsApi.removeMember(props.projectId, member.userId)
+        await projectsApi.removeMember(props.id, member.userId)
         members.value = members.value.filter((m) => m.userId !== member.userId)
+        void projects.fetchProjects()
     } catch (e) {
         error.value = e instanceof ApiError ? e.message : 'Failed to remove member'
     } finally {
@@ -136,18 +134,19 @@ async function removeMember(member: MemberPayload): Promise<void> {
 }
 
 onMounted(loadMembers)
+watch(() => props.id, loadMembers)
 onUnmounted(() => clearTimeout(debounceTimer))
 </script>
 
 <template>
-    <Modal @close="emit('close')">
-        <template #title>Members</template>
+    <div class="w-full max-w-xl">
+        <h1 class="mb-6 text-2xl font-semibold">Members</h1>
         <div class="space-y-4">
             <p v-if="error" class="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-danger-text">
                 {{ error }}
             </p>
 
-            <div v-if="isAdmin">
+            <div>
                 <label for="member-search" class="mb-1 block font-medium text-body">Add member</label>
                 <div class="flex items-start gap-2">
                     <div class="min-w-0 flex-1">
@@ -156,18 +155,17 @@ onUnmounted(() => clearTimeout(debounceTimer))
                             v-model="searchTerm"
                             placeholder="Search by email or name…"
                             autocomplete="off"
+                            size="small"
                             class="w-full"
-                            @input="onSearchInput"
-                        />
+                            @input="onSearchInput"/>
                         <ul v-if="suggestions.length > 0" class="mt-1 overflow-hidden rounded-lg border border-line-strong">
                             <li v-for="user in suggestions" :key="user.id">
                                 <Button
                                     severity="secondary"
                                     text
                                     fluid
-                                    class="justify-between px-3 py-2 text-left"
-                                    @click="selectUser(user)"
-                                >
+                                    class="flex-wrap justify-between px-3 py-2 text-left"
+                                    @click="selectUser(user)">
                                     <span class="text-strong">{{ user.displayName }}</span>
                                     <span class="text-xs text-muted">{{ user.email }}</span>
                                 </Button>
@@ -180,8 +178,7 @@ onUnmounted(() => clearTimeout(debounceTimer))
                         size="small"
                         :disabled="selectedUser === null || busyUserId !== null"
                         :loading="selectedUser !== null && busyUserId === selectedUser.id"
-                        @click="addMember"
-                    />
+                        @click="addMember"/>
                 </div>
                 <p v-if="selectedUser" class="mt-1 text-xs text-muted">
                     Add <span class="text-strong">{{ selectedUser.displayName }}</span> ({{ selectedUser.email }}) as a member?
@@ -191,8 +188,8 @@ onUnmounted(() => clearTimeout(debounceTimer))
             <div>
                 <p v-if="loading" class="text-faint">Loading…</p>
                 <ul v-else class="divide-y divide-line">
-                    <li v-for="member in members" :key="member.userId" class="flex items-center justify-between gap-3 py-2">
-                        <div class="min-w-0">
+                    <li v-for="member in members" :key="member.userId" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+                        <div class="min-w-0 flex-1">
                             <p class="truncate text-strong">
                                 {{ member.displayName }}
                                 <span v-if="member.userId === selfId" class="text-xs text-faint">(you)</span>
@@ -206,23 +203,21 @@ onUnmounted(() => clearTimeout(debounceTimer))
                                 option-label="label"
                                 option-value="value"
                                 size="small"
-                                :disabled="!isAdmin || member.userId === selfId || busyUserId === member.userId"
-                                @update:model-value="(role: MemberRole) => changeRole(member, role)"
-                            />
+                                :disabled="member.userId === selfId || busyUserId === member.userId"
+                                @update:model-value="(role: MemberRole) => changeRole(member, role)"/>
                             <Button
-                                v-if="isAdmin && member.userId !== selfId"
+                                v-if="member.userId !== selfId"
                                 severity="danger"
                                 text
                                 size="small"
                                 :disabled="busyUserId === member.userId"
                                 label="Remove"
-                                @click="removeMember(member)"
-                            />
+                                @click="removeMember(member)"/>
                         </div>
                     </li>
                 </ul>
                 <p v-if="!loading && members.length === 0" class="text-faint">No members yet.</p>
             </div>
         </div>
-    </Modal>
+    </div>
 </template>

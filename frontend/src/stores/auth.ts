@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import * as authApi from '../api/auth'
 import * as usersApi from '../api/users'
-import type { MessageResponse, UserPayload } from '../api/auth'
+import type { MessageResponse, UserPayload, UserPreferences } from '../api/auth'
 
 export const useAuthStore = defineStore('auth', () => {
     const user = ref<UserPayload | null>(null)
@@ -78,6 +78,13 @@ export const useAuthStore = defineStore('auth', () => {
         }
     }
 
+    async function updatePreferences(preferences: UserPreferences): Promise<void> {
+        const saved = await usersApi.updatePreferences(preferences)
+        if (user.value !== null) {
+            user.value = { ...user.value, preferences: saved }
+        }
+    }
+
     async function logout(): Promise<void> {
         await authApi.logout()
         user.value = null
@@ -96,6 +103,7 @@ export const useAuthStore = defineStore('auth', () => {
         updateColor,
         updateDisplayName,
         updateNotificationSettings,
+        updatePreferences,
         logout,
     }
 })

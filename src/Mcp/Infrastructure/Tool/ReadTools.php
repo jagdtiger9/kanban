@@ -146,8 +146,31 @@ final class ReadTools
      * @return array<string, mixed>
      */
     #[McpTool(
+        name: 'get_board_rules',
+        description: 'Get the rules of a project board: its workflow notes (markdown) written by the project admins. Empty text means no rules are written. To check the board against the rules, read them, then get_board (and get_card where needed) and refer to cards by title and cardUrl.',
+        annotations: new ToolAnnotations(readOnlyHint: true),
+    )]
+    public function getBoardRules(
+        #[Schema(description: 'Project id from list_projects', format: 'uuid')]
+        string $projectId,
+    ): array {
+        /** @var array{project: Project} $result */
+        $result = $this->runner->query(new GetProjectQuery($projectId, $this->runner->actorId()));
+        $project = $result['project'];
+
+        return [
+            'projectId' => (string)$project->id(),
+            'project' => $project->name(),
+            'rules' => $project->info(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    #[McpTool(
         name: 'get_card',
-        description: 'Get one card in full: description, labels, due date, executor, assignees, attached files, comments (with their files) and its activity history. File contents come from get_attachment.',
+        description: 'Get one card in full: description, checklist, labels, due date, executor, assignees, attached files, comments (with their files) and its activity history. File contents come from get_attachment.',
         annotations: new ToolAnnotations(readOnlyHint: true),
     )]
     public function getCard(
@@ -172,6 +195,7 @@ final class ReadTools
 
         return [
             'card' => $this->context->present($result['card'], $actorId, true),
+            'checklist' => $result['card']->checklist(),
             'attachments' => $cardFiles,
             'comments' => array_map(fn(Comment $comment): array => [
                 'id' => (string)$comment->id(),

@@ -6,7 +6,7 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\App;
 return App::config([
     'parameters' => [
         // MCP build number, plain sequence 2, 3, 4…: bump on every MCP change that ships
-        'mcp.version' => '4',
+        'mcp.version' => '5',
     ],
     'mcp' => [
         'servers' => [
@@ -25,8 +25,8 @@ return App::config([
                     labels and members. "What's new / what changed" → whats_new (default: last
                     24 hours — say which period you report). "Anything for me / my
                     notifications" → my_notifications (only what concerns the user: assigned,
-                    comments on their cards, role and project changes). Refer to things by
-                    name, not id.
+                    comments on their cards, role and project changes). Board rules (workflow
+                    notes) → get_board_rules, only when asked. Refer to things by name, not id.
 
                     Before changing anything, resolve every target; ask when unsure:
                     - Project, column, assignee or label not named → ask, proposing the most
@@ -43,7 +43,12 @@ return App::config([
                     Each write tool does one change: rename_card, set_description (replaces) /
                     append_to_description (adds), set_due_date, add_label / remove_label and
                     assign / unassign (one at a time, the others stay), move_card, add_comment
-                    (optionally with files), add_card_attachment, create_column (admins only).
+                    (optionally with files), update_comment / delete_comment, add_card_attachment,
+                    remove_card_attachment / remove_comment_attachment, create_column (admins
+                    only). Checklist: add_checklist_item, set_checklist_item_done,
+                    reorder_checklist_item, remove_checklist_item; item text cannot be edited.
+                    Editing and deleting comments and removing files follow the site's rules by
+                    role. Before any delete or remove, show what goes and get confirmation.
 
                     Files: get_card lists the files of the card and of each comment;
                     get_attachment returns one file's contents. Files travel as base64, up to
@@ -55,9 +60,8 @@ return App::config([
                     card. Global admins act as admins everywhere. A refusal is a real rule, not a glitch — report it, do not
                     retry or work around it.
 
-                    Not available here: deleting or archiving cards, editing or deleting comments,
-                    removing files, creating projects or labels, renaming or deleting columns,
-                    managing members. Say so and point the
+                    Not available here: deleting or archiving cards, editing checklist item text,
+                    creating projects or labels, renaming or deleting columns, managing members. Say so and point the
                     user to the web UI — do not substitute another action (e.g. do not move a
                     card to Done when asked to delete it).
 

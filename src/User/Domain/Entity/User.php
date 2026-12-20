@@ -14,6 +14,7 @@ use App\User\Domain\Exception\ConfirmationTokenExpiredException;
 use App\User\Domain\Exception\ConfirmationTokenInvalidException;
 use App\User\Domain\Exception\UserAlreadyConfirmedException;
 use App\User\Domain\ValueObject\DndMode;
+use App\User\Domain\ValueObject\UserPreferences;
 use App\User\Domain\ValueObject\UserRole;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -86,6 +87,10 @@ final class User implements DomainEventAwareInterface
     #[ORM\Column(type: 'datetimetz_micro', columnDefinition: 'TIMESTAMP(6) WITH TIME ZONE', nullable: true)]
     private ?\DateTimeImmutable $deletedAt;
 
+    /** @var array<string, mixed> */
+    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+    private array $preferences;
+
     private function __construct(
         UuidInterface $id,
         string $email,
@@ -113,6 +118,7 @@ final class User implements DomainEventAwareInterface
         $this->telegramLinkTokenHash = null;
         $this->telegramLinkTokenExpiresAt = null;
         $this->deletedAt = null;
+        $this->preferences = [];
     }
 
     public static function create(
@@ -375,6 +381,16 @@ final class User implements DomainEventAwareInterface
     public function dndTo(): ?string
     {
         return $this->dndTo;
+    }
+
+    public function preferences(): UserPreferences
+    {
+        return UserPreferences::fromArray($this->preferences);
+    }
+
+    public function changePreferences(UserPreferences $preferences): void
+    {
+        $this->preferences = $preferences->toArray();
     }
 
     public function telegramLinkTokenHash(): ?string

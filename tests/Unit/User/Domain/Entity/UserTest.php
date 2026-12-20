@@ -12,6 +12,7 @@ use App\User\Domain\Exception\ConfirmationTokenExpiredException;
 use App\User\Domain\Exception\ConfirmationTokenInvalidException;
 use App\User\Domain\Exception\UserAlreadyConfirmedException;
 use App\User\Domain\ValueObject\DndMode;
+use App\User\Domain\ValueObject\UserPreferences;
 use App\User\Domain\ValueObject\UserRole;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
@@ -730,5 +731,21 @@ final class UserTest extends TestCase
         $user->delete();
 
         self::assertSame($deletedAt, $user->deletedAt());
+    }
+
+    public function testPreferencesDefaultToClosingNotificationsOnClick(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        self::assertFalse($user->preferences()->notificationsKeepOpen);
+    }
+
+    public function testChangePreferencesStoresThem(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+
+        $user->changePreferences(new UserPreferences(notificationsKeepOpen: true));
+
+        self::assertTrue($user->preferences()->notificationsKeepOpen);
     }
 }

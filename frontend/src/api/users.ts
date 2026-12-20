@@ -1,5 +1,5 @@
 import { api, upload } from './client'
-import type { DndMode } from './auth'
+import type { DndMode, UserPreferences } from './auth'
 
 export interface UserSuggestion {
     id: string
@@ -32,6 +32,19 @@ export function updateUserRole(id: string, role: AdminUserRole): Promise<AdminUs
     return api<AdminUserPayload>(`/users/${id}/role`, {
         method: 'PUT',
         body: JSON.stringify({ role }),
+    })
+}
+
+export interface NewUser {
+    displayName: string
+    email: string
+    password: string
+}
+
+export function createUser(user: NewUser): Promise<AdminUserPayload> {
+    return api<AdminUserPayload>('/users', {
+        method: 'POST',
+        body: JSON.stringify(user),
     })
 }
 
@@ -92,6 +105,13 @@ export function updateDisplayName(displayName: string): Promise<DisplayNamePaylo
     return api<DisplayNamePayload>('/users/me/display-name', {
         method: 'PUT',
         body: JSON.stringify({ displayName }),
+    })
+}
+
+export function updatePreferences(preferences: UserPreferences): Promise<UserPreferences> {
+    return api<UserPreferences>('/users/me/preferences', {
+        method: 'PUT',
+        body: JSON.stringify(preferences),
     })
 }
 

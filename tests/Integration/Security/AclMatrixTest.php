@@ -295,6 +295,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_user_avatar_get' => self::userRoute(200),
             'api_user_color_update' => self::userRoute(200),
             'api_user_display_name_update' => self::userRoute(200),
+            'api_user_preferences_update' => self::userRoute(200),
             'api_user_notification_settings_update' => self::userRoute(200),
             'api_user_telegram_link_token' => self::userRoute(200),
             'api_call_token' => self::userRoute(200),
@@ -401,6 +402,7 @@ final class AclMatrixTest extends DatabaseTestCase
 
             // Global admins only
             'api_project_delete' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 204],
+            'api_user_create' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 201, 'news' => 403, 'siteadmin' => 403, 'moderator' => 403],
             'api_user_confirm' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403, 'siteadmin' => 403, 'moderator' => 403],
             'api_user_promote_news_maker' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403, 'siteadmin' => 403, 'moderator' => 403],
             'api_user_demote_news_maker' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403, 'siteadmin' => 403, 'moderator' => 403],
@@ -681,6 +683,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_user_avatar_get' => ['GET', '/api/users/' . $memberId . '/avatar', null],
             'api_user_color_update' => ['PUT', '/api/users/me/color', ['color' => '#112233']],
             'api_user_display_name_update' => ['PUT', '/api/users/me/display-name', ['displayName' => 'Renamed']],
+            'api_user_preferences_update' => ['PUT', '/api/users/me/preferences', ['notificationsKeepOpen' => true]],
             'api_user_notification_settings_update' => ['PUT', '/api/users/me/notification-settings', ['timezone' => 'Europe/Moscow', 'dndMode' => 'window', 'dndFrom' => '22:00', 'dndTo' => '08:00']],
             'api_user_telegram_link_token' => ['POST', '/api/users/me/telegram/link-token', null],
             'api_auth_register' => ['POST', '/api/auth/register', ['email' => 'newcomer@acl.test', 'password' => 'secret123', 'passwordConfirmation' => 'secret123', 'displayName' => 'Newcomer']],
@@ -761,6 +764,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_project_delete' => ['DELETE', "/api/projects/$project", null],
 
             'api_users_list' => ['GET', '/api/users', null],
+            'api_user_create' => ['POST', '/api/users', ['email' => 'created@acl.test', 'password' => 'secret123', 'displayName' => 'Created']],
             'api_user_confirm' => ['POST', "/api/users/$candidateId/confirm", null],
             'api_user_promote_news_maker' => ['POST', "/api/users/$candidateId/news-maker", null],
             'api_user_demote_news_maker' => ['DELETE', "/api/users/$candidateId/news-maker", null],

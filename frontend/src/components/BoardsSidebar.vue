@@ -1,32 +1,23 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import { useConfirm } from 'primevue/useconfirm'
 import { ApiError } from '../api/client'
 import type { ProjectPayload } from '../api/projects'
-import MembersDialog from './MembersDialog.vue'
 import ProjectCreateDialog from './ProjectCreateDialog.vue'
 import ProjectInfoDialog from './ProjectInfoDialog.vue'
 import ProjectListItem from './ProjectListItem.vue'
-import RenameProjectDialog from './RenameProjectDialog.vue'
-import { useAuthStore } from '../stores/auth'
 import { useProjectsStore } from '../stores/projects'
 import { useUiStore } from '../stores/ui'
-import { isGlobalAdmin } from '../utils/roles'
 
 const route = useRoute()
 const router = useRouter()
-const auth = useAuthStore()
 const projects = useProjectsStore()
 const ui = useUiStore()
 const confirm = useConfirm()
 
-const isAdmin = computed(() => isGlobalAdmin(auth.user))
-
 const showCreate = ref(false)
-const renameTarget = ref<ProjectPayload | null>(null)
-const membersTarget = ref<ProjectPayload | null>(null)
 const infoTarget = ref<ProjectPayload | null>(null)
 const actionError = ref<string | null>(null)
 const projectsCollapsed = ref(true)
@@ -42,12 +33,6 @@ watch(
     },
 )
 
-watch(membersTarget, (target) => {
-    if (target === null) {
-        projects.fetchProjects()
-    }
-})
-
 onMounted(() => {
     document.addEventListener('keydown', onKeydown)
 })
@@ -60,61 +45,18 @@ function onCreated(id: string): void {
     router.push({ name: 'project', params: { id } })
 }
 
-interface ConfirmOptions {
-    header: string
-    message: string
-    acceptLabel: string
-    danger: boolean
-    action: () => Promise<void> | void
-}
-
-function ask(options: ConfirmOptions): void {
+function askRestore(project: ProjectPayload): void {
     confirm.require({
-        header: options.header,
-        message: options.message,
-        acceptProps: { label: options.acceptLabel, severity: options.danger ? 'danger' : undefined },
+        header: 'Restore project',
+        message: `Restore “${project.name}”?`,
+        acceptProps: { label: 'Restore' },
         rejectProps: { label: 'Cancel', severity: 'secondary' },
         accept: async () => {
             actionError.value = null
             try {
-                await options.action()
+                await projects.restoreProject(project.id)
             } catch (e) {
                 actionError.value = e instanceof ApiError ? e.message : 'Something went wrong'
-            }
-        },
-    })
-}
-
-function askArchive(project: ProjectPayload): void {
-    ask({
-        header: 'Archive project',
-        message: `Archive “${project.name}”? It disappears from the active list and can be restored later.`,
-        acceptLabel: 'Archive',
-        danger: false,
-        action: () => projects.archiveProject(project.id),
-    })
-}
-
-function askRestore(project: ProjectPayload): void {
-    ask({
-        header: 'Restore project',
-        message: `Restore “${project.name}”?`,
-        acceptLabel: 'Restore',
-        danger: false,
-        action: () => projects.restoreProject(project.id),
-    })
-}
-
-function askDelete(project: ProjectPayload): void {
-    ask({
-        header: 'Delete project',
-        message: `Permanently delete “${project.name}”? This cannot be undone.`,
-        acceptLabel: 'Delete',
-        danger: true,
-        action: async () => {
-            await projects.deleteProject(project.id)
-            if (route.name === 'project' && route.params.id === project.id) {
-                router.push({ name: 'board' })
             }
         },
     })
@@ -149,13 +91,8 @@ async function onFavourite(project: ProjectPayload, isFavourite: boolean): Promi
                 v-for="project in projects.favouriteProjects"
                 :key="project.id"
                 :project="project"
-                :can-delete="isAdmin"
                 @favourite="onFavourite(project, $event)"
-                @members="membersTarget = project"
-                @info="infoTarget = project"
-                @rename="renameTarget = project"
-                @archive="askArchive(project)"
-                @delete="askDelete(project)"/>
+                @info="infoTarget = project"/>
         </ul>
 
         <div class="flex items-center justify-between">
@@ -199,13 +136,8 @@ async function onFavourite(project: ProjectPayload, isFavourite: boolean): Promi
                     v-for="project in projects.otherProjects"
                     :key="project.id"
                     :project="project"
-                    :can-delete="isAdmin"
                     @favourite="onFavourite(project, $event)"
-                    @members="membersTarget = project"
-                    @info="infoTarget = project"
-                    @rename="renameTarget = project"
-                    @archive="askArchive(project)"
-                    @delete="askDelete(project)"/>
+                    @info="infoTarget = project"/>
             </ul>
             <div v-if="projects.activeProjects.length === 0"
                  class="rounded-lg border border-dashed border-line-strong px-3text-center">
@@ -245,11 +177,5 @@ async function onFavourite(project: ProjectPayload, isFavourite: boolean): Promi
     </aside>
 
     <ProjectCreateDialog v-if="showCreate" @close="showCreate = false" @created="onCreated"/>
-    <RenameProjectDialog
-        v-if="renameTarget"
-        :project-id="renameTarget.id"
-        :initial-name="renameTarget.name"
-        @close="renameTarget = null"/>
-    <MembersDialog v-if="membersTarget" :project-id="membersTarget.id" @close="membersTarget = null"/>
     <ProjectInfoDialog v-if="infoTarget" :project-id="infoTarget.id" @close="infoTarget = null"/>
 </template>

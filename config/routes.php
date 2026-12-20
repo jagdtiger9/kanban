@@ -20,6 +20,7 @@ use App\User\Infrastructure\Controller\UserAvatarController;
 use App\User\Infrastructure\Controller\UserColorController;
 use App\User\Infrastructure\Controller\UserDisplayNameController;
 use App\User\Infrastructure\Controller\UserNotificationSettingsController;
+use App\User\Infrastructure\Controller\UserPreferencesController;
 use App\UserEvent\Infrastructure\Controller\UserEventController;
 use App\UserEvent\Infrastructure\Controller\UserRealtimeController;
 use App\User\Infrastructure\Controller\UserController;
@@ -212,6 +213,11 @@ $config = Routes::config([
         'controller' => [UserController::class, 'list'],
         'methods' => ['GET'],
     ],
+    'api_user_create' => [
+        'path' => '/api/users',
+        'controller' => [UserController::class, 'create'],
+        'methods' => ['POST'],
+    ],
     'api_user_confirm' => [
         'path' => '/api/users/{userId}/confirm',
         'controller' => [UserController::class, 'confirmUser'],
@@ -285,6 +291,11 @@ $config = Routes::config([
     'api_user_display_name_update' => [
         'path' => '/api/users/me/display-name',
         'controller' => [UserDisplayNameController::class, 'update'],
+        'methods' => ['PUT'],
+    ],
+    'api_user_preferences_update' => [
+        'path' => '/api/users/me/preferences',
+        'controller' => [UserPreferencesController::class, 'update'],
         'methods' => ['PUT'],
     ],
     'api_user_notification_settings_update' => [

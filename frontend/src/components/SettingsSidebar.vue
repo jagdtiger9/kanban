@@ -12,15 +12,18 @@ const ui = useUiStore()
 
 const canManageUsers = computed(() => isAdminTier(auth.user))
 
-const items = computed<{ label: string; name: string }[]>(() => [
+const items: { label: string; name: string }[] = [
     { label: 'General', name: 'settings' },
     { label: 'Avatar', name: 'settingsAvatar' },
     { label: 'Password', name: 'settingsPassword' },
     { label: 'MCP', name: 'settingsMcp' },
     { label: 'Notifications', name: 'settingsNotifications' },
-    ...(canManageUsers.value ? [{ label: 'Users', name: 'adminUsers' }] : []),
     { label: 'Delete account', name: 'settingsDeleteAccount' },
-])
+]
+
+const adminItems: { label: string; name: string }[] = [
+    { label: 'Users', name: 'adminUsers' },
+]
 
 function onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') ui.closeSidebar()
@@ -72,5 +75,19 @@ onBeforeUnmount(() => {
                 {{ item.label }}
             </RouterLink>
         </nav>
+
+        <template v-if="canManageUsers">
+            <h2 class="border-t border-line pt-4 text-xs font-semibold uppercase tracking-wider text-faint">Global admin</h2>
+            <nav class="flex flex-col gap-0.5">
+                <RouterLink
+                    v-for="item in adminItems"
+                    :key="item.name"
+                    :to="{ name: item.name }"
+                    class="rounded-lg px-2 py-1.5 text-body transition-colors hover:bg-raised hover:text-strong"
+                    exact-active-class="bg-raised font-medium text-strong">
+                    {{ item.label }}
+                </RouterLink>
+            </nav>
+        </template>
     </aside>
 </template>
