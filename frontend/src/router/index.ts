@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { isAdminTier } from '../utils/roles'
 
+
 const router = createRouter({
     history: createWebHistory(),
     routes: [
@@ -14,6 +15,13 @@ const router = createRouter({
                     component: () => import('../views/BoardsSection.vue'),
                     children: [
                         { path: '', name: 'board', component: () => import('../views/BoardHomeView.vue') },
+                        // The new home page, trialled at its own address before it replaces the old one.
+                        {
+                            path: 'new',
+                            name: 'homeNew',
+                            component: () => import('../views/HomePage.vue'),
+                            meta: { noSidebar: true },
+                        },
                         { path: 'daily', name: 'daily', component: () => import('../views/DailyView.vue') },
                         // Calls diagnostics for any signed-in user (not linked from the menu).
                         {

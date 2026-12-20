@@ -313,6 +313,11 @@ $config = Routes::config([
         'controller' => [BoardController::class, 'get'],
         'methods' => ['GET'],
     ],
+    'api_daily_my_cards' => [
+        'path' => '/api/daily/my-cards',
+        'controller' => [DailyController::class, 'myCards'],
+        'methods' => ['GET'],
+    ],
     'api_daily_get' => [
         'path' => '/api/daily',
         'controller' => [DailyController::class, 'get'],

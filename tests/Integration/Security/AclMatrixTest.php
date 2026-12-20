@@ -308,6 +308,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_user_events_seen' => self::userRoute(204),
             'api_user_events_item_seen' => self::userRoute(204),
             'api_daily_get' => self::userRoute(200),
+            'api_daily_my_cards' => self::userRoute(200),
 
             // Public
             'api_ping' => self::publicRoute(200),
@@ -677,6 +678,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_user_events_seen' => ['POST', '/api/user-events/seen', null],
             'api_user_events_item_seen' => ['POST', '/api/user-events/' . Uuid::uuid4() . '/seen', null],
             'api_daily_get' => ['GET', '/api/daily', null],
+            'api_daily_my_cards' => ['GET', '/api/daily/my-cards', null],
             'api_auth_password' => ['POST', '/api/auth/password', ['currentPassword' => 'secret123', 'newPassword' => 'newsecret123', 'newPasswordConfirmation' => 'newsecret123']],
             'api_user_avatar_update' => ['POST', '/api/users/me/avatar', null, ['file' => $this->uploadedImageFile()]],
             'api_user_avatar_delete' => ['DELETE', '/api/users/me/avatar', null],

@@ -84,6 +84,9 @@ function onCreated(id: string): void {
                 <NewsFeed class="min-h-0 flex-1"/>
             </section>
         </div>
+        <p class="shrink-0 border-t border-line px-4 py-2 text-sm sm:px-6">
+            <RouterLink :to="{ name: 'homeNew' }" class="text-brand-text hover:underline">New home page</RouterLink>
+        </p>
         <ProjectCreateDialog
             v-if="createTemplate !== null"
             :template="createTemplate"

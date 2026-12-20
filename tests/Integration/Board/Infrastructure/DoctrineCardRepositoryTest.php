@@ -355,6 +355,38 @@ final class DoctrineCardRepositoryTest extends DatabaseTestCase
         self::assertSame([], $this->cards->findDraftsByCreator(Uuid::uuid4()));
     }
 
+    public function testFindArchivedInvolvingMatchesEveryRoleAndLimits(): void
+    {
+        $column = $this->column();
+        $user = User::create(Uuid::uuid4(), 'henry@example.com', 'hash', 'Henry');
+        $this->users->save($user);
+
+        $created = Card::create(Uuid::uuid4(), $column->id(), $user->id(), 'Created', '', 0);
+        $executor = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'Executor', '', 1);
+        $executor->assignExecutor($user);
+        $assignee = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'Assignee', '', 2);
+        $assignee->assign($user);
+        $foreign = Card::create(Uuid::uuid4(), $column->id(), Uuid::uuid4(), 'Foreign', '', 3);
+        $active = Card::create(Uuid::uuid4(), $column->id(), $user->id(), 'Active', '', 4);
+        foreach ([$created, $executor, $assignee, $foreign] as $card) {
+            $card->archive();
+            $this->cards->save($card);
+        }
+        $this->cards->save($active);
+        $this->em()->flush();
+        $this->em()->clear();
+
+        $titles = array_map(
+            static fn(Card $c): string => $c->title(),
+            $this->cards->findArchivedInvolving($user->id(), [$column->id()], 10),
+        );
+
+        sort($titles);
+        self::assertSame(['Assignee', 'Created', 'Executor'], $titles);
+        self::assertCount(2, $this->cards->findArchivedInvolving($user->id(), [$column->id()], 2));
+        self::assertSame([], $this->cards->findArchivedInvolving($user->id(), [], 10));
+    }
+
     private function column(): Column
     {
         $board = Board::create(Uuid::uuid4(), Uuid::uuid4(), 'Board');

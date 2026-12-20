@@ -38,4 +38,14 @@ interface CardRepository
 
     /** @return list<Card> the user's unpublished cards, any state */
     public function findDraftsByCreator(UuidInterface $userId): array;
+
+    /**
+     * Archived cards in the given columns where the user is the executor, an assignee or
+     * the creator, most recently archived first.
+     *
+     * @param list<UuidInterface> $columnIds
+     *
+     * @return list<Card>
+     */
+    public function findArchivedInvolving(UuidInterface $userId, array $columnIds, int $limit): array;
 }
