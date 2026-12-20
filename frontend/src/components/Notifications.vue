@@ -6,6 +6,7 @@ import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
 import Select from 'primevue/select'
 import type { UserEventItem } from '../api/userEvents'
+import { useAuthStore } from '../stores/auth'
 import { useProjectsStore } from '../stores/projects'
 import { useUserEventsStore } from '../stores/userEvents'
 import { relativeTime } from '../utils/dates'
@@ -13,21 +14,16 @@ import { USER_EVENT_GUIDE } from '../utils/userEventGuide'
 import { userEventVerb } from '../utils/userEventVerbs'
 
 const router = useRouter()
-/** Drawer status; only the drawer's ✕ closes it. */
+const auth = useAuthStore()
 const open = defineModel<boolean>('open', { required: true })
 
-// The drawer stays open under a card opened from it; only its ✕ closes it.
-const visible = computed(() => open.value)
-
-function onVisibleChange(value: boolean): void {
-    // Only the drawer's ✕ emits this (mask and Esc are disabled).
-    if (!value) open.value = false
-}
+/** When set, only the ✕ closes the drawer: no click outside, no Esc, no closing on follow. */
+const keepOpen = computed(() => auth.user?.preferences.notificationsKeepOpen === true)
 const projects = useProjectsStore()
 const events = useUserEventsStore()
 
-watch(visible, async (open) => {
-    if (!open) return
+watch(open, async (isOpen) => {
+    if (!isOpen) return
     if (!events.initialized) await events.load()
 })
 
@@ -40,6 +36,7 @@ function openEventGuide(event: Event): void {
 function openEvent(item: UserEventItem): void {
     if (item.projectId === null) return
     void events.markItemSeen(item.id)
+    if (!keepOpen.value) open.value = false
     void router.push({
         name: 'project',
         params: { id: item.projectId },
@@ -59,12 +56,11 @@ function onProjectFilterChange(value: string): void {
 
 <template>
     <Drawer
-        :visible="visible"
+        v-model:visible="open"
         position="right"
-        :dismissable="false"
-        :close-on-escape="false"
-        class="w-150 max-w-[90vw]"
-        @update:visible="onVisibleChange">
+        :dismissable="!keepOpen"
+        :close-on-escape="!keepOpen"
+        class="w-150 max-w-[90vw]">
         <template #header>
             <div class="flex w-full flex-col gap-2">
                 <div class="flex items-center justify-between gap-2">

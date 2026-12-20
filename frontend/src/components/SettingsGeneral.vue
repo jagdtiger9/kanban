@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Divider } from 'primevue'
 import Button from 'primevue/button'
+import Checkbox from 'primevue/checkbox'
 import InputText from 'primevue/inputtext'
 import { useConfirm } from 'primevue/useconfirm'
 import { ApiError } from '../api/client'
@@ -35,6 +36,23 @@ async function saveName(): Promise<void> {
             : 'Failed to update name'
     } finally {
         nameBusy.value = false
+    }
+}
+
+const keepOpen = ref(auth.user?.preferences.notificationsKeepOpen ?? false)
+const keepOpenBusy = ref(false)
+const keepOpenError = ref<string | null>(null)
+
+async function saveKeepOpen(value: boolean): Promise<void> {
+    keepOpenError.value = null
+    keepOpenBusy.value = true
+    try {
+        await auth.updatePreferences({ notificationsKeepOpen: value })
+    } catch {
+        keepOpen.value = !value
+        keepOpenError.value = 'Failed to save the setting'
+    } finally {
+        keepOpenBusy.value = false
     }
 }
 
@@ -92,6 +110,19 @@ function askLogout(): void {
                 <i class="fa-solid fa-lg" :class="isDark ? 'fa-sun text-yellow-500' : 'fa-moon text-mist-600'"></i>
             </button>
         </div>
+
+        <Divider/>
+
+        <div class="flex items-center gap-2">
+            <Checkbox
+                v-model="keepOpen"
+                :binary="true"
+                input-id="notifications-keep-open"
+                :disabled="keepOpenBusy"
+                @update:model-value="(value: boolean) => saveKeepOpen(value)"/>
+            <label for="notifications-keep-open" class="cursor-pointer text-body">Keep notifications open after following one</label>
+        </div>
+        <p v-if="keepOpenError" class="mt-1 text-xs text-danger-text">{{ keepOpenError }}</p>
 
         <Divider/>
 

@@ -312,7 +312,7 @@ final class WriteTools
      */
     #[McpTool(
         name: 'add_comment',
-        description: 'Add a markdown comment to a card, optionally with up to 5 files (images, PDF, txt, csv, md, json; up to 10 MB each through MCP); any project member may comment on any card. Comments cannot be edited or deleted through MCP: if you wrote the text yourself (not dictated by the user), show it and get confirmation first.',
+        description: 'Add a markdown comment to a card, optionally with up to 5 files (images, PDF, txt, csv, md, json; up to 10 MB each through MCP); any project member may comment on any card. If you wrote the text yourself (not dictated by the user), show it and get confirmation first.',
         annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false),
     )]
     public function addComment(

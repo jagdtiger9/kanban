@@ -2,6 +2,9 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { isAdminTier } from '../utils/roles'
 
+// One list for every "my cards" slice; the route says which.
+const MyCardsList = () => import('../components/MyCardsList.vue')
+
 const router = createRouter({
     history: createWebHistory(),
     routes: [
@@ -13,7 +16,14 @@ const router = createRouter({
                     path: '',
                     component: () => import('../views/BoardsSection.vue'),
                     children: [
-                        { path: '', name: 'board', component: () => import('../views/BoardHomeView.vue') },
+                        {
+                            path: '',
+                            name: 'board',
+                            component: () => import('../views/HomePage.vue'),
+                            meta: { noSidebar: true },
+                        },
+                        // The previous home page, kept for comparison until it is removed.
+                        { path: 'home_v1', name: 'homeV1', component: () => import('../views/BoardHomeView.vue') },
                         { path: 'daily', name: 'daily', component: () => import('../views/DailyView.vue') },
                         // Calls diagnostics for any signed-in user (not linked from the menu).
                         {
@@ -56,6 +66,49 @@ const router = createRouter({
                             path: 'delete-account',
                             name: 'settingsDeleteAccount',
                             component: () => import('../components/SettingsDeleteAccount.vue'),
+                        },
+                    ],
+                },
+                {
+                    path: 'my-cards',
+                    component: () => import('../views/MyCardsSection.vue'),
+                    children: [
+                        { path: '', name: 'myCards', component: MyCardsList, props: { view: 'active', title: 'Active' } },
+                        { path: 'executor', name: 'myCardsExecutor', component: MyCardsList, props: { view: 'executor', title: 'Executor' } },
+                        { path: 'assignee', name: 'myCardsAssignee', component: MyCardsList, props: { view: 'assignee', title: 'Assignee' } },
+                        { path: 'created', name: 'myCardsCreated', component: MyCardsList, props: { view: 'created', title: 'Created by me' } },
+                        { path: 'drafts', name: 'myCardsDrafts', component: MyCardsList, props: { view: 'drafts', title: 'Drafts' } },
+                        { path: 'archived', name: 'myCardsArchived', component: MyCardsList, props: { view: 'archived', title: 'Archive' } },
+                    ],
+                },
+                {
+                    path: 'projects/:id/settings',
+                    component: () => import('../views/ProjectSettingsSection.vue'),
+                    props: true,
+                    children: [
+                        {
+                            path: '',
+                            name: 'projectSettings',
+                            component: () => import('../components/ProjectSettingsGeneral.vue'),
+                            props: true,
+                        },
+                        {
+                            path: 'notes',
+                            name: 'projectSettingsNotes',
+                            component: () => import('../components/ProjectSettingsNotes.vue'),
+                            props: true,
+                        },
+                        {
+                            path: 'members',
+                            name: 'projectSettingsMembers',
+                            component: () => import('../components/ProjectSettingsMembers.vue'),
+                            props: true,
+                        },
+                        {
+                            path: 'danger',
+                            name: 'projectSettingsDanger',
+                            component: () => import('../components/ProjectSettingsDanger.vue'),
+                            props: true,
                         },
                     ],
                 },

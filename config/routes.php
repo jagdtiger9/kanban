@@ -20,6 +20,7 @@ use App\User\Infrastructure\Controller\UserAvatarController;
 use App\User\Infrastructure\Controller\UserColorController;
 use App\User\Infrastructure\Controller\UserDisplayNameController;
 use App\User\Infrastructure\Controller\UserNotificationSettingsController;
+use App\User\Infrastructure\Controller\UserPreferencesController;
 use App\UserEvent\Infrastructure\Controller\UserEventController;
 use App\UserEvent\Infrastructure\Controller\UserRealtimeController;
 use App\User\Infrastructure\Controller\UserController;
@@ -212,6 +213,11 @@ $config = Routes::config([
         'controller' => [UserController::class, 'list'],
         'methods' => ['GET'],
     ],
+    'api_user_create' => [
+        'path' => '/api/users',
+        'controller' => [UserController::class, 'create'],
+        'methods' => ['POST'],
+    ],
     'api_user_confirm' => [
         'path' => '/api/users/{userId}/confirm',
         'controller' => [UserController::class, 'confirmUser'],
@@ -287,6 +293,11 @@ $config = Routes::config([
         'controller' => [UserDisplayNameController::class, 'update'],
         'methods' => ['PUT'],
     ],
+    'api_user_preferences_update' => [
+        'path' => '/api/users/me/preferences',
+        'controller' => [UserPreferencesController::class, 'update'],
+        'methods' => ['PUT'],
+    ],
     'api_user_notification_settings_update' => [
         'path' => '/api/users/me/notification-settings',
         'controller' => [UserNotificationSettingsController::class, 'update'],
@@ -300,6 +311,11 @@ $config = Routes::config([
     'api_board_get' => [
         'path' => '/api/projects/{projectId}/board',
         'controller' => [BoardController::class, 'get'],
+        'methods' => ['GET'],
+    ],
+    'api_daily_my_cards' => [
+        'path' => '/api/daily/my-cards',
+        'controller' => [DailyController::class, 'myCards'],
         'methods' => ['GET'],
     ],
     'api_daily_get' => [

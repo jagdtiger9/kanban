@@ -8,6 +8,7 @@ use Aljerom\SymfonyBoilerplate\CQRS\CommandBus;
 use Aljerom\SymfonyBoilerplate\CQRS\QueryBus;
 use App\Shared\Infrastructure\Security\SecurityUser;
 use App\User\Application\Message\Command\ConfirmUserAccountCommand;
+use App\User\Application\Message\Command\CreateUserCommand;
 use App\User\Application\Message\Command\DeleteUserCommand;
 use App\User\Application\Message\Command\DemoteUserFromNewsMakerCommand;
 use App\User\Application\Message\Command\PromoteUserToNewsMakerCommand;
@@ -54,6 +55,16 @@ final class UserController extends AbstractController
                 fn(User $user): array => $this->adminUserPayload($user),
                 $this->queryBus->query($query),
             )
+        );
+    }
+
+    public function create(CreateUserCommand $command, Security $security): JsonResponse
+    {
+        $command->actorId = $this->actorId($security);
+
+        return $this->json(
+            $this->adminUserPayload($this->commandBus->dispatch($command)),
+            Response::HTTP_CREATED,
         );
     }
 

@@ -6,7 +6,7 @@ const auth = useAuthStore()
 </script>
 
 <template>
-    <RouterLink to="/settings" class="cursor-pointer" title="Settings" aria-label="Settings">
+    <RouterLink :to="{ name: 'myCards' }" class="cursor-pointer" title="My cards" aria-label="My cards">
         <UserAvatar
             :user-id="auth.user?.id ?? ''"
             :name="auth.user?.displayName ?? null"

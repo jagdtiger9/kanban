@@ -14,6 +14,12 @@ export interface UserPayload {
     dndMode: DndMode
     dndFrom: string | null
     dndTo: string | null
+    preferences: UserPreferences
+}
+
+export interface UserPreferences {
+    /** Keep the notifications drawer open after following a notification. */
+    notificationsKeepOpen: boolean
 }
 
 export interface AuthResponse {

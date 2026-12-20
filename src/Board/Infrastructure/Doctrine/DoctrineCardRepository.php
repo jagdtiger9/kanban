@@ -89,4 +89,29 @@ final class DoctrineCardRepository extends ServiceEntityRepository implements Ca
     {
         return $this->findBy(['creatorId' => $userId, 'isDraft' => true]);
     }
+
+    public function findArchivedInvolving(UuidInterface $userId, array $columnIds, int $limit): array
+    {
+        if ($columnIds === []) {
+            return [];
+        }
+        // assignees through a subquery: a fetch join would break setMaxResults
+        $assigned = $this->getEntityManager()->createQueryBuilder()
+            ->select('ac.id')
+            ->from(Card::class, 'ac')
+            ->join('ac.assignees', 'aa')
+            ->where('aa.id = :userId')
+            ->getDQL();
+
+        return $this->createQueryBuilder('c')
+            ->where('c.columnId IN (:columnIds)')
+            ->andWhere('c.archivedAt IS NOT NULL')
+            ->andWhere("c.executorId = :userId OR c.creatorId = :userId OR c.id IN ($assigned)")
+            ->setParameter('columnIds', $columnIds)
+            ->setParameter('userId', $userId, 'uuid')
+            ->orderBy('c.archivedAt', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
 }

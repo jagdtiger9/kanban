@@ -92,10 +92,11 @@ export const useUserEventsStore = defineStore('userEvents', () => {
         }
     }
 
+    /** Works for items outside the drawer's list too (the home page keeps its own). */
     async function markItemSeen(id: string): Promise<void> {
         const item = items.value.find((candidate) => candidate.id === id)
-        if (item === undefined || item.seenAt !== null) return
-        item.seenAt = new Date().toISOString()
+        if (item !== undefined && item.seenAt !== null) return
+        if (item !== undefined) item.seenAt = new Date().toISOString()
         unreadCount.value = Math.max(0, unreadCount.value - 1)
         if (unseenOnly.value) {
             items.value = items.value.filter((candidate) => candidate.id !== id)
