@@ -26,6 +26,7 @@ use App\Board\Domain\Event\LabelDeleted;
 use App\Board\Domain\Event\LabelUpdated;
 use App\Project\Domain\Enum\MemberRole;
 use App\Project\Domain\Event\ProjectArchived;
+use App\Project\Domain\Event\ProjectMemberAdded;
 use App\Project\Domain\Event\ProjectMemberRoleChanged;
 use App\Project\Domain\Event\ProjectRestored;
 use App\User\Domain\Event\UserRegistered;
@@ -112,6 +113,9 @@ final class DomainEventSerializationTest extends TestCase
         yield 'label deleted' => [new LabelDeleted($boardId, $labelId, $actorId)];
         yield 'project archived' => [new ProjectArchived($projectId, $actorId)];
         yield 'project restored' => [new ProjectRestored($projectId, $actorId)];
+        yield 'project member added' => [
+            new ProjectMemberAdded($projectId, $userId, MemberRole::Member, $actorId),
+        ];
         yield 'project member role changed' => [
             new ProjectMemberRoleChanged($projectId, $userId, MemberRole::Admin, $actorId),
         ];

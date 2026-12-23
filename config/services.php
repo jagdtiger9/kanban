@@ -16,6 +16,7 @@ use App\UserEvent\Domain\Service\Rule\CardExecutorUnassignedRule;
 use App\UserEvent\Domain\Service\Rule\CardUnassignedRule;
 use App\UserEvent\Domain\Service\Rule\CommentCreatedRule;
 use App\UserEvent\Domain\Service\Rule\ProjectArchivedRule;
+use App\UserEvent\Domain\Service\Rule\ProjectMemberAddedRule;
 use App\UserEvent\Domain\Service\Rule\ProjectMemberRoleChangedRule;
 use App\UserEvent\Domain\Service\Rule\ProjectRestoredRule;
 use App\UserEvent\Domain\Service\Rule\UserDisplayNameChangedRule;
@@ -63,6 +64,7 @@ return App::config([
                     service(CardExecutorAssignedRule::class),
                     service(CardExecutorUnassignedRule::class),
                     service(CommentCreatedRule::class),
+                    service(ProjectMemberAddedRule::class),
                     service(ProjectMemberRoleChangedRule::class),
                     service(ProjectArchivedRule::class),
                     service(ProjectRestoredRule::class),

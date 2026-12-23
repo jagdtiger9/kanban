@@ -52,6 +52,7 @@ final class AddProjectMemberCommandHandler
             $projectId,
             $userId,
             MemberRole::from($command->role),
+            actorId: $actorId,
         );
         $this->projectMemberRepository->save($member);
 

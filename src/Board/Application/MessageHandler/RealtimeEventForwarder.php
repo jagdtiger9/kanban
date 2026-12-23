@@ -37,6 +37,7 @@ use App\Board\Domain\Event\LabelCreated;
 use App\Board\Domain\Event\LabelDeleted;
 use App\Board\Domain\Event\LabelUpdated;
 use App\Project\Domain\Event\ProjectArchived;
+use App\Project\Domain\Event\ProjectMemberAdded;
 use App\Project\Domain\Event\ProjectMemberRoleChanged;
 use App\Project\Domain\Event\ProjectRestored;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -242,6 +243,12 @@ final class RealtimeEventForwarder
     public function onProjectRestored(ProjectRestored $event): void
     {
         $this->notifyForProject($event->projectId, 'project.restored', $event->actorId);
+    }
+
+    #[AsMessageHandler]
+    public function onProjectMemberAdded(ProjectMemberAdded $event): void
+    {
+        $this->notifyForProject($event->projectId, 'project.member_added', $event->actorId);
     }
 
     #[AsMessageHandler]

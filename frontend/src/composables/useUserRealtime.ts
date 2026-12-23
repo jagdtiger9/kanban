@@ -2,6 +2,7 @@ import { onBeforeUnmount, watch, type Ref } from 'vue'
 import { Centrifuge, type PublicationContext } from 'centrifuge'
 import { getUserRealtimeToken, type UserEventItem } from '../api/userEvents'
 import type { RealtimeTokenPayload } from '../api/realtime'
+import { useProjectsStore } from '../stores/projects'
 import { useUserEventsStore } from '../stores/userEvents'
 
 function parseItem(data: unknown): UserEventItem | null {
@@ -31,6 +32,7 @@ function parseItem(data: unknown): UserEventItem | null {
 
 export function useUserRealtime(userId: Ref<string | null>): void {
     const store = useUserEventsStore()
+    const projects = useProjectsStore()
     let client: Centrifuge | null = null
     let generation = 0
 
@@ -74,6 +76,7 @@ export function useUserRealtime(userId: Ref<string | null>): void {
             const item = parseItem(ctx.data)
             if (item === null) return
             store.prepend(item)
+            if (item.type === 'project.member_added') void projects.fetchProjects()
         })
         client = instance
         subscription.subscribe()

@@ -36,6 +36,11 @@ export const USER_EVENT_GUIDE: UserEventGuideEntry[] = [
         recipients: 'Card assignees, creator and executor, except the comment author',
     },
     {
+        type: 'project.member_added',
+        label: 'Added to project',
+        recipients: 'The user added to the project',
+    },
+    {
         type: 'project.member_role_changed',
         label: 'Project role changed',
         recipients: 'The member whose role changed',

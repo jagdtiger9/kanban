@@ -10,6 +10,7 @@ use App\Board\Domain\Event\CardUnassigned;
 use App\Board\Domain\Event\CommentCreated;
 use App\Project\Domain\Enum\MemberRole;
 use App\Project\Domain\Event\ProjectArchived;
+use App\Project\Domain\Event\ProjectMemberAdded;
 use App\Project\Domain\Event\ProjectMemberRoleChanged;
 use App\Project\Domain\Event\ProjectRestored;
 use App\User\Domain\Event\UserDisplayNameChanged;
@@ -29,6 +30,7 @@ use App\UserEvent\Domain\Service\Rule\CardCreatedRule;
 use App\UserEvent\Domain\Service\Rule\CardUnassignedRule;
 use App\UserEvent\Domain\Service\Rule\CommentCreatedRule;
 use App\UserEvent\Domain\Service\Rule\ProjectArchivedRule;
+use App\UserEvent\Domain\Service\Rule\ProjectMemberAddedRule;
 use App\UserEvent\Domain\Service\Rule\ProjectMemberRoleChangedRule;
 use App\UserEvent\Domain\Service\Rule\ProjectRestoredRule;
 use App\UserEvent\Domain\Service\Rule\UserDisplayNameChangedRule;
@@ -206,6 +208,43 @@ final class UserEventFanOutHandlerTest extends TestCase
         self::assertTrue($member->equals($this->saved[0]->userId()));
     }
 
+    public function testMemberAddedNotifiesAddedUserWithRole(): void
+    {
+        $projectId = Uuid::uuid4();
+        $userId = Uuid::uuid4();
+        $actorId = Uuid::uuid4();
+        $this->contexts->method('projectName')->willReturn('Kanban');
+        $this->contexts->method('userName')->willReturn('Alice');
+        $this->captureSaves(1);
+        $this->captureNotify(1);
+
+        $this->handler()->onProjectMemberAdded(
+            new ProjectMemberAdded((string) $projectId, (string) $userId, MemberRole::Member, (string) $actorId),
+        );
+
+        $event = $this->saved[0];
+        self::assertTrue($userId->equals($event->userId()));
+        self::assertSame(UserEventType::ProjectMemberAdded, $event->type());
+        self::assertTrue($projectId->equals($event->aggregateRootId()));
+        self::assertTrue($projectId->equals($event->projectId()));
+        self::assertTrue($actorId->equals($event->actorId()));
+        self::assertSame(['role' => 'member', 'actorName' => 'Alice', 'projectName' => 'Kanban'], $event->payload());
+        self::assertSame('project.member_added', $this->notified[0]['item']['type']);
+        self::assertTrue($userId->equals($this->notified[0]['userId']));
+    }
+
+    public function testMemberAddedDoesNotNotifyTheActor(): void
+    {
+        $userId = Uuid::uuid4();
+        $this->contexts->method('projectName')->willReturn('Kanban');
+        $this->events->expects($this->never())->method('save');
+        $this->notifier->expects($this->never())->method('notify');
+
+        $this->handler()->onProjectMemberAdded(
+            new ProjectMemberAdded((string) Uuid::uuid4(), (string) $userId, MemberRole::Member, (string) $userId),
+        );
+    }
+
     public function testRoleChangeStoresNewRole(): void
     {
         $projectId = Uuid::uuid4();
@@ -286,6 +325,7 @@ final class UserEventFanOutHandlerTest extends TestCase
                 new CardAssignedRule(),
                 new CardUnassignedRule(),
                 new CommentCreatedRule($this->participants),
+                new ProjectMemberAddedRule(),
                 new ProjectMemberRoleChangedRule(),
                 new ProjectArchivedRule($this->members),
                 new ProjectRestoredRule($this->members),

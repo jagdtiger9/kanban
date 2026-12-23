@@ -1,0 +1,26 @@
+deptrac:
+  paths:
+    - src
+  exclude_files:
+    - '#src/Kernel\.php$#'
+  layers:
+    - name: Domain
+      collectors:
+        - type: classNameRegex
+          value: '#^App\\[^\\]+\\Domain(\\|$)#'
+    - name: Application
+      collectors:
+        - type: classNameRegex
+          value: '#^App\\[^\\]+\\Application(\\|$)#'
+    - name: Infrastructure
+      collectors:
+        - type: classNameRegex
+          value: '#^App\\[^\\]+\\Infrastructure(\\|$)#'
+  ruleset:
+    Domain:
+      - Domain
+    Application:
+      - Domain
+    Infrastructure:
+      - Domain
+      - Application

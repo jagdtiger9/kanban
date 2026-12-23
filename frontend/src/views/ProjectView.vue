@@ -66,6 +66,7 @@ const BOARD_EVENT_VERBS: Record<string, string> = {
     'label.deleted': 'deleted a label',
     'project.archived': 'archived the project',
     'project.restored': 'restored the project',
+    'project.member_added': 'added a member',
     'project.member_role_changed': 'changed a member role',
 }
 
@@ -959,6 +960,7 @@ function openUsersDialog(): void {
             :labels="labels"
             :members="detail?.members ?? []"
             :columns="columns"
+            :project-name="detail?.project.name ?? ''"
             :is-admin="isAdmin"
             :realtime-tick="realtimeTick"
             @close="closeCard"

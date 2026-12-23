@@ -45,6 +45,7 @@ use App\Board\Domain\Repository\CardRepository;
 use App\Board\Domain\Repository\ColumnRepository;
 use App\Project\Domain\Enum\MemberRole;
 use App\Project\Domain\Event\ProjectArchived;
+use App\Project\Domain\Event\ProjectMemberAdded;
 use App\Project\Domain\Event\ProjectMemberRoleChanged;
 use App\Project\Domain\Event\ProjectRestored;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -231,6 +232,11 @@ final class RealtimeEventForwarderTest extends TestCase
 
         yield 'project archived' => [new ProjectArchived($projectId, $actorId), 'onProjectArchived', 'project.archived'];
         yield 'project restored' => [new ProjectRestored($projectId, $actorId), 'onProjectRestored', 'project.restored'];
+        yield 'project member added' => [
+            new ProjectMemberAdded($projectId, Uuid::uuid4()->toString(), MemberRole::Member, $actorId),
+            'onProjectMemberAdded',
+            'project.member_added',
+        ];
         yield 'project member role changed' => [
             new ProjectMemberRoleChanged($projectId, Uuid::uuid4()->toString(), MemberRole::Admin, $actorId),
             'onProjectMemberRoleChanged',

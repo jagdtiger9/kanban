@@ -17,6 +17,9 @@ const visible = computed({
 <template>
     <Dialog
         v-model:visible="visible" modal dismissable-mask :close-on-escape="false" :draggable="false"
+        :pt="{
+            header: 'pb-4'
+        }"
         :style="{
             width: props.size === 'xl' ? '80rem' : props.size === 'lg' ? '64rem' : '56rem',
             maxWidth: 'calc(100vw - 2rem)',

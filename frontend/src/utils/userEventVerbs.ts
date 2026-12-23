@@ -7,6 +7,10 @@ const USER_EVENT_VERBS: Record<string, (item: UserEventItem) => string> = {
     'card.executor_assigned': (item) => `made you the executor of “${item.cardTitle ?? 'a card'}”`,
     'card.executor_unassigned': (item) => `removed you as executor of “${item.cardTitle ?? 'a card'}”`,
     'comment.created': (item) => `commented on “${item.cardTitle ?? 'a card'}”`,
+    'project.member_added': (item) =>
+        item.role !== null
+            ? `added you to ${item.projectName ?? 'a project'} as ${item.role}`
+            : `added you to ${item.projectName ?? 'a project'}`,
     'project.member_role_changed': (item) =>
         item.role !== null
             ? `changed your role in ${item.projectName ?? 'a project'} to ${item.role}`

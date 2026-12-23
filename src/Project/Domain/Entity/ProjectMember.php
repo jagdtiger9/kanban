@@ -7,6 +7,7 @@ namespace App\Project\Domain\Entity;
 use Aljerom\SymfonyBoilerplate\DomainEvents\DomainEventAwareInterface;
 use Aljerom\SymfonyBoilerplate\DomainEvents\EventStoreTrait;
 use App\Project\Domain\Enum\MemberRole;
+use App\Project\Domain\Event\ProjectMemberAdded;
 use App\Project\Domain\Event\ProjectMemberRoleChanged;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -65,8 +66,14 @@ final class ProjectMember implements DomainEventAwareInterface
         UuidInterface $userId,
         MemberRole $role,
         bool $isFavourite = false,
+        ?UuidInterface $actorId = null,
     ): self {
-        return new self($id, $projectId, $userId, $role, $isFavourite, new \DateTimeImmutable());
+        $member = new self($id, $projectId, $userId, $role, $isFavourite, new \DateTimeImmutable());
+        if ($actorId !== null) {
+            $member->recordEvent(new ProjectMemberAdded($projectId->toString(), $userId->toString(), $role, $actorId->toString()));
+        }
+
+        return $member;
     }
 
     public function id(): UuidInterface

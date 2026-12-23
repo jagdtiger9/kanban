@@ -10,6 +10,7 @@ use App\Project\Application\Service\MembershipGuard;
 use App\Project\Domain\Entity\Project;
 use App\Project\Domain\Entity\ProjectMember;
 use App\Project\Domain\Enum\MemberRole;
+use App\Project\Domain\Event\ProjectMemberAdded;
 use App\Project\Domain\Exception\ProjectForbiddenException;
 use App\Project\Domain\Exception\ProjectMemberAlreadyExistsException;
 use App\Project\Domain\Repository\ProjectMemberRepository;
@@ -84,6 +85,12 @@ final class AddProjectMemberCommandHandlerTest extends TestCase
         self::assertSame(MemberRole::Member, $result->role());
         self::assertTrue($result->projectId()->equals($this->project->id()));
         self::assertSame($this->targetUserId, (string) $result->userId());
+
+        $events = $result->releaseEvents();
+        self::assertCount(1, $events);
+        self::assertInstanceOf(ProjectMemberAdded::class, $events[0]);
+        self::assertSame($this->actorId, $events[0]->actorId);
+        self::assertSame($this->targetUserId, $events[0]->userId);
     }
 
     public function testThrowsWhenUserIsAlreadyMember(): void

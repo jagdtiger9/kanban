@@ -49,6 +49,7 @@ const props = defineProps<{
     labels: LabelPayload[]
     members: MemberPayload[]
     columns: ColumnPayload[]
+    projectName: string
     isAdmin: boolean
     realtimeTick?: number
 }>()
@@ -66,9 +67,9 @@ const route = useRoute()
 const router = useRouter()
 const isCreator = computed(() => auth.user?.id === props.card.creatorId)
 const canManage = computed(() => isCreator.value || props.isAdmin)
-const isSticker = computed(
-    () => props.columns.find((column) => column.id === props.card.columnId)?.kind === 'sticker',
-)
+const column = computed(() => props.columns.find((item) => item.id === props.card.columnId))
+const columnName = computed(() => column.value?.name ?? '')
+const isSticker = computed(() => column.value?.kind === 'sticker')
 
 const title = ref(props.card.title)
 const description = ref(props.card.description)
@@ -825,7 +826,7 @@ function formatTime(iso: string): string {
 <template>
     <Modal size="xl" @close="requestClose">
         <template #title>
-            <div class="flex flex-wrap justify-between items-center gap-2">
+            <div class="flex flex-col gap-3">
                 <div class="grow">
                     <div v-if="editingTitle" class="flex gap-1 flex-wrap md:flex-nowrap md:gap-3">
                         <Textarea
@@ -845,8 +846,12 @@ function formatTime(iso: string): string {
                         {{ title }}
                     </div>
                 </div>
-                <div class="ml-auto shrink-0 text-xs text-faint">
+                <div class="flex items-center text-xs text-faint gap-2">
                     <div>{{ formatTime(card.createdAt) }}</div>
+                    <span v-if="projectName !== ''"
+                          class="rounded-full border border-line-strong bg-raised px-2 py-0.5 text-body">{{ projectName }}</span>
+                    <span v-if="columnName !== ''"
+                          class="rounded-full border border-line-strong bg-raised px-2 py-0.5 text-body">{{ columnName }}</span>
                 </div>
             </div>
         </template>

@@ -12,6 +12,7 @@ use App\Board\Domain\Event\CardExecutorUnassigned;
 use App\Board\Domain\Event\CardUnassigned;
 use App\Board\Domain\Event\CommentCreated;
 use App\Project\Domain\Event\ProjectArchived;
+use App\Project\Domain\Event\ProjectMemberAdded;
 use App\Project\Domain\Event\ProjectMemberRoleChanged;
 use App\Project\Domain\Event\ProjectRestored;
 use App\User\Domain\Event\UserDisplayNameChanged;
@@ -69,6 +70,12 @@ final class UserEventFanOutHandler
     public function onCommentCreated(CommentCreated $event): void
     {
         $this->fanOutCard($event, $event->cardId);
+    }
+
+    #[AsMessageHandler]
+    public function onProjectMemberAdded(ProjectMemberAdded $event): void
+    {
+        $this->fanOutProject($event, $event->projectId, ['role' => $event->role->value]);
     }
 
     #[AsMessageHandler]
