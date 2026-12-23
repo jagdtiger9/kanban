@@ -937,6 +937,7 @@ function openUsersDialog(): void {
             <div v-if="openedMenuCard">
                 <p class="mb-1.5 text-xs font-medium text-muted">Move to column</p>
                 <Select
+                    @click.stop
                     :model-value="openedMenuCard.columnId"
                     :options="moveTargets" option-label="name" option-value="id"
                     size="small" fluid
