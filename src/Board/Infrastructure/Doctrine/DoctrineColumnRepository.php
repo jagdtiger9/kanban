@@ -11,6 +11,9 @@ use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
+/**
+ * @extends ServiceEntityRepository<Column>
+ */
 #[AsAlias(ColumnRepository::class)]
 final class DoctrineColumnRepository extends ServiceEntityRepository implements ColumnRepository
 {

@@ -30,6 +30,7 @@ final class User implements DomainEventAwareInterface
     #[ORM\Column(type: 'uuid', unique: true)]
     private UuidInterface $id;
 
+    /** @var non-empty-string */
     #[ORM\Column(type: Types::STRING, length: 180, unique: true)]
     private string $email;
 
@@ -91,6 +92,7 @@ final class User implements DomainEventAwareInterface
     #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
     private array $preferences;
 
+    /** @param non-empty-string $email */
     private function __construct(
         UuidInterface $id,
         string $email,
@@ -142,6 +144,7 @@ final class User implements DomainEventAwareInterface
         return $this->id;
     }
 
+    /** @return non-empty-string */
     public function email(): string
     {
         return $this->email;

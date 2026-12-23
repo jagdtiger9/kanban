@@ -63,7 +63,7 @@ final class DoctrineRecentActivityReader implements RecentActivityReader
             ))->setParameter('memberId', $memberId, 'uuid');
         }
 
-        return array_map(
+        return array_values(array_map(
             static fn(array $row): RecentActivity => new RecentActivity(
                 self::uuid($row['projectId']),
                 (string)$row['projectName'],
@@ -75,7 +75,7 @@ final class DoctrineRecentActivityReader implements RecentActivityReader
                 self::dateTime($row['createdAt']),
             ),
             $qb->getQuery()->getArrayResult(),
-        );
+        ));
     }
 
     private static function uuid(mixed $value): UuidInterface

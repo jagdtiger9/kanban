@@ -471,14 +471,14 @@ final class BoardController extends AbstractController
             'archivedAt' => $card->archivedAt()?->format(\DateTimeInterface::ATOM),
             'completedAt' => $card->completedAt()?->format(\DateTimeInterface::ATOM),
             'draft' => $card->isDraft(),
-            'labelIds' => array_map(
+            'labelIds' => array_values(array_map(
                 static fn(Label $label): string => (string)$label->id(),
                 $card->labels()->toArray(),
-            ),
-            'assigneeIds' => array_map(
+            )),
+            'assigneeIds' => array_values(array_map(
                 static fn(User $user): string => (string)$user->id(),
                 $card->assignees()->toArray(),
-            ),
+            )),
         ];
     }
 

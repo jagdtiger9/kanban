@@ -2,6 +2,9 @@
     "aljerom/symfony-boilerplate": {
         "version": "1.0.1"
     },
+    "deptrac/deptrac": {
+        "version": "4.7.3"
+    },
     "doctrine/deprecations": {
         "version": "1.2",
         "recipe": {

@@ -12,8 +12,10 @@ final class RecurrenceRulePayload
         #[Assert\NotBlank]
         #[Assert\Choice(choices: ['weekly', 'monthly'])]
         public string $kind = '',
+        /** @var list<int> */
         #[Assert\All([new Assert\Type('integer'), new Assert\Range(min: 1, max: 7)])]
         public array $weekdays = [],
+        /** @var list<int> */
         #[Assert\All([new Assert\Type('integer'), new Assert\Range(min: 1, max: 31)])]
         public array $monthDays = [],
         #[Assert\Regex(pattern: '/^([01]\d|2[0-3]):[0-5]\d$/')]

@@ -11,6 +11,9 @@ use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
+/**
+ * @extends ServiceEntityRepository<ProjectMember>
+ */
 #[AsAlias(ProjectMemberRepository::class)]
 final class DoctrineProjectMemberRepository extends ServiceEntityRepository implements ProjectMemberRepository
 {

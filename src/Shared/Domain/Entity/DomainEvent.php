@@ -20,7 +20,7 @@ final class DomainEvent extends StoredEvent
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: Types::BIGINT)]
-    private ?int $id = null;
+    private ?int $id = null; // @phpstan-ignore property.unusedType, property.onlyWritten (Doctrine-generated id)
 
     #[ORM\Column(type: 'uuid', unique: true)]
     private UuidInterface $eventId;
@@ -29,7 +29,7 @@ final class DomainEvent extends StoredEvent
     private DateTimeImmutable $occurredOn;
 
     #[ORM\Column(type: Types::INTEGER)]
-    private int $publishedOn = 0;
+    private int $publishedOn = 0; // @phpstan-ignore property.onlyWritten (read by the publish worker query)
 
     #[ORM\Column(type: 'uuid')]
     private UuidInterface $aggregateRoot;

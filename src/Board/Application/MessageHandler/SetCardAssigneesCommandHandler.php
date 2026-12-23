@@ -34,7 +34,7 @@ final class SetCardAssigneesCommandHandler
 
         $members = $this->projectMemberRepository->findByProject($board->projectId());
         $memberUserIds = array_map(
-            static fn (ProjectMember $member): string => (string) $member->userId(),
+            static fn(ProjectMember $member): string => (string) $member->userId(),
             $members,
         );
         foreach ($command->userIds as $userId) {

@@ -53,7 +53,7 @@ final class RemoveProjectMemberCommandHandler
     {
         $admins = array_filter(
             $this->projectMemberRepository->findByProject($projectId),
-            static fn (ProjectMember $member): bool => $member->isAdmin(),
+            static fn(ProjectMember $member): bool => $member->isAdmin(),
         );
 
         return count($admins) === 1;

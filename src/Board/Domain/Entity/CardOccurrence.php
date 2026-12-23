@@ -30,7 +30,7 @@ final class CardOccurrence implements DomainEventAwareInterface
     private \DateTimeImmutable $period;
 
     #[ORM\Column(type: 'uuid', nullable: true)]
-    private ?UuidInterface $completedBy;
+    private ?UuidInterface $completedBy; // @phpstan-ignore property.unusedType (nullable column; users can be purged)
 
     #[ORM\Column(type: 'datetimetz_micro', columnDefinition: 'TIMESTAMP(6) WITH TIME ZONE')]
     private \DateTimeImmutable $completedAt;

@@ -1,5 +1,5 @@
 parameters:
-    level: 3
+    level: 8
     paths:
         - bin/
         - config/
@@ -13,3 +13,5 @@ parameters:
         - php
     scanFiles:
         - vendor/symfony/dependency-injection/Loader/Configurator/ContainerConfigurator.php
+    ignoreErrors:
+        - '#Parameter \#1 \$config of static method Symfony\\Component\\(DependencyInjection\\Loader\\Configurator\\App|Routing\\Loader\\Configurator\\Routes)::config\(\)#'

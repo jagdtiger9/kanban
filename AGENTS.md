@@ -56,11 +56,16 @@ substitute a host command.
   changes only through actions.
 - Tailwind uses scale units (`h-16` = 4rem); arbitrary `h-[Xrem]` only for values that
   are not multiples of 0.25rem.
-- Do not place the closing html/component tag character on a new line 
+- Do not place the closing html/component tag character on a new line.
+- Always declare `declare(strict_types=1);` at the top of every PHP file. Use constructor
+  property promotion and `readonly` classes/properties by default.
 - Every new Domain and Application class gets unit tests. Repositories and the ACL matrix
   get integration tests against the real PostgreSQL. Run the project's test suite.
 - No new dependency, major upgrade, or architectural deviation without an explicit
   decision recorded in `docs/plans/`.
+- No comments explaining what the code does — only non-obvious *why*. No premature
+  abstractions (three similar cases before extracting a helper), no defensive code for
+  impossible states, prefer deleting dead code over commenting it out.
 
 ## Working rules
 

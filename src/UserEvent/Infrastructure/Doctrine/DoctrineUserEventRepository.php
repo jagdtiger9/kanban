@@ -13,6 +13,9 @@ use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
+/**
+ * @extends ServiceEntityRepository<UserEvent>
+ */
 #[AsAlias(UserEventRepository::class)]
 final class DoctrineUserEventRepository extends ServiceEntityRepository implements UserEventRepository
 {

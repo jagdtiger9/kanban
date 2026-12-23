@@ -13,7 +13,6 @@ const ui = useUiStore()
 const canManageUsers = computed(() => isAdminTier(auth.user))
 
 const items: { label: string; name: string }[] = [
-    { label: 'General', name: 'settings' },
     { label: 'Avatar', name: 'settingsAvatar' },
     { label: 'Password', name: 'settingsPassword' },
     { label: 'MCP', name: 'settingsMcp' },

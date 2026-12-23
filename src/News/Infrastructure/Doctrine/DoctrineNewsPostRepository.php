@@ -11,6 +11,9 @@ use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
+/**
+ * @extends ServiceEntityRepository<NewsPost>
+ */
 #[AsAlias(NewsPostRepository::class)]
 final class DoctrineNewsPostRepository extends ServiceEntityRepository implements NewsPostRepository
 {

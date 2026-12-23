@@ -11,6 +11,9 @@ use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
+/**
+ * @extends ServiceEntityRepository<Label>
+ */
 #[AsAlias(LabelRepository::class)]
 final class DoctrineLabelRepository extends ServiceEntityRepository implements LabelRepository
 {

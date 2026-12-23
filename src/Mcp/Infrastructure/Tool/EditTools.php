@@ -202,7 +202,7 @@ final class EditTools
     {
         return [
             'cardId' => $cardId,
-            'checklist' => array_values($this->context->card($cardId, $this->runner->actorId())->checklist()),
+            'checklist' => $this->context->card($cardId, $this->runner->actorId())->checklist(),
         ];
     }
 }

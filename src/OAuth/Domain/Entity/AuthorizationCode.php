@@ -119,6 +119,11 @@ final class AuthorizationCode
         $this->tokenId = $tokenId;
     }
 
+    public function codeHash(): string
+    {
+        return $this->codeHash;
+    }
+
     public function clientId(): UuidInterface
     {
         return $this->clientId;

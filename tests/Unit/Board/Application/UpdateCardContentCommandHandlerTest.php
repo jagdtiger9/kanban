@@ -94,7 +94,7 @@ final class UpdateCardContentCommandHandlerTest extends TestCase
         self::assertSame('new desc', $result->description());
         self::assertSame(
             ['title', 'description'],
-            array_map(static fn (CardFieldChanged $event): string => $event->field, $result->releaseEvents()),
+            array_map(static fn(CardFieldChanged $event): string => $event->field, $result->releaseEvents()),
         );
     }
 
@@ -142,7 +142,7 @@ final class UpdateCardContentCommandHandlerTest extends TestCase
 
         self::assertSame(
             ['title', 'description'],
-            array_map(static fn (CardFieldChanged $event): string => $event->field, $result->releaseEvents()),
+            array_map(static fn(CardFieldChanged $event): string => $event->field, $result->releaseEvents()),
         );
         self::assertSame('New', $result->title());
         self::assertSame('new desc', $result->description());
@@ -161,7 +161,7 @@ final class UpdateCardContentCommandHandlerTest extends TestCase
 
         self::assertSame(
             ['title', 'description'],
-            array_map(static fn (CardFieldChanged $event): string => $event->field, $result->releaseEvents()),
+            array_map(static fn(CardFieldChanged $event): string => $event->field, $result->releaseEvents()),
         );
         self::assertSame('New', $result->title());
     }

@@ -11,6 +11,9 @@ use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
+/**
+ * @extends ServiceEntityRepository<Card>
+ */
 #[AsAlias(CardRepository::class)]
 final class DoctrineCardRepository extends ServiceEntityRepository implements CardRepository
 {

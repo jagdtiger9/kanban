@@ -11,6 +11,9 @@ use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
+/**
+ * @extends ServiceEntityRepository<Attachment>
+ */
 #[AsAlias(AttachmentRepository::class)]
 final class DoctrineAttachmentRepository extends ServiceEntityRepository implements AttachmentRepository
 {

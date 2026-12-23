@@ -82,7 +82,7 @@ final class DeleteColumnCommandHandlerTest extends TestCase
 
         $events = array_values(array_filter(
             $b->releaseEvents(),
-            static fn (object $event): bool => $event instanceof ColumnDeleted,
+            static fn(object $event): bool => $event instanceof ColumnDeleted,
         ));
         self::assertCount(1, $events);
         self::assertSame($board->id()->toString(), $events[0]->boardId);

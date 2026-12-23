@@ -48,11 +48,11 @@ final class AddProjectMemberCommandHandlerTest extends TestCase
 
         $this->projectRepository->method('findById')->willReturn($this->project);
         $this->memberRepository->method('findByProjectAndUser')->willReturnCallback(
-            fn (UuidInterface $projectId, UuidInterface $userId): ?ProjectMember =>
+            fn(UuidInterface $projectId, UuidInterface $userId): ?ProjectMember =>
                 (string) $userId === $this->actorId ? $this->actorMembership : $this->existingMembership,
         );
         $this->userRepository->method('findById')->willReturnCallback(
-            fn (UuidInterface $id): ?User => $this->targetUser,
+            fn(UuidInterface $id): ?User => $this->targetUser,
         );
     }
 
@@ -128,4 +128,3 @@ final class AddProjectMemberCommandHandlerTest extends TestCase
         );
     }
 }
-

@@ -11,6 +11,9 @@ use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
+/**
+ * @extends ServiceEntityRepository<Board>
+ */
 #[AsAlias(BoardRepository::class)]
 final class DoctrineBoardRepository extends ServiceEntityRepository implements BoardRepository
 {

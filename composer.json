@@ -39,6 +39,7 @@
         "symfony/yaml": "8.1.*"
     },
     "require-dev": {
+        "deptrac/deptrac": "^4.7",
         "friendsofphp/php-cs-fixer": "^3.95",
         "phpmd/phpmd": "^3.0",
         "phpro/grumphp": "^2.26",
@@ -84,6 +85,8 @@
             "cache:clear": "symfony-cmd",
             "assets:install %PUBLIC_DIR%": "symfony-cmd"
         },
+        "deptrac": "deptrac analyse --no-progress",
+        "phpstan": "phpstan analyse --memory-limit=2G",
         "post-install-cmd": [
             "@auto-scripts"
         ],

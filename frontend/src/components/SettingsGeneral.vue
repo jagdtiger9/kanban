@@ -74,8 +74,29 @@ function askLogout(): void {
 </script>
 
 <template>
-    <div class="w-full max-w-sm">
-        <h1 class="mb-6 text-2xl font-semibold">General</h1>
+    <div class="w-full">
+        <Button
+            severity="secondary"
+            text
+            size="small"
+            class="justify-start px-0"
+            icon="fa-solid fa-right-from-bracket"
+            label="Log out"
+            @click="askLogout"/>
+        <Divider/>
+
+        <div class="flex items-center justify-between gap-3">
+            <span class="text-body">Theme</span>
+            <button
+                type="button"
+                class="cursor-pointer text-body hover:text-strong"
+                :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
+                :title="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
+                @click="toggleTheme">
+                <i class="fa-solid fa-lg" :class="isDark ? 'fa-sun text-yellow-500' : 'fa-moon text-mist-600'"></i>
+            </button>
+        </div>
+        <Divider/>
 
         <form @submit.prevent="saveName">
             <label for="display-name" class="mb-1 block text-body">Name</label>
@@ -96,21 +117,6 @@ function askLogout(): void {
             <p v-if="nameError" class="mt-1 text-xs text-danger-text">{{ nameError }}</p>
             <p v-if="nameSuccess" class="mt-1 text-xs text-body">{{ nameSuccess }}</p>
         </form>
-
-        <Divider/>
-
-        <div class="flex items-center justify-between gap-3">
-            <span class="text-body">Theme</span>
-            <button
-                type="button"
-                class="cursor-pointer text-body hover:text-strong"
-                :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
-                :title="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
-                @click="toggleTheme">
-                <i class="fa-solid fa-lg" :class="isDark ? 'fa-sun text-yellow-500' : 'fa-moon text-mist-600'"></i>
-            </button>
-        </div>
-
         <Divider/>
 
         <div class="flex items-center gap-2">
@@ -123,16 +129,5 @@ function askLogout(): void {
             <label for="notifications-keep-open" class="cursor-pointer text-body">Keep notifications open after following one</label>
         </div>
         <p v-if="keepOpenError" class="mt-1 text-xs text-danger-text">{{ keepOpenError }}</p>
-
-        <Divider/>
-
-        <Button
-            severity="secondary"
-            text
-            size="small"
-            class="justify-start px-0"
-            icon="fa-solid fa-right-from-bracket"
-            label="Log out"
-            @click="askLogout"/>
     </div>
 </template>

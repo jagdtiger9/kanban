@@ -22,7 +22,7 @@ final class SendConfirmationEmailHandlerTest extends TestCase
         $repo = $this->createMock(UserRepository::class);
         $repo->expects(self::once())
             ->method('findById')
-            ->with(self::callback(static fn (UuidInterface $id): bool => $id->toString() === $user->id()->toString()))
+            ->with(self::callback(static fn(UuidInterface $id): bool => $id->toString() === $user->id()->toString()))
             ->willReturn($user);
 
         $saved = null;

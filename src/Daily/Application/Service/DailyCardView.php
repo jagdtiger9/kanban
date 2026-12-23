@@ -29,10 +29,10 @@ final class DailyCardView
             cardTitle: $card->title(),
             dueDate: $card->dueDate()?->format('Y-m-d'),
             executorId: $card->executorId()?->toString(),
-            assigneeIds: array_map(
+            assigneeIds: array_values(array_map(
                 static fn(User $user): string => (string)$user->id(),
                 $card->assignees()->toArray(),
-            ),
+            )),
             occurrencePeriod: $occurrence['period'] ?? null,
             occurrenceState: $occurrence['state'] ?? null,
             occurrenceTime: $occurrence['time'] ?? null,

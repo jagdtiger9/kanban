@@ -11,6 +11,9 @@ use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
+/**
+ * @extends ServiceEntityRepository<ColumnDailySetting>
+ */
 #[AsAlias(ColumnDailySettingRepository::class)]
 final class DoctrineColumnDailySettingRepository extends ServiceEntityRepository implements ColumnDailySettingRepository
 {

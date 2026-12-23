@@ -65,7 +65,7 @@ final class Card implements DomainEventAwareInterface
     private ?\DateTimeImmutable $dueDate;
 
     #[ORM\Column(type: 'uuid', nullable: true)]
-    private ?UuidInterface $creatorId;
+    private ?UuidInterface $creatorId; // @phpstan-ignore property.unusedType (nullable column nullified by DQL on user purge)
 
     #[ORM\Column(type: 'uuid', nullable: true)]
     private ?UuidInterface $executorId;

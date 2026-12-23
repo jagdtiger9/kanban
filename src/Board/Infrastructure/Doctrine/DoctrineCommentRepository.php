@@ -11,6 +11,9 @@ use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
+/**
+ * @extends ServiceEntityRepository<Comment>
+ */
 #[AsAlias(CommentRepository::class)]
 final class DoctrineCommentRepository extends ServiceEntityRepository implements CommentRepository
 {

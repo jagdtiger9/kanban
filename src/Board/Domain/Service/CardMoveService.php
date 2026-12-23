@@ -58,7 +58,7 @@ final class CardMoveService
     {
         return array_values(array_filter(
             $cards,
-            static fn (Card $c): bool => !$c->id()->equals($card->id()),
+            static fn(Card $c): bool => !$c->id()->equals($card->id()),
         ));
     }
 

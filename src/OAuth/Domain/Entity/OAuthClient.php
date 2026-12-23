@@ -125,7 +125,7 @@ final class OAuthClient
         [, $scheme, $authority] = $match;
         $scheme = strtolower($scheme);
         if (preg_match('/^(?<host>\[::1\]|[A-Za-z0-9.-]+)(?::(?<port>[1-9][0-9]{0,4}))?$/D', $authority, $parts) !== 1
-            || (isset($parts['port']) && $parts['port'] !== '' && (int)$parts['port'] > 65535)) {
+            || (isset($parts['port']) && (int)$parts['port'] > 65535)) {
             return false;
         }
         $host = strtolower($parts['host']);

@@ -23,7 +23,7 @@ final class ColumnReorderService
 
         $rest = array_values(array_filter(
             $columns,
-            static fn (Column $c): bool => !$c->id()->equals($column->id()),
+            static fn(Column $c): bool => !$c->id()->equals($column->id()),
         ));
         $index = min($targetIndex, count($rest));
         array_splice($rest, $index, 0, [$column]);

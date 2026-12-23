@@ -6,6 +6,8 @@ collaborators; the rules are enforced by review and tests, not by a linter.
 
 ## Principles as applied
 
+Apply these on every change.
+
 ### DDD
 
 - Four layers: Domain → Application → Infrastructure/Interface, dependencies inward only.
@@ -62,6 +64,11 @@ collaborators; the rules are enforced by review and tests, not by a linter.
 
 ## Backend
 
+### PHP style
+
+- Always declare `declare(strict_types=1);` at the top of every PHP file.
+- Use constructor property promotion and `readonly` classes/properties by default.
+
 ### Messages and handlers
 
 Messages live in `<Module>/Application/Message/{Command,Query}` and implement the
@@ -114,24 +121,13 @@ final class MoveCardCommandHandler
             throw new ColumnNotFoundException('Column not found');
         }
 
-        $oldColumnId = $card->columnId();
-        $oldColumnCards = $this->cardRepository->findByColumn($oldColumnId);
+        $oldColumnCards = $this->cardRepository->findByColumn($card->columnId());
         $newColumnCards = $this->cardRepository->findByColumn($targetColumn->id());
-
         $this->moveService->move(
-            $card,
-            $targetColumn->id(),
-            $command->targetIndex,
-            $oldColumnCards,
-            $newColumnCards,
-            $actorId,
+            $card, $targetColumn->id(), $command->targetIndex,
+            $oldColumnCards, $newColumnCards, $actorId,
         );
-
-        $touched = $oldColumnCards;
-        if (!$targetColumn->id()->equals($oldColumnId)) {
-            $touched = array_merge($touched, $newColumnCards);
-        }
-        foreach ($touched as $touchedCard) {
+        foreach (array_merge($oldColumnCards, $newColumnCards) as $touchedCard) {
             $this->cardRepository->save($touchedCard);
         }
     }
@@ -391,23 +387,3 @@ domain-event contracts, the outbox listener and publisher, and the event bus.
 3. Services are autoconfigured; add the route in `config/routes.php`.
 4. Add the event namespace to async routing if the module records domain events.
 5. Add unit tests, and integration tests for repositories or access rules.
-
-## Do not
-
-- Inject `EntityManager` or `QueryBuilder` into a handler; call `flush()` anywhere in
-  `src/` — repositories persist only, and the transaction middleware commits.
-- Put business rules or access checks in repositories, gateways, or controllers; enforce
-  access in Application guards.
-- Add Symfony voters, `#[IsGranted]`, or `denyAccessUnlessGranted` checks to controllers.
-- Use `Request`, `json_decode`, or `#[MapRequestPayload]` in controllers.
-- Add `#[Route]` attributes to controllers or move routing out of `config/routes.php`.
-- Use PATCH for JSON updates.
-- Run `doctrine:schema:update` or write schema SQL by hand.
-- Add a plain datetime column.
-- Dispatch domain events from handlers.
-- Create shared handlers for "similar" operations.
-- Add `any`, use the Options API, or mutate Pinia state outside actions.
-- Write bare rem classes in Tailwind (`h-4rem`).
-- Call `fetch` directly in a component.
-- Add comments that explain what the code does; comments are for non-obvious *why*.
-- Keep dead code commented out, or add defensive code for impossible states.

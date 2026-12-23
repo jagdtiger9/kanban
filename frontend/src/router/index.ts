@@ -45,7 +45,7 @@ const router = createRouter({
                     path: 'settings',
                     component: () => import('../views/SettingsSection.vue'),
                     children: [
-                        { path: '', name: 'settings', component: () => import('../components/SettingsGeneral.vue') },
+                        { path: '', redirect: { name: 'settingsAvatar' } },
                         { path: 'avatar', name: 'settingsAvatar', component: () => import('../components/SettingsAvatar.vue') },
                         { path: 'password', name: 'settingsPassword', component: () => import('../components/SettingsPassword.vue') },
                         { path: 'mcp', name: 'settingsMcp', component: () => import('../components/SettingsMcp.vue') },

@@ -68,7 +68,7 @@ final class GetRealtimeTokenQueryHandlerTest extends TestCase
         $issuer->expects($this->once())
             ->method('issue')
             ->with(
-                $this->callback(static fn (UuidInterface $id): bool => $id->equals($actorId)),
+                $this->callback(static fn(UuidInterface $id): bool => $id->equals($actorId)),
                 'kanban:' . $project->id(),
             )
             ->willReturn($expected);

@@ -60,7 +60,7 @@ final class SetCardLabelsCommandHandlerTest extends TestCase
         $this->boardRepository->method('findById')->willReturn($board);
         $this->memberRepository->method('findByProjectAndUser')->willReturn($actorMembership);
         $this->labelRepository->method('findById')->willReturnCallback(
-            static fn (UuidInterface $id): ?Label => $labelsById[(string) $id] ?? null,
+            static fn(UuidInterface $id): ?Label => $labelsById[(string) $id] ?? null,
         );
 
         $guard = new CardGuard(

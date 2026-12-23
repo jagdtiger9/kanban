@@ -12,7 +12,7 @@ use Symfony\Component\Security\Http\Authorization\AccessDeniedHandlerInterface;
 
 final class AccessDeniedHandler implements AccessDeniedHandlerInterface
 {
-    public function handle(Request $request, AccessDeniedException $accessDeniedException): ?Response
+    public function handle(Request $request, AccessDeniedException $accessDeniedException): Response
     {
         if (str_starts_with($request->getPathInfo(), '/api') || $request->isXmlHttpRequest()) {
             return new JsonResponse(['message' => 'Access denied'], Response::HTTP_FORBIDDEN);

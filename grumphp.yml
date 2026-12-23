@@ -44,11 +44,16 @@ grumphp:
         phpstan:
             autoload_file: null
             configuration: null
-            level: 3
+            level: 8
             force_patterns: [ ]
             ignore_patterns: [ ]
             triggered_by: [ 'php' ]
-            memory_limit: "1G"
+            memory_limit: "2G"
             use_grumphp_paths: true
+        deptrac:
+            cache_file: .deptrac.cache
+            depfile: deptrac.yaml
+            formatter: null
+            output: null
     testsuites: [ ]
     extensions: [ ]

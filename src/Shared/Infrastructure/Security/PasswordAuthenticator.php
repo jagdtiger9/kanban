@@ -33,7 +33,7 @@ final class PasswordAuthenticator extends AbstractAuthenticator implements Inter
     ) {
     }
 
-    public function supports(Request $request): ?bool
+    public function supports(Request $request): bool
     {
         return $request->getPathInfo() === self::LOGIN_PATH && $request->isMethod(Request::METHOD_POST);
     }
@@ -86,7 +86,7 @@ final class PasswordAuthenticator extends AbstractAuthenticator implements Inter
         return null;
     }
 
-    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response
+    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): Response
     {
         return new JsonResponse(['message' => $exception->getMessage()], Response::HTTP_UNAUTHORIZED);
     }

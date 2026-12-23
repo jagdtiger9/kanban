@@ -65,7 +65,7 @@ final class DeleteLabelCommandHandlerTest extends TestCase
 
         $events = array_values(array_filter(
             $label->releaseEvents(),
-            static fn (object $event): bool => $event instanceof LabelDeleted,
+            static fn(object $event): bool => $event instanceof LabelDeleted,
         ));
         self::assertCount(1, $events);
         self::assertSame($board->id()->toString(), $events[0]->boardId);

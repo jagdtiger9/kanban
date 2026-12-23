@@ -25,7 +25,7 @@ final class NewsPost implements DomainEventAwareInterface
     private UuidInterface $id;
 
     #[ORM\Column(type: 'uuid', nullable: true)]
-    private ?UuidInterface $authorId;
+    private ?UuidInterface $authorId; // @phpstan-ignore property.unusedType (nullable column nullified by DQL on user purge)
 
     #[ORM\Column(type: Types::TEXT)]
     private string $body;

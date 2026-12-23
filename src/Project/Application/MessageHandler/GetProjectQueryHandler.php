@@ -56,7 +56,8 @@ final class GetProjectQueryHandler
             throw new ProjectNotFoundException('Project not found');
         }
         $this->guard->requireMember($projectId, $actorId);
-        $role = $this->guard->effectiveRole($projectId, $actorId);
+        $role = $this->guard->effectiveRole($projectId, $actorId)
+            ?? throw new \LogicException('A project member must have a role');
 
         $board = $this->boardRepository->findByProject($projectId);
         if ($board === null) {

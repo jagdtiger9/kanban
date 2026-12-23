@@ -11,6 +11,7 @@ use App\Project\Domain\Repository\ProjectMemberRepository;
 use App\Project\Domain\Repository\ProjectRepository;
 use App\User\Domain\Repository\UserRepository;
 use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -79,7 +80,7 @@ final class ListProjectsQueryHandler
     private function countByProject(array $projects): array
     {
         return $this->projectMemberRepository->countByProjects(
-            array_map(static fn(Project $project): string => $project->id()->toString(), $projects),
+            array_map(static fn(Project $project): UuidInterface => $project->id(), $projects),
         );
     }
 }

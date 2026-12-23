@@ -54,7 +54,7 @@ final class SecurityUserTest extends TestCase
         $user = SecurityUser::fromUser(User::create($id, 'alice@example.com', 'hash', 'Alice'));
         $sameIdOtherState = SecurityUser::fromUser(User::create($id, 'alice@example.com', 'other-hash', 'Alice'));
         $otherId = SecurityUser::fromUser(User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice'));
-        $foreignUser = new class implements UserInterface {
+        $foreignUser = new class () implements UserInterface {
             public function getRoles(): array
             {
                 return ['ROLE_USER'];

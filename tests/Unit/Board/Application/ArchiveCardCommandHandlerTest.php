@@ -70,7 +70,7 @@ final class ArchiveCardCommandHandlerTest extends TestCase
     {
         $events = array_values(array_filter(
             $card->releaseEvents(),
-            static fn (object $event): bool => $event instanceof CardArchived,
+            static fn(object $event): bool => $event instanceof CardArchived,
         ));
         self::assertCount(1, $events);
 

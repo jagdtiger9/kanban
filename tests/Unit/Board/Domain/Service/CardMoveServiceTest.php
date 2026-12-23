@@ -34,7 +34,7 @@ final class CardMoveServiceTest extends TestCase
     {
         $events = array_values(array_filter(
             $card->releaseEvents(),
-            static fn (object $event): bool => $event instanceof CardMoved,
+            static fn(object $event): bool => $event instanceof CardMoved,
         ));
         self::assertCount(1, $events);
 

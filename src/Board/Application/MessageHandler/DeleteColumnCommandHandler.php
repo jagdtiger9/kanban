@@ -53,7 +53,7 @@ final class DeleteColumnCommandHandler
 
         $remaining = array_values(array_filter(
             $columns,
-            static fn (Column $c): bool => !$c->id()->equals($column->id()),
+            static fn(Column $c): bool => !$c->id()->equals($column->id()),
         ));
         $this->reorderService->renumber($remaining);
         foreach ($remaining as $changed) {

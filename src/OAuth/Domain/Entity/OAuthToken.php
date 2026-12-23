@@ -118,6 +118,11 @@ final class OAuthToken
         $this->setPair($accessToken, $refreshToken, $now);
     }
 
+    public function accessTokenHash(): string
+    {
+        return $this->accessTokenHash;
+    }
+
     /** False for an older refresh token of this connection: whoever presents it, the pair has leaked. */
     public function isCurrentRefreshToken(string $refreshTokenHash): bool
     {

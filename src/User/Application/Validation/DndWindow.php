@@ -20,7 +20,7 @@ final class DndWindow extends Constraint
         parent::__construct(groups: $groups, payload: $payload);
     }
 
-    public function getTargets(): string|array
+    public function getTargets(): string
     {
         return self::CLASS_CONSTRAINT;
     }

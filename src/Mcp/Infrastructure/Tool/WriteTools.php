@@ -308,6 +308,8 @@ final class WriteTools
     }
 
     /**
+     * @param list<array{name: string, contentBase64: string}>|null $files
+     *
      * @return array<string, mixed>
      */
     #[McpTool(
@@ -328,7 +330,7 @@ final class WriteTools
         ?array $files = null,
     ): array {
         try {
-            $uploads = array_map(fn(mixed $file): UploadedFile => $this->upload($file), array_values($files ?? []));
+            $uploads = array_map(fn(mixed $file): UploadedFile => $this->upload($file), $files ?? []);
             /** @var array{comment: Comment, attachments: list<Attachment>} $result */
             $result = $this->runner->command(new CreateCommentCommand(
                 $cardId,

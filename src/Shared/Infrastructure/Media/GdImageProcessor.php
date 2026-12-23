@@ -146,6 +146,10 @@ final class GdImageProcessor implements ImageProcessor
 
     private function createCanvas(int $width, int $height): GdImage
     {
+        if ($width < 1 || $height < 1) {
+            throw new ImageProcessingException('The image canvas dimensions must be positive.');
+        }
+
         $canvas = imagecreatetruecolor($width, $height);
         if (!$canvas instanceof GdImage) {
             throw new ImageProcessingException('The image canvas could not be created.');

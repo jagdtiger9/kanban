@@ -11,6 +11,9 @@ use Doctrine\Persistence\ManagerRegistry;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
+/**
+ * @extends ServiceEntityRepository<User>
+ */
 #[AsAlias(UserRepository::class)]
 final class DoctrineUserRepository extends ServiceEntityRepository implements UserRepository
 {
@@ -80,6 +83,6 @@ final class DoctrineUserRepository extends ServiceEntityRepository implements Us
             ->getQuery()
             ->getArrayResult();
 
-        return array_map(static fn(array $row): string => $row['avatarStorageKey'], $rows);
+        return array_values(array_map(static fn(array $row): string => $row['avatarStorageKey'], $rows));
     }
 }

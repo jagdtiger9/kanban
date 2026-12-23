@@ -7,12 +7,14 @@ import ApiStatus from './ApiStatus.vue'
 import HeaderAvatar from './HeaderAvatar.vue'
 import Notifications from './Notifications.vue'
 import NotificationsBell from './NotificationsBell.vue'
+import SettingsDrawer from './SettingsDrawer.vue'
 
 const route = useRoute()
 const ui = useUiStore()
 
 // Lives with the header: closed whenever the app mounts, nothing to reset by hand.
 const notificationsOpen = ref(false)
+const settingsOpen = ref(false)
 </script>
 
 <template>
@@ -30,7 +32,6 @@ const notificationsOpen = ref(false)
                 label="☰"
                 @click="ui.toggleSidebar()"/>
             <RouterLink to="/" class="font-semibold">
-                <!--                    <i class="fa-solid fa-dharmachakra"></i>-->
                 <i class="fa-solid fa-spinner fa-xl dark:text-yellow-400 text-blue-600"></i>
             </RouterLink>
             <RouterLink to="/" class="font-semibold">
@@ -40,9 +41,10 @@ const notificationsOpen = ref(false)
         <div class="flex items-center gap-3">
             <ApiStatus/>
             <NotificationsBell @open="notificationsOpen = true"/>
-            <HeaderAvatar/>
+            <HeaderAvatar @open="settingsOpen = true"/>
         </div>
     </header>
 
     <Notifications v-model:open="notificationsOpen"/>
+    <SettingsDrawer v-model:open="settingsOpen"/>
 </template>

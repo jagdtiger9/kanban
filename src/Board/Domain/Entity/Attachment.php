@@ -31,7 +31,7 @@ final class Attachment implements DomainEventAwareInterface
     private ?UuidInterface $commentId;
 
     #[ORM\Column(type: 'uuid', nullable: true)]
-    private ?UuidInterface $uploaderId;
+    private ?UuidInterface $uploaderId; // @phpstan-ignore property.unusedType (nullable column nullified by DQL on user purge)
 
     #[ORM\Column(type: Types::STRING, length: 255)]
     private string $originalName;

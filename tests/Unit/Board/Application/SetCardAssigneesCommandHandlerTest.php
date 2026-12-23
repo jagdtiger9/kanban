@@ -58,7 +58,7 @@ final class SetCardAssigneesCommandHandlerTest extends TestCase
         $this->memberRepository->method('findByProjectAndUser')->willReturn($actorMembership);
         $this->memberRepository->method('findByProject')->willReturn($projectMembers);
         $this->userRepository->method('findById')->willReturnCallback(
-            static fn (UuidInterface $id): ?User => $usersById[(string) $id] ?? null,
+            static fn(UuidInterface $id): ?User => $usersById[(string) $id] ?? null,
         );
 
         $guard = new CardGuard(
