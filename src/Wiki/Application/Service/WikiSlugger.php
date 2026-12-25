@@ -30,11 +30,7 @@ final readonly class WikiSlugger
 
         for ($suffix = 2; ; $suffix++) {
             $suffixText = '-' . $suffix;
-            $candidate =
-                rtrim(
-                    substr($base, 0, WikiSyntax::SLUG_MAX_LENGTH - strlen($suffixText)),
-                    '-',
-                ) . $suffixText;
+            $candidate = rtrim(substr($base, 0, WikiSyntax::SLUG_MAX_LENGTH - strlen($suffixText)), '-') . $suffixText;
             if (!$this->articleRepository->existsBySlug($candidate)) {
                 return $candidate;
             }
