@@ -5,6 +5,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { ApiError } from '../api/client'
 import { createNews, deleteNews, listNews, updateNews } from '../api/news'
 import type { NewsPostPayload } from '../api/news'
+import { useDateTime } from '../composables/useDateTime'
 import { useAuthStore } from '../stores/auth'
 import { canPostNews, isGlobalAdmin } from '../utils/roles'
 import { DELETED_USER_NAME } from '../utils/people'
@@ -16,6 +17,7 @@ const MdEditor = defineAsyncComponent(() => import('./MdEditor.vue'))
 const PER_PAGE = 20
 
 const auth = useAuthStore()
+const { formatDateTime } = useDateTime()
 const confirm = useConfirm()
 
 const posts = ref<NewsPostPayload[]>([])
@@ -33,10 +35,6 @@ const canPost = computed(() => canPostNews(auth.user))
 
 function canModify(post: NewsPostPayload): boolean {
     return auth.user?.id === post.authorId || isGlobalAdmin(auth.user)
-}
-
-function formatTime(iso: string): string {
-    return new Date(iso).toLocaleString()
 }
 
 async function loadFirstPage(): Promise<void> {
@@ -203,7 +201,7 @@ function askDelete(post: NewsPostPayload): void {
                                     edited
                                 </span>
                             </div>
-                            <span class="text-xs text-faint">{{ formatTime(post.createdAt) }}</span>
+                            <span class="text-xs text-faint">{{ formatDateTime(post.createdAt) }}</span>
                         </div>
                         <div v-if="canModify(post) && editingId !== post.id" class="ml-auto flex shrink-0 gap-1">
                             <Button

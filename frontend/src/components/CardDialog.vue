@@ -29,6 +29,7 @@ import type { AttachmentPayload } from '../api/attachments'
 import * as attachmentsApi from '../api/attachments'
 import type { MemberPayload } from '../api/projects'
 import { ApiError } from '../api/client'
+import { useDateTime } from '../composables/useDateTime'
 import { useSortable } from '../composables/useSortable'
 import { useAuthStore } from '../stores/auth'
 import { parseCardRef } from '../utils/cardLink'
@@ -61,6 +62,7 @@ const emit = defineEmits<{
 }>()
 
 const auth = useAuthStore()
+const { formatDateTime } = useDateTime()
 const confirm = useConfirm()
 const toast = useToast()
 const route = useRoute()
@@ -817,10 +819,6 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
     await saveDescription()
     markdownOpen.value = false
 }
-
-function formatTime(iso: string): string {
-    return new Date(iso).toLocaleString()
-}
 </script>
 
 <template>
@@ -847,7 +845,7 @@ function formatTime(iso: string): string {
                     </div>
                 </div>
                 <div class="flex items-center text-xs text-faint gap-2">
-                    <div>{{ formatTime(card.createdAt) }}</div>
+                    <div>{{ formatDateTime(card.createdAt) }}</div>
                     <span v-if="projectName !== ''"
                           class="rounded-full border border-line-strong bg-raised px-2 py-0.5 text-body">{{ projectName }}</span>
                     <span v-if="columnName !== ''"

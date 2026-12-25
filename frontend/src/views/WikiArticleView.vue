@@ -5,8 +5,8 @@ import Button from 'primevue/button'
 import { ApiError } from '../api/client'
 import { getWikiArticle } from '../api/wiki'
 import type { WikiArticlePayload } from '../api/wiki'
+import { useDateTime } from '../composables/useDateTime'
 import { useAuthStore } from '../stores/auth'
-import { relativeTime } from '../utils/dates'
 import { MARKDOWN_CLASS } from '../utils/markdown'
 import { canEditWiki } from '../utils/roles'
 import { renderWikiMarkdown } from '../utils/wikiMarkdown'
@@ -16,6 +16,7 @@ const HIGHLIGHT_MS = 1600
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const { formatDateTime, relativeTime } = useDateTime()
 
 const canEdit = computed(() => canEditWiki(auth.user))
 const slug = computed(() => route.params.slug as string)
@@ -127,9 +128,6 @@ function onContentClick(event: MouseEvent): void {
     }
 }
 
-function exactTime(iso: string): string {
-    return new Date(iso).toLocaleString()
-}
 </script>
 
 <template>
@@ -169,7 +167,7 @@ function exactTime(iso: string): string {
                             Updated
                             <time
                                 :datetime="article.updatedAt"
-                                :title="exactTime(article.updatedAt)">
+                                :title="formatDateTime(article.updatedAt)">
                                 {{ relativeTime(article.updatedAt) }}
                             </time>
                         </p>

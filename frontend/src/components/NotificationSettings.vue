@@ -5,11 +5,13 @@ import Select from 'primevue/select'
 import type { DndMode } from '../api/auth'
 import { ApiError } from '../api/client'
 import { createTelegramLink, type TelegramLinkPayload } from '../api/users'
+import { useDateTime } from '../composables/useDateTime'
 import { useAuthStore } from '../stores/auth'
 import { detectedTimeZone, timeZoneOptions } from '../utils/timezones'
 import TimePicker from './TimePicker.vue'
 
 const auth = useAuthStore()
+const { formatDateTime } = useDateTime()
 
 const detected = detectedTimeZone()
 
@@ -125,9 +127,6 @@ async function copyTelegramLink(): Promise<void> {
     }
 }
 
-function formatExpiry(iso: string): string {
-    return new Date(iso).toLocaleString()
-}
 </script>
 
 <template>
@@ -157,6 +156,9 @@ function formatExpiry(iso: string): string {
                     option-value="value"
                     filter
                     class="w-full"/>
+                <p class="mt-1 text-xs text-muted">
+                    Used for notifications and for displaying times in the interface.
+                </p>
                 <p v-if="showingDetected" class="mt-1 text-xs text-muted">
                     Detected from your browser — stored when you save.
                 </p>
@@ -199,7 +201,7 @@ function formatExpiry(iso: string): string {
             <div v-if="telegramLink?.link !== null && telegramLink?.link !== undefined">
                 <p class="mb-2 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger-text">
                     <template v-if="telegramLink.expiresAt !== null">
-                        Copy it now — it expires {{ formatExpiry(telegramLink.expiresAt) }}.
+                        Copy it now — it expires {{ formatDateTime(telegramLink.expiresAt) }}.
                     </template>
                     <template v-else>Copy it now — it will not be shown again.</template>
                 </p>

@@ -11,7 +11,36 @@ export function fromYmd(ymd: string | null): Date | null {
     return new Date(year, month - 1, day)
 }
 
-export function relativeTime(iso: string): string {
+export function formatDateTime(
+    iso: string,
+    timeZone: string | null,
+    options?: Intl.DateTimeFormatOptions,
+): string {
+    const date = new Date(iso)
+    if (Number.isNaN(date.getTime())) return ''
+    const resolvedOptions = options ?? {
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: 'numeric',
+        second: 'numeric',
+    }
+    return new Intl.DateTimeFormat(undefined, { ...resolvedOptions, timeZone: timeZone ?? undefined }).format(date)
+}
+
+export function formatDate(
+    iso: string,
+    timeZone: string | null,
+    options?: Intl.DateTimeFormatOptions,
+): string {
+    const date = new Date(iso)
+    if (Number.isNaN(date.getTime())) return ''
+    const resolvedOptions = options ?? { year: 'numeric', month: 'numeric', day: 'numeric' }
+    return new Intl.DateTimeFormat(undefined, { ...resolvedOptions, timeZone: timeZone ?? undefined }).format(date)
+}
+
+export function relativeTime(iso: string, timeZone: string | null = null): string {
     const date = new Date(iso)
     if (Number.isNaN(date.getTime())) return ''
     const seconds = Math.round((Date.now() - date.getTime()) / 1000)
@@ -22,5 +51,5 @@ export function relativeTime(iso: string): string {
     if (hours < 24) return `${hours}h ago`
     const days = Math.round(hours / 24)
     if (days < 7) return `${days}d ago`
-    return date.toLocaleDateString()
+    return formatDate(iso, timeZone)
 }

@@ -7,12 +7,14 @@ import type { DailyPayload } from '../api/daily'
 import { markUserEventSeen } from '../api/userEvents'
 import type { UserEventItem } from '../api/userEvents'
 import DailyTasksBlock from '../components/DailyTasksBlock.vue'
+import { useDateTime } from '../composables/useDateTime'
 import { useUserEventsStore } from '../stores/userEvents'
-import { fromYmd, relativeTime } from '../utils/dates'
+import { fromYmd } from '../utils/dates'
 import { userEventVerb } from '../utils/userEventVerbs'
 
 const router = useRouter()
 const events = useUserEventsStore()
+const { relativeTime } = useDateTime()
 
 const daily = ref<DailyPayload | null>(null)
 const loading = ref(false)

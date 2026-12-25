@@ -14,6 +14,9 @@ use Doctrine\DBAL\Types\Exception\InvalidType;
  * seconds on PostgreSQL (format strings lack 'u'), which breaks ordering of
  * same-second events. The SQL declaration is inherited (TIMESTAMP(0) WITH TIME
  * ZONE) so the comparator sees no drift; the real DDL comes from columnDefinition.
+ *
+ * Both directions normalize to UTC so hydrated entities and API payloads never
+ * depend on the database session timezone or PHP default timezone.
  */
 final class DatetimeTzMicroType extends DateTimeTzImmutableType
 {
@@ -29,7 +32,7 @@ final class DatetimeTzMicroType extends DateTimeTzImmutableType
         }
 
         if ($value instanceof \DateTimeImmutable) {
-            return $value->format('Y-m-d H:i:s.uP');
+            return $value->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s.uP');
         }
 
         throw InvalidType::new($value, static::class, ['null', \DateTimeImmutable::class]);
@@ -37,14 +40,18 @@ final class DatetimeTzMicroType extends DateTimeTzImmutableType
 
     public function convertToPHPValue(mixed $value, AbstractPlatform $platform): ?\DateTimeImmutable
     {
-        if ($value === null || $value instanceof \DateTimeImmutable) {
-            return $value;
+        if ($value === null) {
+            return null;
+        }
+
+        if ($value instanceof \DateTimeImmutable) {
+            return $value->setTimezone(new \DateTimeZone('UTC'));
         }
 
         try {
             // PG timestamptz text output carries the offset and optional
             // microseconds; the constructor parses all of its forms natively.
-            return new \DateTimeImmutable($value);
+            return (new \DateTimeImmutable($value))->setTimezone(new \DateTimeZone('UTC'));
         } catch (\Exception $e) {
             throw InvalidFormat::new($value, static::class, 'ISO-8601 with offset', $e);
         }

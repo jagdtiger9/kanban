@@ -9,6 +9,7 @@ import * as boardApi from '../api/board'
 import type { ActivityPayload, ColumnPayload, CommentPayload, TimelineItem } from '../api/board'
 import type { MemberPayload } from '../api/projects'
 import { ApiError } from '../api/client'
+import { useDateTime } from '../composables/useDateTime'
 import { useAuthStore } from '../stores/auth'
 import { MARKDOWN_CLASS, renderMarkdown } from '../utils/markdown'
 import { DELETED_USER_NAME } from '../utils/people'
@@ -35,6 +36,7 @@ const emit = defineEmits<{
 }>()
 
 const auth = useAuthStore()
+const { formatDateTime } = useDateTime()
 const confirm = useConfirm()
 const canDeleteComment = (comment: CommentPayload): boolean =>
     auth.user?.id === comment.authorId || props.isAdmin
@@ -96,10 +98,6 @@ function memberAvatarVersion(userId: string | null): string | null {
 
 function memberColor(userId: string | null): string | null {
     return userId === null ? null : memberColors.value.get(userId) ?? null
-}
-
-function formatTime(iso: string): string {
-    return new Date(iso).toLocaleString()
 }
 
 function columnName(columnId: string): string {
@@ -413,7 +411,7 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
                         <span v-if="item.comment.updatedAt !== item.comment.createdAt" class="text-xs text-faint">
                             edited
                         </span>
-                        <span class="ml-auto shrink-0 text-xs text-faint">{{ formatTime(item.comment.createdAt) }}</span>
+                        <span class="ml-auto shrink-0 text-xs text-faint">{{ formatDateTime(item.comment.createdAt) }}</span>
                     </div>
                     <div v-if="editingId === item.comment.id" class="pl-8">
                         <Textarea v-model="editBody" rows="5" class="w-full resize-none" autofocus/>
@@ -460,7 +458,7 @@ async function saveFromMarkdownEditor(text: string): Promise<void> {
                             {{ item.event.actorId ? memberName(item.event.actorId) : 'System' }}
                         </span>
                         {{ activityText(item.event) }}
-                        <span class="ml-1 text-xs text-faint">{{ formatTime(item.event.createdAt) }}</span>
+                        <span class="ml-1 text-xs text-faint">{{ formatDateTime(item.event.createdAt) }}</span>
                     </p>
                 </div>
             </template>

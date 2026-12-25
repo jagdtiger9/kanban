@@ -3,7 +3,9 @@ import { onMounted, ref } from 'vue'
 import Button from 'primevue/button'
 import { listOAuthConnections, revokeOAuthConnection, type OAuthConnection } from '../api/oauth'
 import { ApiError } from '../api/client'
+import { useDateTime } from '../composables/useDateTime'
 
+const { formatDateTime } = useDateTime()
 const connections = ref<OAuthConnection[] | null>(null)
 const error = ref<string | null>(null)
 const revoking = ref<string | null>(null)
@@ -31,9 +33,6 @@ async function revoke(connection: OAuthConnection): Promise<void> {
     }
 }
 
-function formatDate(iso: string): string {
-    return new Date(iso).toLocaleString()
-}
 </script>
 
 <template>
@@ -57,8 +56,8 @@ function formatDate(iso: string): string {
                 <div class="min-w-0 flex-1">
                     <p class="truncate font-medium text-strong">{{ connection.clientName }}</p>
                     <p class="text-xs text-muted">
-                        Connected {{ formatDate(connection.connectedAt) }}
-                        <template v-if="connection.lastUsedAt"> · used {{ formatDate(connection.lastUsedAt) }}</template>
+                        Connected {{ formatDateTime(connection.connectedAt) }}
+                        <template v-if="connection.lastUsedAt"> · used {{ formatDateTime(connection.lastUsedAt) }}</template>
                     </p>
                 </div>
                 <Button

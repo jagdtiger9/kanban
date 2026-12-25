@@ -4,6 +4,7 @@ import Button from 'primevue/button'
 import { Centrifuge } from 'centrifuge'
 import { ApiError } from '../api/client'
 import { checkCalls, getCallToken, type CallCheckPayload, type CallCheckStatus } from '../call/api'
+import { useDateTime } from '../composables/useDateTime'
 
 /**
  * Calls diagnostics (docs/calls-server.md): what the server sees (Centrifugo, the
@@ -14,6 +15,7 @@ import { checkCalls, getCallToken, type CallCheckPayload, type CallCheckStatus }
 
 const TIMEOUT_MS = 8000
 
+const { formatDateTime } = useDateTime()
 const running = ref(false)
 const serverChecks = ref<CallCheckPayload[]>([])
 const browserChecks = ref<CallCheckPayload[]>([])
@@ -202,9 +204,10 @@ async function run(): Promise<void> {
         ...await guarded('ws', 'WebSocket from this browser', realtimeChecks),
         ...await guarded('ice', 'STUN/TURN from this browser', () => iceChecks(iceServers)),
     ]
-    checkedAt.value = new Date().toLocaleString()
+    const checkedAtIso = new Date().toISOString()
+    checkedAt.value = checkedAtIso
     raw.value = {
-        checkedAt: new Date().toISOString(),
+        checkedAt: checkedAtIso,
         page: location.href,
         userAgent: navigator.userAgent,
         server: serverAnswer,
@@ -253,7 +256,7 @@ const STATUS_CLASS: Record<CallCheckStatus, string> = {
                 </div>
             </section>
 
-            <p v-if="checkedAt" class="text-xs text-faint">Checked {{ checkedAt }}</p>
+            <p v-if="checkedAt" class="text-xs text-faint">Checked {{ formatDateTime(checkedAt) }}</p>
             <details v-if="raw !== null" class="rounded-lg border border-line bg-panel/60 px-3 py-2">
                 <summary class="cursor-pointer text-sm font-medium text-strong">Raw data (copy this to the developers)</summary>
                 <pre class="mt-2 max-h-96 overflow-auto whitespace-pre-wrap break-all text-xs text-body">{{ JSON.stringify(raw, null, 2) }}</pre>

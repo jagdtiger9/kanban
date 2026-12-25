@@ -3,8 +3,10 @@ import { onMounted, ref } from 'vue'
 import Button from 'primevue/button'
 import { getMcpInfo, issueMcpToken, type McpTokenResponse } from '../api/mcp'
 import { ApiError } from '../api/client'
+import { useDateTime } from '../composables/useDateTime'
 import McpHelpDialog from './McpHelpDialog.vue'
 
+const { formatDate } = useDateTime()
 const serverUrl = `${window.location.origin}/api/mcp`
 
 // null until loaded; a failed load just hides the line
@@ -49,9 +51,6 @@ async function copy(what: 'url' | 'token', text: string): Promise<void> {
     }
 }
 
-function formatDate(iso: string): string {
-    return new Date(iso).toLocaleDateString()
-}
 </script>
 
 <template>

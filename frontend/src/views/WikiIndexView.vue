@@ -4,11 +4,12 @@ import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import { listWikiArticles } from '../api/wiki'
 import type { WikiArticleSummary } from '../api/wiki'
+import { useDateTime } from '../composables/useDateTime'
 import { useAuthStore } from '../stores/auth'
-import { relativeTime } from '../utils/dates'
 import { canEditWiki } from '../utils/roles'
 
 const auth = useAuthStore()
+const { formatDateTime, relativeTime } = useDateTime()
 const canEdit = computed(() => canEditWiki(auth.user))
 
 const query = ref('')
@@ -48,9 +49,6 @@ onBeforeUnmount(() => {
     if (searchTimer !== null) clearTimeout(searchTimer)
 })
 
-function exactTime(iso: string): string {
-    return new Date(iso).toLocaleString()
-}
 </script>
 
 <template>
@@ -95,7 +93,7 @@ function exactTime(iso: string): string {
                                 <h2 class="min-w-0 truncate font-semibold">{{ article.title }}</h2>
                                 <time
                                     :datetime="article.updatedAt"
-                                    :title="exactTime(article.updatedAt)"
+                                    :title="formatDateTime(article.updatedAt)"
                                     class="shrink-0 text-xs text-faint">
                                     {{ relativeTime(article.updatedAt) }}
                                 </time>

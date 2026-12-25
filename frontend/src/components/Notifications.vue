@@ -6,15 +6,16 @@ import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
 import Select from 'primevue/select'
 import type { UserEventItem } from '../api/userEvents'
+import { useDateTime } from '../composables/useDateTime'
 import { useAuthStore } from '../stores/auth'
 import { useProjectsStore } from '../stores/projects'
 import { useUserEventsStore } from '../stores/userEvents'
-import { relativeTime } from '../utils/dates'
 import { USER_EVENT_GUIDE } from '../utils/userEventGuide'
 import { userEventVerb } from '../utils/userEventVerbs'
 
 const router = useRouter()
 const auth = useAuthStore()
+const { relativeTime } = useDateTime()
 const open = defineModel<boolean>('open', { required: true })
 
 /** When set, only the ✕ closes the drawer: no click outside, no Esc, no closing on follow. */

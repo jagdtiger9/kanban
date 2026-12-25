@@ -4,8 +4,8 @@ import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import { listUserEvents, markUserEventSeen } from '../../api/userEvents'
 import type { UserEventItem } from '../../api/userEvents'
+import { useDateTime } from '../../composables/useDateTime'
 import { useUserEventsStore } from '../../stores/userEvents'
-import { relativeTime } from '../../utils/dates'
 import { userEventVerb } from '../../utils/userEventVerbs'
 import HomeBlock from './HomeBlock.vue'
 
@@ -13,6 +13,7 @@ const LIMIT = 6
 
 const router = useRouter()
 const events = useUserEventsStore()
+const { relativeTime } = useDateTime()
 
 const summary = computed(() => (events.unreadCount > 0 ? `${events.unreadCount} new` : 'all caught up'))
 

@@ -5,9 +5,9 @@ import { useConfirm } from 'primevue/useconfirm'
 import * as projectsApi from '../api/projects'
 import type { MemberPayload } from '../api/projects'
 import { ApiError } from '../api/client'
+import { useDateTime } from '../composables/useDateTime'
 import { useAuthStore } from '../stores/auth'
 import { useCallStore } from '../call/store'
-import { relativeTime } from '../utils/dates'
 import Modal from './Modal.vue'
 import OnlineDot from './OnlineDot.vue'
 import UserAvatar from './UserAvatar.vue'
@@ -22,6 +22,7 @@ const emit = defineEmits<{ close: [] }>()
 
 const auth = useAuthStore()
 const call = useCallStore()
+const { relativeTime } = useDateTime()
 const confirm = useConfirm()
 
 function callMember(member: MemberPayload): void {

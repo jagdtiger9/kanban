@@ -5,6 +5,7 @@ import Card from 'primevue/card'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import type { BoardCardPayload, CardPayload, ColumnPayload, DailyTasksMode } from '../api/board'
+import { useDateTime } from '../composables/useDateTime'
 import CardPeople from './CardPeople.vue'
 import StickerCard from './StickerCard.vue'
 
@@ -49,6 +50,7 @@ const emit = defineEmits<{
 }>()
 
 const draftTitle = ref('')
+const { formatDateTime } = useDateTime()
 
 const dailyMode = computed<DailyModeChoice>({
     get: () => props.column.dailyTasks ?? 'off',
@@ -98,10 +100,6 @@ function occurrenceTitle(card: BoardCardPayload): string {
 
 function unseenLabel(count: number): string {
     return count === 1 ? '1 new event' : `${count} new events`
-}
-
-function formatTime(iso: string): string {
-    return new Date(iso).toLocaleString()
 }
 </script>
 
@@ -240,7 +238,7 @@ function formatTime(iso: string): string {
                                     Archived
                                 </span>
                                 <span class="ml-auto shrink-0 text-xs text-faint">
-                                    {{ formatTime(card.createdAt) }}
+                                    {{ formatDateTime(card.createdAt) }}
                                 </span>
                                 <CardPeople
                                     :card-title="card.title"
