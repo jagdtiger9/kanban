@@ -132,3 +132,38 @@ input:-webkit-autofill:focus {
     --borderColor-accent-emphasis: var(--app-brand);
     --focus-outlineColor: var(--app-brand);
 }
+
+.markdown-body a.wiki-link {
+    color: var(--app-brand-text);
+    text-decoration: underline;
+}
+
+.markdown-body a.wiki-link:hover {
+    color: var(--app-brand-text-hover);
+}
+
+.markdown-body a.wiki-link--missing {
+    color: var(--app-danger-text);
+    text-decoration-style: dashed;
+}
+
+.markdown-body a.wiki-link--missing:hover {
+    color: var(--app-danger-text-hover);
+}
+
+.markdown-body .wiki-target-highlight {
+    border-radius: 0.25rem;
+    animation: wiki-target-highlight 1600ms ease-out;
+}
+
+@keyframes wiki-target-highlight {
+    0%, 25% {
+        background-color: color-mix(in oklab, var(--app-warn) 30%, transparent);
+        box-shadow: 0 0 0 0.25rem color-mix(in oklab, var(--app-warn) 30%, transparent);
+    }
+
+    100% {
+        background-color: transparent;
+        box-shadow: 0 0 0 0.25rem transparent;
+    }
+}

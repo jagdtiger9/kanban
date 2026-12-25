@@ -41,6 +41,10 @@ use App\User\Domain\Exception\UserAlreadyConfirmedException;
 use App\User\Domain\Exception\UserAlreadyRegisteredException;
 use App\User\Domain\Exception\UserNotFoundException;
 use App\UserEvent\Domain\Exception\InvalidUserEventCursorException;
+use App\Wiki\Domain\Exception\InvalidWikiContentException;
+use App\Wiki\Domain\Exception\WikiArticleNotFoundException;
+use App\Wiki\Domain\Exception\WikiEditConflictException;
+use App\Wiki\Domain\Exception\WikiForbiddenException;
 use Doctrine\DBAL\Exception\ConnectionException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
@@ -132,6 +136,7 @@ final class ApiExceptionResponseSubscriber implements EventSubscriberInterface
             || $throwable instanceof CardKindMismatchException
             || $throwable instanceof InvalidRecurrenceException
             || $throwable instanceof ChecklistLimitException
+            || $throwable instanceof InvalidWikiContentException
         ) {
             return [Response::HTTP_BAD_REQUEST, $throwable->getMessage()];
         }
@@ -146,6 +151,7 @@ final class ApiExceptionResponseSubscriber implements EventSubscriberInterface
             || $throwable instanceof FileNotFoundException
             || $throwable instanceof AvatarNotFoundException
             || $throwable instanceof NewsPostNotFoundException
+            || $throwable instanceof WikiArticleNotFoundException
             || $throwable instanceof UserNotFoundException
         ) {
             return [Response::HTTP_NOT_FOUND, $throwable->getMessage()];
@@ -156,6 +162,7 @@ final class ApiExceptionResponseSubscriber implements EventSubscriberInterface
             || $throwable instanceof CommentForbiddenException
             || $throwable instanceof AttachmentForbiddenException
             || $throwable instanceof NewsPostForbiddenException
+            || $throwable instanceof WikiForbiddenException
         ) {
             return [Response::HTTP_FORBIDDEN, $throwable->getMessage()];
         }
@@ -166,6 +173,7 @@ final class ApiExceptionResponseSubscriber implements EventSubscriberInterface
             || $throwable instanceof CardAlreadyPublishedException
             || $throwable instanceof UserAlreadyConfirmedException
             || $throwable instanceof AttachmentLimitException
+            || $throwable instanceof WikiEditConflictException
         ) {
             return [Response::HTTP_CONFLICT, $throwable->getMessage()];
         }

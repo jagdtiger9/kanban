@@ -174,6 +174,12 @@ async function onFavourite(project: ProjectPayload, isFavourite: boolean): Promi
             Today
         </RouterLink>
 
+        <RouterLink
+            to="/wiki"
+            class="text-body transition-colors hover:border-line-emphasis hover:text-strong flex gap-1 items-center">
+            <i class="fa-brands fa-wikipedia-w"></i>
+            <span>Wiki</span>
+        </RouterLink>
     </aside>
 
     <ProjectCreateDialog v-if="showCreate" @close="showCreate = false" @created="onCreated"/>

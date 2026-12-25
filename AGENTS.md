@@ -6,11 +6,11 @@ contract for coding agents. Humans start at [README.md](README.md).
 
 ## Read before changing code
 
-| Document | What it settles |
-| --- | --- |
-| [README.md](README.md) | Project overview, stack, and entry points |
+| Document                                   | What it settles                                                       |
+|--------------------------------------------|-----------------------------------------------------------------------|
+| [README.md](README.md)                     | Project overview, stack, and entry points                             |
 | [docs/conventions.md](docs/conventions.md) | Project-specific DDD/CQRS, package usage, frontend, testing, cookbook |
-| [docs/plans/](docs/plans/) | Implementation decision records |
+| [docs/plans/](docs/plans/)                 | Implementation decision records                                       |
 
 The docs are the source of truth. If code and docs disagree, stop and report the
 discrepancy before proceeding; update the docs together with the code change.
@@ -81,6 +81,24 @@ setup is unavailable.
 - Keep the working context small: never keep copied debug, trace, log, SQL, or HTML output
   in the conversation — write it to a temp file and report the conclusion or a one-line
   summary. Read files in ranges and summarize rather than dumping them.
+
+## Task Completion and Pull Request
+
+Once you have completed the implementation according to the specification (`/docs/plans/*.md`) and successfully passed all local checks (linters, static analysis, tests), follow these steps:
+
+### 1. Updating the Specification File
+
+Add an `## Implementation Summary` section to the end of your specification file (`/docs/plans/<task-name>.md`) using the following strict format (concise, fact-based only):
+
+- **What was done:** 2–4 brief points summarizing the changes.
+- **Key files:** A list of files or classes that were modified or created.
+- **Deviations from the plan:** If the approach had to be changed from the original specification, explain what was changed and why (if there were no deviations, state "None").
+- **Checks:** The status of linters, static analyzers, and tests (e.g., `PHPStan: OK, Deptrac: OK, PHPUnit: 14 passed`).
+
+### 2. Preparing the Pull Request
+
+- Draft the Pull Request body based on the `## Implementation Summary` section, including a link to the task card and the path to the specification file at the beginning.
+- Output the prepared text to the console so it can be pasted to PR manually.
 
 ## Discover, ask, don't guess
 

@@ -31,6 +31,9 @@ use App\Tests\Integration\DatabaseTestCase;
 use App\User\Domain\Entity\User;
 use App\User\Domain\Repository\UserRepository;
 use App\User\Domain\ValueObject\UserRole;
+use App\Wiki\Domain\Entity\WikiArticle;
+use App\Wiki\Domain\Port\WikiPageStorage;
+use App\Wiki\Domain\Repository\WikiArticleRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -401,6 +404,14 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_news_update' => ['anon' => 401, 'outsider' => 403, 'member' => 200, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403],
             'api_news_delete' => ['anon' => 401, 'outsider' => 403, 'member' => 204, 'other' => 403, 'admin' => 403, 'global' => 204, 'news' => 403],
 
+            // Wiki: read for every authenticated user; edits for global admins
+            // and news makers.
+            'api_wiki_articles_list' => self::userRoute(200),
+            'api_wiki_article_get' => self::userRoute(200),
+            'api_wiki_article_save' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 200],
+            'api_wiki_slugify' => self::userRoute(200),
+            'api_wiki_suggest' => self::userRoute(200),
+
             // Global admins only
             'api_project_delete' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 204],
             'api_user_create' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 201, 'news' => 403, 'siteadmin' => 403, 'moderator' => 403],
@@ -483,7 +494,7 @@ final class AclMatrixTest extends DatabaseTestCase
      * holds the badge-only ROLE_MODERATOR; news holds the news-maker role;
      * outsider has no access at all; candidate is unconfirmed with a pending token.
      *
-     * @return array{users: array<string, User>, projectId: string, columnId: string, column2Id: string, stickerColumnId: string, labelId: string, cardId: string, archivedCardId: string, stickerCardId: string, draftCardId: string, checklistItemId: string, commentId: string, newsPostId: string, fileAttachmentId: string, thumbnailAttachmentId: string, commentAttachmentId: string, confirmationToken: string, purgeTargetId: string}
+     * @return array{users: array<string, User>, projectId: string, columnId: string, column2Id: string, stickerColumnId: string, labelId: string, cardId: string, archivedCardId: string, stickerCardId: string, draftCardId: string, checklistItemId: string, commentId: string, newsPostId: string, fileAttachmentId: string, thumbnailAttachmentId: string, commentAttachmentId: string, confirmationToken: string, purgeTargetId: string, wikiSlug: string, wikiExpectedHash: string}
      */
     private function seedFixture(): array
     {
@@ -604,6 +615,13 @@ final class AclMatrixTest extends DatabaseTestCase
         $storage->write('acl/notes.txt', 'hello upload');
         $storage->write('acl/photo-thumb.webp', 'thumbnail');
 
+        $wikiFile = "# ACL guide\n\nSeed wiki body\n";
+        $wikiExpectedHash = hash('xxh3', $wikiFile);
+        $this->repo(WikiArticleRepository::class)->save(
+            WikiArticle::create(Uuid::uuid4(), 'acl-guide', 'ACL guide', $wikiExpectedHash),
+        );
+        self::getContainer()->get(WikiPageStorage::class)->write('acl-guide', $wikiFile);
+
         $avatarKey = 'avatars/' . $users['member']->id()->toString() . '/acl.webp';
         $users['member']->changeAvatar($avatarKey);
         $usersRepo->save($users['member']);
@@ -634,11 +652,13 @@ final class AclMatrixTest extends DatabaseTestCase
             'commentAttachmentId' => (string)$commentAttachment->id(),
             'confirmationToken' => $confirmationToken,
             'purgeTargetId' => (string)$purgeTarget->id(),
+            'wikiSlug' => 'acl-guide',
+            'wikiExpectedHash' => $wikiExpectedHash,
         ];
     }
 
     /**
-     * @param array{users: array<string, User>, projectId: string, columnId: string, column2Id: string, stickerColumnId: string, labelId: string, cardId: string, archivedCardId: string, stickerCardId: string, draftCardId: string, checklistItemId: string, commentId: string, newsPostId: string, fileAttachmentId: string, thumbnailAttachmentId: string, commentAttachmentId: string, confirmationToken: string, purgeTargetId: string} $fx
+     * @param array{users: array<string, User>, projectId: string, columnId: string, column2Id: string, stickerColumnId: string, labelId: string, cardId: string, archivedCardId: string, stickerCardId: string, draftCardId: string, checklistItemId: string, commentId: string, newsPostId: string, fileAttachmentId: string, thumbnailAttachmentId: string, commentAttachmentId: string, confirmationToken: string, purgeTargetId: string, wikiSlug: string, wikiExpectedHash: string} $fx
      *
      * @return array<string, array{0: string, 1: string, 2: array<string, mixed>|null, 3?: array<string, UploadedFile>}>
      */
@@ -762,6 +782,12 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_news_create' => ['POST', '/api/news', ['body' => 'Created news']],
             'api_news_update' => ['PUT', "/api/news/{$fx['newsPostId']}", ['body' => 'Edited news']],
             'api_news_delete' => ['DELETE', "/api/news/{$fx['newsPostId']}", null],
+
+            'api_wiki_articles_list' => ['GET', '/api/wiki/articles?q=acl', null],
+            'api_wiki_article_get' => ['GET', "/api/wiki/articles/{$fx['wikiSlug']}", null],
+            'api_wiki_article_save' => ['PUT', "/api/wiki/articles/{$fx['wikiSlug']}", ['title' => 'ACL guide', 'content' => 'Updated wiki body', 'expectedHash' => $fx['wikiExpectedHash']]],
+            'api_wiki_slugify' => ['GET', '/api/wiki/slugify?title=ACL+guide', null],
+            'api_wiki_suggest' => ['GET', '/api/wiki/suggest?q=acl', null],
 
             'api_project_delete' => ['DELETE', "/api/projects/$project", null],
 

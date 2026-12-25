@@ -23,3 +23,7 @@ export function isAdminTier(user: UserPayload | null): boolean {
 export function canPostNews(user: UserPayload | null): boolean {
     return isGlobalAdmin(user) || isNewsMaker(user)
 }
+
+export function canEditWiki(user: UserPayload | null): boolean {
+    return isGlobalAdmin(user) || isNewsMaker(user)
+}

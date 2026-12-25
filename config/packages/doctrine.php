@@ -67,6 +67,12 @@ return App::config([
                     'prefix' => 'App\\OAuth\\Domain\\Entity',
                     'is_bundle' => false,
                 ],
+                'App\\Wiki' => [
+                    'type' => 'attribute',
+                    'dir' => '%kernel.project_dir%/src/Wiki/Domain/Entity',
+                    'prefix' => 'App\\Wiki\\Domain\\Entity',
+                    'is_bundle' => false,
+                ],
                 'App\\Shared' => [
                     'type' => 'attribute',
                     'dir' => '%kernel.project_dir%/src/Shared/Domain/Entity',

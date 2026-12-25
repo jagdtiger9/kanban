@@ -24,6 +24,7 @@ use App\User\Infrastructure\Controller\UserPreferencesController;
 use App\UserEvent\Infrastructure\Controller\UserEventController;
 use App\UserEvent\Infrastructure\Controller\UserRealtimeController;
 use App\User\Infrastructure\Controller\UserController;
+use App\Wiki\Infrastructure\Controller\WikiController;
 
 // Explicit API routes live here (routing stays in config, not in controllers).
 // routing.controllers additionally imports any controller action carrying #[Route].
@@ -267,6 +268,31 @@ $config = Routes::config([
         'path' => '/api/news/{newsPostId}',
         'controller' => [NewsController::class, 'delete'],
         'methods' => ['DELETE'],
+    ],
+    'api_wiki_articles_list' => [
+        'path' => '/api/wiki/articles',
+        'controller' => [WikiController::class, 'list'],
+        'methods' => ['GET'],
+    ],
+    'api_wiki_article_get' => [
+        'path' => '/api/wiki/articles/{slug}',
+        'controller' => [WikiController::class, 'get'],
+        'methods' => ['GET'],
+    ],
+    'api_wiki_article_save' => [
+        'path' => '/api/wiki/articles/{slug}',
+        'controller' => [WikiController::class, 'save'],
+        'methods' => ['PUT'],
+    ],
+    'api_wiki_slugify' => [
+        'path' => '/api/wiki/slugify',
+        'controller' => [WikiController::class, 'slugify'],
+        'methods' => ['GET'],
+    ],
+    'api_wiki_suggest' => [
+        'path' => '/api/wiki/suggest',
+        'controller' => [WikiController::class, 'suggest'],
+        'methods' => ['GET'],
     ],
     'api_user_avatar_update' => [
         'path' => '/api/users/me/avatar',

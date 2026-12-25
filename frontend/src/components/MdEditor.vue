@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { computed, useSlots } from 'vue'
-import { MdEditor } from 'md-editor-v3'
+import { MdEditor as MdEditorV3 } from 'md-editor-v3'
 import type { ToolbarNames } from 'md-editor-v3'
 import DOMPurify from 'dompurify'
 import 'md-editor-v3/lib/style.css'
 import { useTheme } from '../composables/useTheme'
 
+type CompletionSources = NonNullable<InstanceType<typeof MdEditorV3>['$props']['completions']>
+
 const content = defineModel<string>({ required: true })
 
 // The default keeps the compact inline editor (news feed); the full editor
 // dialog takes more height.
-const props = withDefaults(defineProps<{ height?: string }>(), { height: '12rem' })
+const props = withDefaults(defineProps<{ height?: string; completions?: CompletionSources }>(), {
+    height: '12rem',
+})
 
 const { isDark } = useTheme()
 const theme = computed(() => (isDark.value ? 'dark' : 'light'))
@@ -52,11 +56,12 @@ function sanitize(html: string): string {
 <template>
     <!-- Inline height: md-editor-v3's unlayered .md-editor{height:500px} would
          otherwise beat Tailwind's layered h-40 utility. -->
-    <MdEditor
+    <MdEditorV3
         v-model="content"
         :theme="theme"
         :sanitize="sanitize"
         :toolbars="toolbars"
+        :completions="props.completions"
         :preview="false"
         :footers="[]"
         language="en-US"
@@ -69,5 +74,5 @@ function sanitize(html: string): string {
                 <slot name="actions"/>
             </div>
         </template>
-    </MdEditor>
+    </MdEditorV3>
 </template>

@@ -23,6 +23,22 @@ const router = createRouter({
                             meta: { noSidebar: true },
                         },
                         { path: 'daily', name: 'daily', component: () => import('../views/DailyView.vue') },
+                        { path: 'wiki', name: 'wiki', component: () => import('../views/WikiIndexView.vue') },
+                        {
+                            path: 'wiki/new',
+                            name: 'wikiNew',
+                            component: () => import('../views/WikiEditorView.vue'),
+                        },
+                        {
+                            path: 'wiki/:slug/edit',
+                            name: 'wikiEdit',
+                            component: () => import('../views/WikiEditorView.vue'),
+                        },
+                        {
+                            path: 'wiki/:slug',
+                            name: 'wikiArticle',
+                            component: () => import('../views/WikiArticleView.vue'),
+                        },
                         // Calls diagnostics for any signed-in user (not linked from the menu).
                         {
                             path: 'calls-check',
