@@ -128,10 +128,10 @@ function unseenLabel(count: number): string {
                     <div class="my-1 border-t border-line"/>
                     <div class="px-3 py-1.5" @click.stop>
                         <p class="flex items-center gap-1 pb-1 text-sm font-semibold uppercase tracking-wide text-faint">
-                            Daily tasks
+                            Today tasks
                             <i
                                 class="fa-solid fa-circle-question"
-                                title="You can add cards from this column to the Daily tasks block"
+                                title="List column cards in Today tasks block"
                                 aria-hidden="true"/>
                         </p>
                         <Select
