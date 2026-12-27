@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mcp\Infrastructure\Tool;
 
 use App\Board\Application\Message\Command\AddCardAttachmentCommand;
+use App\Board\Application\Message\Command\ArchiveCardCommand;
 use App\Board\Application\Message\Command\CreateCardCommand;
 use App\Board\Application\Message\Command\CreateColumnCommand;
 use App\Board\Application\Message\Command\CreateCommentCommand;
@@ -303,6 +304,24 @@ final class WriteTools
             }
             throw $e;
         }
+
+        return $this->cardResult($this->context->card($cardId, $actorId), $actorId, false);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    #[McpTool(
+        name: 'archive_card',
+        description: 'Archive a card: it disappears from the board and get_board, and stays in the board archive on the site. Only the card creator or a project admin may (see canEdit). Before archiving, show the user which card goes (title and column) and get confirmation. Several cards — list them all and confirm once. There is no delete here.',
+        annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: true),
+    )]
+    public function archiveCard(
+        #[Schema(description: 'Card id', format: 'uuid')]
+        string $cardId,
+    ): array {
+        $actorId = $this->runner->actorId();
+        $this->runner->command(new ArchiveCardCommand($cardId, $actorId));
 
         return $this->cardResult($this->context->card($cardId, $actorId), $actorId, false);
     }

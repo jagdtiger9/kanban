@@ -87,7 +87,7 @@ final class ReadTools
      */
     #[McpTool(
         name: 'get_board',
-        description: 'Get a project board: members, labels, and columns (the column is the card status) with their cards in order. Each card has canEdit: whether you may change its title and description. Card descriptions are omitted — use get_card.',
+        description: 'Get a project board: its rules (project.rules — workflow notes by the project admins, empty if none; follow them before changing cards on this board), members, labels, and columns (the column is the card status) with their cards in order. Each card has canEdit: whether you may change its title and description. Card descriptions are omitted — use get_card.',
         annotations: new ToolAnnotations(readOnlyHint: true),
     )]
     public function getBoard(
@@ -127,6 +127,7 @@ final class ReadTools
                 'name' => $project['project']->name(),
                 'myRole' => $project['role']->value,
                 'url' => $this->runner->projectUrl((string)$project['project']->id()),
+                'rules' => $project['project']->info(),
             ],
             'members' => array_map(static fn(array $member): array => [
                 'userId' => (string)$member['userId'],
