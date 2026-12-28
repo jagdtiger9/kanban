@@ -7,14 +7,14 @@ import ApiStatus from './ApiStatus.vue'
 import HeaderAvatar from './HeaderAvatar.vue'
 import Notifications from './Notifications.vue'
 import NotificationsBell from './NotificationsBell.vue'
-import SettingsDrawer from './SettingsDrawer.vue'
+import SettingsPopover from './SettingsPopover.vue'
 
 const route = useRoute()
 const ui = useUiStore()
 
 // Lives with the header: closed whenever the app mounts, nothing to reset by hand.
 const notificationsOpen = ref(false)
-const settingsOpen = ref(false)
+const settings = ref<InstanceType<typeof SettingsPopover> | null>(null)
 </script>
 
 <template>
@@ -41,10 +41,10 @@ const settingsOpen = ref(false)
         <div class="flex items-center gap-3">
             <ApiStatus/>
             <NotificationsBell @open="notificationsOpen = true"/>
-            <HeaderAvatar @open="settingsOpen = true"/>
+            <HeaderAvatar @open="(event: MouseEvent) => settings?.toggle(event)"/>
         </div>
     </header>
 
     <Notifications v-model:open="notificationsOpen"/>
-    <SettingsDrawer v-model:open="settingsOpen"/>
+    <SettingsPopover ref="settings"/>
 </template>

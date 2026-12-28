@@ -3,11 +3,11 @@ import UserAvatar from './UserAvatar.vue'
 import { useAuthStore } from '../stores/auth'
 
 const auth = useAuthStore()
-const emit = defineEmits<{ open: [] }>()
+const emit = defineEmits<{ open: [event: MouseEvent] }>()
 </script>
 
 <template>
-    <button type="button" class="cursor-pointer" title="Settings" aria-label="Settings" @click="emit('open')">
+    <button type="button" class="cursor-pointer" title="Settings" aria-label="Settings" @click="emit('open', $event)">
         <UserAvatar
             :user-id="auth.user?.id ?? ''"
             :name="auth.user?.displayName ?? null"
