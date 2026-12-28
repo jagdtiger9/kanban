@@ -28,6 +28,8 @@ use App\Project\Domain\Exception\LastProjectAdminException;
 use App\Project\Domain\Exception\ProjectForbiddenException;
 use App\Project\Domain\Exception\ProjectMemberAlreadyExistsException;
 use App\Project\Domain\Exception\ProjectMemberNotFoundException;
+use App\Project\Domain\Exception\ProjectArchivedException;
+use App\Project\Domain\Exception\ProjectNotEmptyException;
 use App\Project\Domain\Exception\ProjectNotFoundException;
 use App\Shared\Application\Storage\Exception\FileNotFoundException;
 use App\Shared\Domain\Exception\AccessForbiddenException;
@@ -168,6 +170,8 @@ final class ApiExceptionResponseSubscriber implements EventSubscriberInterface
         }
         if ($throwable instanceof LastProjectAdminException
             || $throwable instanceof ProjectMemberAlreadyExistsException
+            || $throwable instanceof ProjectArchivedException
+            || $throwable instanceof ProjectNotEmptyException
             || $throwable instanceof ColumnNotEmptyException
             || $throwable instanceof CardNotArchivedException
             || $throwable instanceof CardAlreadyPublishedException

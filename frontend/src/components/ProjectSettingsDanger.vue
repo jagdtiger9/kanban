@@ -17,7 +17,8 @@ const projects = useProjectsStore()
 const confirm = useConfirm()
 
 const project = computed(() => projects.projects.find((p) => p.id === props.id) ?? null)
-const canDelete = computed(() => isGlobalAdmin(auth.user))
+// A project admin deletes only a board without cards; the server explains when it has some.
+const canDelete = computed(() => project.value?.role === 'admin' || isGlobalAdmin(auth.user))
 const error = ref<string | null>(null)
 
 function ask(header: string, message: string, label: string, danger: boolean, action: () => Promise<void>): void {
@@ -70,7 +71,7 @@ function askDelete(): void {
 
         <template v-if="canDelete">
             <Divider/>
-            <p class="mb-2 text-body">Delete removes the project and everything in it. This cannot be undone.</p>
+            <p class="mb-2 text-body">Delete removes the project for good. A board with cards cannot be deleted: archive and delete its cards first.</p>
             <Button severity="danger" size="small" label="Delete project" @click="askDelete"/>
         </template>
     </div>

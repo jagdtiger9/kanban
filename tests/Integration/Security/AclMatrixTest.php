@@ -413,7 +413,8 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_wiki_suggest' => self::userRoute(200),
 
             // Global admins only
-            'api_project_delete' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 204],
+            // only an active project without cards can be deleted, by anyone: the fixture has cards → 409
+            'api_project_delete' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 409, 'global' => 409],
             'api_user_create' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 201, 'news' => 403, 'siteadmin' => 403, 'moderator' => 403],
             'api_user_confirm' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403, 'siteadmin' => 403, 'moderator' => 403],
             'api_user_promote_news_maker' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403, 'siteadmin' => 403, 'moderator' => 403],
