@@ -78,6 +78,7 @@ return App::config([
             ['path' => '^/api/oauth/(register|token)$', 'roles' => ['PUBLIC_ACCESS']],
             ['path' => '^/api/auth/register', 'roles' => ['PUBLIC_ACCESS']],
             ['path' => '^/api/auth/confirm', 'roles' => ['PUBLIC_ACCESS']],
+            ['path' => '^/api/auth/(config|resend-confirmation|forgot-password|reset-password)$', 'roles' => ['PUBLIC_ACCESS']],
             ['path' => '^/api/auth/login', 'roles' => ['PUBLIC_ACCESS']],
             ['path' => '^/login_check', 'roles' => ['PUBLIC_ACCESS']],
             ['path' => '^/api/.+$', 'roles' => [UserRole::ROLE_USER->name]],

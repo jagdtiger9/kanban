@@ -47,6 +47,23 @@ final class DoctrineUserRepository extends ServiceEntityRepository implements Us
         return $this->findOneBy(['confirmationTokenHash' => $tokenHash]);
     }
 
+    public function findByPasswordResetTokenHash(string $tokenHash): ?User
+    {
+        return $this->findOneBy(['passwordResetTokenHash' => $tokenHash]);
+    }
+
+    public function findUnconfirmedCreatedBefore(\DateTimeImmutable $before): array
+    {
+        /** @var list<User> */
+        return $this->createQueryBuilder('u')
+            ->where('u.confirmedAt IS NULL')
+            ->andWhere('u.deletedAt IS NULL')
+            ->andWhere('u.createdAt < :before')
+            ->setParameter('before', $before, 'datetimetz_micro')
+            ->getQuery()
+            ->getResult();
+    }
+
     public function findAllOrderedByDisplayName(): array
     {
         return $this->createQueryBuilder('u')

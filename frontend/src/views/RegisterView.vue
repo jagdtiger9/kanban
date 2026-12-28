@@ -1,31 +1,76 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Password from 'primevue/password'
 import { useAuthStore } from '../stores/auth'
 import { ApiError } from '../api/client'
+import { resendConfirmation } from '../api/auth'
+import { useRecaptcha } from '../composables/useRecaptcha'
+
+type State = 'form' | 'registered' | 'alreadyRegistered'
 
 const auth = useAuthStore()
+const recaptcha = useRecaptcha()
 
-const displayName = ref('')
 const email = ref('')
 const password = ref('')
-const passwordConfirmation = ref('')
 const error = ref<string | null>(null)
 const fieldErrors = ref<Record<string, string>>({})
 const submitting = ref(false)
-const registered = ref(false)
+const state = ref<State>('form')
+
+const RESEND_DELAY_SECONDS = 60
+const resendIn = ref(0)
+const resending = ref(false)
+const resendNotice = ref<string | null>(null)
+let resendTimer: ReturnType<typeof setInterval> | null = null
+
+const resendLabel = computed(() =>
+    resendIn.value > 0 ? `Send again in 0:${String(resendIn.value).padStart(2, '0')}` : 'Send again',
+)
+
+function startResendCountdown(): void {
+    resendIn.value = RESEND_DELAY_SECONDS
+    if (resendTimer) clearInterval(resendTimer)
+    resendTimer = setInterval(() => {
+        resendIn.value -= 1
+        if (resendIn.value <= 0 && resendTimer) {
+            clearInterval(resendTimer)
+            resendTimer = null
+        }
+    }, 1000)
+}
+
+onBeforeUnmount(() => {
+    if (resendTimer) clearInterval(resendTimer)
+})
+
+async function resend(): Promise<void> {
+    resendNotice.value = null
+    resending.value = true
+    try {
+        resendNotice.value = (await resendConfirmation(email.value, await recaptcha.token('resend_confirmation'))).message
+        startResendCountdown()
+    } catch (e) {
+        resendNotice.value = e instanceof ApiError ? e.message : 'Something went wrong'
+    } finally {
+        resending.value = false
+    }
+}
 
 async function submit(): Promise<void> {
     error.value = null
     fieldErrors.value = {}
     submitting.value = true
     try {
-        await auth.register(email.value, password.value, passwordConfirmation.value, displayName.value)
-        registered.value = true
+        await auth.register(email.value, password.value, await recaptcha.token('register'))
+        state.value = 'registered'
+        startResendCountdown()
     } catch (e) {
-        if (e instanceof ApiError) {
+        if (e instanceof ApiError && e.status === 409) {
+            state.value = 'alreadyRegistered'
+        } else if (e instanceof ApiError) {
             for (const fieldError of e.errors) {
                 fieldErrors.value[fieldError.property] = fieldError.message
             }
@@ -33,7 +78,7 @@ async function submit(): Promise<void> {
                 error.value = e.message
             }
         } else {
-            error.value = 'Something went wrong'
+            error.value = e instanceof Error ? e.message : 'Something went wrong'
         }
     } finally {
         submitting.value = false
@@ -49,20 +94,41 @@ async function submit(): Promise<void> {
                     C
                 </div>
                 <h1 class="text-2xl font-semibold">Kanban</h1>
-                <p class="mt-1 text-muted">{{ registered ? 'Check your inbox' : 'Create your account' }}</p>
+                <p class="mt-1 text-muted">
+                    {{ state === 'registered' ? 'Check your inbox' : state === 'alreadyRegistered' ? 'Already registered' : 'Create your account' }}
+                </p>
             </div>
 
-            <div v-if="registered" class="space-y-4 text-center">
+            <div v-if="state === 'registered'" class="space-y-4 text-center">
                 <p class="text-body">
-                    We sent a confirmation email to <span class="font-medium break-all">{{ email }}</span>.
+                    We sent a confirmation email to<br><span class="font-medium break-all">{{ email }}</span>
                 </p>
-                <p class="text-muted">
-                    Open the link in the message to activate your account. Can't find it? Ask a project admin to
-                    confirm your account.
-                </p>
+                <p class="text-muted">Open the link in the message to activate your account.</p>
+                <div class="space-y-2">
+                    <p class="text-muted">No letter?</p>
+                    <Button
+                        :label="resendLabel"
+                        severity="secondary"
+                        size="small"
+                        :loading="resending"
+                        :disabled="resending || resendIn > 0"
+                        @click="resend"/>
+                    <p v-if="resendNotice" class="text-xs text-muted">{{ resendNotice }}</p>
+                </div>
                 <p class="pt-2">
                     <RouterLink to="/login" class="text-brand-text hover:text-brand-text-hover">Back to sign in</RouterLink>
                 </p>
+            </div>
+
+            <div v-else-if="state === 'alreadyRegistered'" class="space-y-4 text-center">
+                <p class="text-body">
+                    The email <span class="font-medium break-all">{{ email }}</span> is already registered.
+                </p>
+                <div class="flex flex-col gap-2 pt-2">
+                    <RouterLink to="/login" class="text-brand-text hover:text-brand-text-hover">Sign in</RouterLink>
+                    <RouterLink :to="{ name: 'forgotPassword', query: { email } }" class="text-brand-text hover:text-brand-text-hover">
+                        Reset password</RouterLink>
+                </div>
             </div>
 
             <form v-else class="space-y-4" @submit.prevent="submit">
@@ -70,13 +136,15 @@ async function submit(): Promise<void> {
                     {{ error }}
                 </p>
                 <div>
-                    <label for="display-name" class="mb-1 block font-medium text-body">Display name</label>
-                    <InputText id="display-name" v-model="displayName" autocomplete="name" placeholder="Alice" class="w-full"/>
-                    <p v-if="fieldErrors.displayName" class="mt-1 text-xs text-danger-text">{{ fieldErrors.displayName }}</p>
-                </div>
-                <div>
                     <label for="email" class="mb-1 block font-medium text-body">Email</label>
-                    <InputText id="email" v-model="email" type="email" autocomplete="email" placeholder="you@example.com" class="w-full"/>
+                    <InputText
+                        id="email"
+                        v-model="email"
+                        name="email"
+                        type="email"
+                        autocomplete="username"
+                        placeholder="you@example.com"
+                        class="w-full"/>
                     <p v-if="fieldErrors.email" class="mt-1 text-xs text-danger-text">{{ fieldErrors.email }}</p>
                 </div>
                 <div>
@@ -84,28 +152,13 @@ async function submit(): Promise<void> {
                     <Password
                         v-model="password"
                         input-id="password"
-                        :input-props="{ autocomplete: 'new-password' }"
-                        placeholder="At least 8 characters"
+                        :input-props="{ name: 'password', autocomplete: 'new-password' }"
+                        placeholder="At least 6 characters"
                         toggle-mask
                         :feedback="false"
                         fluid
                     />
                     <p v-if="fieldErrors.password" class="mt-1 text-xs text-danger-text">{{ fieldErrors.password }}</p>
-                </div>
-                <div>
-                    <label for="password-confirmation" class="mb-1 block font-medium text-body">Confirm password</label>
-                    <Password
-                        v-model="passwordConfirmation"
-                        input-id="password-confirmation"
-                        :input-props="{ autocomplete: 'new-password' }"
-                        placeholder="Repeat the password"
-                        toggle-mask
-                        :feedback="false"
-                        fluid
-                    />
-                    <p v-if="fieldErrors.passwordConfirmation" class="mt-1 text-xs text-danger-text">
-                        {{ fieldErrors.passwordConfirmation }}
-                    </p>
                 </div>
                 <Button type="submit" label="Create account" class="w-full" :disabled="submitting"/>
                 <p class="text-center text-muted">

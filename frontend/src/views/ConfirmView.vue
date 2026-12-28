@@ -51,7 +51,9 @@ onMounted(async () => {
                     {{ message }}
                 </p>
                 <p class="text-muted">
-                    If the link has expired, ask a project admin to confirm your account.
+                    If the link has expired,
+                    <RouterLink :to="{ name: 'resendConfirmation' }" class="text-brand-text hover:text-brand-text-hover">
+                        request a new letter</RouterLink>.
                 </p>
                 <p>
                     <RouterLink to="/login" class="text-brand-text hover:text-brand-text-hover">Back to sign in</RouterLink>
