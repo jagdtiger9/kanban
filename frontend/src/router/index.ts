@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
-import { isAdminTier } from '../utils/roles'
+import { isAdminTier, isGlobalAdmin } from '../utils/roles'
 
 
 const router = createRouter({
@@ -77,6 +77,12 @@ const router = createRouter({
                             meta: { requiresAdminTier: true, fullPage: true },
                         },
                         {
+                            path: 'registration',
+                            name: 'adminRegistration',
+                            component: () => import('../views/AdminRegistrationView.vue'),
+                            meta: { requiresGlobalAdmin: true },
+                        },
+                        {
                             path: 'delete-account',
                             name: 'settingsDeleteAccount',
                             component: () => import('../components/SettingsDeleteAccount.vue'),
@@ -121,24 +127,44 @@ const router = createRouter({
         { path: '/login', name: 'login', component: () => import('../views/LoginView.vue') },
         { path: '/register', name: 'register', component: () => import('../views/RegisterView.vue') },
         { path: '/confirm/:token', name: 'confirm', component: () => import('../views/ConfirmView.vue') },
+        {
+            path: '/resend-confirmation',
+            name: 'resendConfirmation',
+            component: () => import('../views/EmailRequestView.vue'),
+            props: { kind: 'resendConfirmation' },
+        },
+        {
+            path: '/forgot-password',
+            name: 'forgotPassword',
+            component: () => import('../views/EmailRequestView.vue'),
+            props: { kind: 'forgotPassword' },
+        },
+        { path: '/reset-password/:token', name: 'resetPassword', component: () => import('../views/ResetPasswordView.vue') },
         // OAuth consent screen: the authorization endpoint web connectors (ChatGPT, Claude) open
         { path: '/oauth/authorize', name: 'oauthAuthorize', component: () => import('../views/OAuthConsentView.vue') },
     ],
 })
+
+// pages for visitors who are not signed in; a signed-in user is sent to the board
+const SIGNED_OUT_PAGES = ['login', 'register', 'confirm', 'resendConfirmation', 'forgotPassword', 'resetPassword']
 
 router.beforeEach(async (to) => {
     const auth = useAuthStore()
     if (!auth.initialized) {
         await auth.fetchMe()
     }
-    if (!auth.isAuth && to.name !== 'login' && to.name !== 'register' && to.name !== 'confirm') {
+    const signedOutPage = typeof to.name === 'string' && SIGNED_OUT_PAGES.includes(to.name)
+    if (!auth.isAuth && !signedOutPage) {
         // come back here after signing in (the OAuth consent screen needs this)
         return to.name === 'board' ? { name: 'login' } : { name: 'login', query: { redirect: to.fullPath } }
     }
-    if (auth.isAuth && (to.name === 'login' || to.name === 'register' || to.name === 'confirm')) {
+    if (auth.isAuth && signedOutPage) {
         return { name: 'board' }
     }
     if (to.meta.requiresAdminTier && !isAdminTier(auth.user)) {
+        return { name: 'board' }
+    }
+    if (to.meta.requiresGlobalAdmin && !isGlobalAdmin(auth.user)) {
         return { name: 'board' }
     }
 })

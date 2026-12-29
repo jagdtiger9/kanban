@@ -10,8 +10,11 @@ use App\Shared\Domain\ValueObject\TimeZone;
 use App\User\Domain\Event\UserAvatarChanged;
 use App\User\Domain\Event\UserAvatarRemoved;
 use App\User\Domain\Event\UserDisplayNameChanged;
+use App\User\Domain\Event\UserEmailConfirmed;
 use App\User\Domain\Exception\ConfirmationTokenExpiredException;
 use App\User\Domain\Exception\ConfirmationTokenInvalidException;
+use App\User\Domain\Exception\PasswordResetTokenExpiredException;
+use App\User\Domain\Exception\PasswordResetTokenInvalidException;
 use App\User\Domain\Exception\UserAlreadyConfirmedException;
 use App\User\Domain\ValueObject\DndMode;
 use App\User\Domain\ValueObject\UserPreferences;
@@ -67,6 +70,12 @@ final class User implements DomainEventAwareInterface
     #[ORM\Column(type: 'datetimetz_micro', columnDefinition: 'TIMESTAMP(6) WITH TIME ZONE', nullable: true)]
     private ?\DateTimeImmutable $confirmationTokenExpiresAt;
 
+    #[ORM\Column(type: Types::STRING, length: 64, nullable: true, unique: true)]
+    private ?string $passwordResetTokenHash;
+
+    #[ORM\Column(type: 'datetimetz_micro', columnDefinition: 'TIMESTAMP(6) WITH TIME ZONE', nullable: true)]
+    private ?\DateTimeImmutable $passwordResetTokenExpiresAt;
+
     #[ORM\Column(type: Types::STRING, length: 64, nullable: true)]
     private ?string $timezone;
 
@@ -113,6 +122,8 @@ final class User implements DomainEventAwareInterface
         $this->confirmedAt = null;
         $this->confirmationTokenHash = null;
         $this->confirmationTokenExpiresAt = null;
+        $this->passwordResetTokenHash = null;
+        $this->passwordResetTokenExpiresAt = null;
         $this->timezone = null;
         $this->dndMode = DndMode::Off;
         $this->dndFrom = null;
@@ -137,6 +148,12 @@ final class User implements DomainEventAwareInterface
         }
 
         return new self($id, $email, $passwordHash, $displayName, new \DateTimeImmutable());
+    }
+
+    /** Registration asks for no name: ivan.petrov@mail.ru becomes ivan_petrov_mail_ru. */
+    public static function displayNameFromEmail(string $email): string
+    {
+        return mb_substr(str_replace(['@', '.'], '_', strtolower(trim($email))), 0, 100);
     }
 
     public function id(): UuidInterface
@@ -470,9 +487,47 @@ final class User implements DomainEventAwareInterface
             throw new ConfirmationTokenExpiredException('Confirmation token has expired');
         }
 
-        $this->confirmedAt = $now;
-        $this->confirmationTokenHash = null;
-        $this->confirmationTokenExpiresAt = null;
+        $this->markEmailConfirmed($now);
+    }
+
+    public function passwordResetTokenHash(): ?string
+    {
+        return $this->passwordResetTokenHash;
+    }
+
+    public function passwordResetTokenExpiresAt(): ?\DateTimeImmutable
+    {
+        return $this->passwordResetTokenExpiresAt;
+    }
+
+    public function beginPasswordReset(string $tokenHash, \DateTimeImmutable $expiresAt): void
+    {
+        if ($tokenHash === '') {
+            throw new \InvalidArgumentException('Password reset token hash must not be empty');
+        }
+
+        $this->passwordResetTokenHash = $tokenHash;
+        $this->passwordResetTokenExpiresAt = $expiresAt;
+    }
+
+    /**
+     * The token survives until a new password is actually stored, so a user who opens the
+     * link and leaves can still come back to it. Following the link proves the inbox, so
+     * an unconfirmed account gets confirmed on the way.
+     */
+    public function resetPasswordWithToken(string $tokenHash, string $passwordHash, \DateTimeImmutable $now): void
+    {
+        if ($this->passwordResetTokenHash === null || !hash_equals($this->passwordResetTokenHash, $tokenHash)) {
+            throw new PasswordResetTokenInvalidException('This password reset link is invalid or has already been used.');
+        }
+        if ($this->passwordResetTokenExpiresAt === null || $now > $this->passwordResetTokenExpiresAt) {
+            throw new PasswordResetTokenExpiredException('This password reset link has expired. Request a new one.');
+        }
+
+        $this->changePasswordHash($passwordHash);
+        if (!$this->isConfirmed()) {
+            $this->markEmailConfirmed($now);
+        }
     }
 
     public function confirmAccount(): void
@@ -509,6 +564,16 @@ final class User implements DomainEventAwareInterface
         }
 
         $this->passwordHash = $passwordHash;
+        $this->passwordResetTokenHash = null;
+        $this->passwordResetTokenExpiresAt = null;
+    }
+
+    private function markEmailConfirmed(\DateTimeImmutable $now): void
+    {
+        $this->confirmedAt = $now;
+        $this->confirmationTokenHash = null;
+        $this->confirmationTokenExpiresAt = null;
+        $this->recordEvent(new UserEmailConfirmed($this->id->toString(), $this->email));
     }
 
     public function promoteToGlobalAdmin(): void

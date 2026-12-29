@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
@@ -17,6 +17,8 @@ const password = ref('')
 const rememberMe = ref(false)
 const error = ref<string | null>(null)
 const submitting = ref(false)
+// the server's own wording for an account whose email is not confirmed yet
+const unconfirmed = computed(() => error.value?.includes('confirm your email') ?? false)
 
 // only a path on this site: `//host` or a full URL would make the login an open redirect
 function safeRedirect(value: unknown): string | null {
@@ -49,15 +51,26 @@ async function submit(): Promise<void> {
             </div>
 
             <form class="space-y-4" @submit.prevent="submit">
-                <p v-if="error" class="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-danger-text">
-                    {{ error }}
-                </p>
-                <div>
-                    <label for="email" class="mb-1 block font-medium text-body">Email</label>
-                    <InputText id="email" v-model="email" type="email" autocomplete="email" placeholder="you@example.com" class="w-full"/>
+                <div v-if="error" class="space-y-2 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-danger-text">
+                    <p>{{ error }}</p>
+                    <RouterLink
+                        v-if="unconfirmed"
+                        :to="{ name: 'resendConfirmation', query: { email } }"
+                        class="text-brand-text hover:text-brand-text-hover">
+                        Send the confirmation letter again</RouterLink>
                 </div>
                 <div>
-                    <label for="password" class="mb-1 block font-medium text-body">Password</label>
+                    <label for="email" class="mb-1 block font-medium text-body">Email</label>
+                    <InputText id="email" v-model="email" name="email" type="email" autocomplete="username" placeholder="you@example.com" class="w-full"/>
+                </div>
+                <div>
+                    <div class="mb-1 flex items-baseline justify-between">
+                        <label for="password" class="font-medium text-body">Password</label>
+                        <RouterLink
+                            :to="{ name: 'forgotPassword', query: email ? { email } : {} }"
+                            class="text-sm text-brand-text hover:text-brand-text-hover">
+                            Forgot password?</RouterLink>
+                    </div>
                     <Password
                         v-model="password"
                         input-id="password"

@@ -26,13 +26,8 @@ export const useAuthStore = defineStore('auth', () => {
         initialized.value = true
     }
 
-    async function register(
-        email: string,
-        password: string,
-        passwordConfirmation: string,
-        displayName: string,
-    ): Promise<MessageResponse> {
-        return authApi.register(email, password, passwordConfirmation, displayName)
+    async function register(email: string, password: string, captchaToken: string): Promise<MessageResponse> {
+        return authApi.register(email, password, captchaToken)
     }
 
     async function changePassword(

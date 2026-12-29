@@ -16,6 +16,7 @@ use App\News\Infrastructure\Controller\NewsController;
 use App\Presence\Infrastructure\Controller\OnlinePresenceController;
 use App\Project\Infrastructure\Controller\ProjectController;
 use App\User\Infrastructure\Controller\AuthController;
+use App\User\Infrastructure\Controller\RegistrationSettingsController;
 use App\User\Infrastructure\Controller\UserAvatarController;
 use App\User\Infrastructure\Controller\UserColorController;
 use App\User\Infrastructure\Controller\UserDisplayNameController;
@@ -54,6 +55,26 @@ $config = Routes::config([
     'api_auth_confirm' => [
         'path' => '/api/auth/confirm',
         'controller' => [AuthController::class, 'confirm'],
+        'methods' => ['POST'],
+    ],
+    'api_auth_config' => [
+        'path' => '/api/auth/config',
+        'controller' => [AuthController::class, 'config'],
+        'methods' => ['GET'],
+    ],
+    'api_auth_resend_confirmation' => [
+        'path' => '/api/auth/resend-confirmation',
+        'controller' => [AuthController::class, 'resendConfirmation'],
+        'methods' => ['POST'],
+    ],
+    'api_auth_forgot_password' => [
+        'path' => '/api/auth/forgot-password',
+        'controller' => [AuthController::class, 'forgotPassword'],
+        'methods' => ['POST'],
+    ],
+    'api_auth_reset_password' => [
+        'path' => '/api/auth/reset-password',
+        'controller' => [AuthController::class, 'resetPassword'],
         'methods' => ['POST'],
     ],
     'api_auth_password' => [
@@ -208,6 +229,31 @@ $config = Routes::config([
         'path' => '/api/users/search',
         'controller' => [UserController::class, 'search'],
         'methods' => ['GET'],
+    ],
+    'api_registration_settings_get' => [
+        'path' => '/api/admin/registration-settings',
+        'controller' => [RegistrationSettingsController::class, 'show'],
+        'methods' => ['GET'],
+    ],
+    'api_registration_settings_update' => [
+        'path' => '/api/admin/registration-settings',
+        'controller' => [RegistrationSettingsController::class, 'update'],
+        'methods' => ['PUT'],
+    ],
+    'api_registration_email_template_update' => [
+        'path' => '/api/admin/registration-settings/emails/{kind}',
+        'controller' => [RegistrationSettingsController::class, 'updateTemplate'],
+        'methods' => ['PUT'],
+    ],
+    'api_registration_email_template_reset' => [
+        'path' => '/api/admin/registration-settings/emails/{kind}',
+        'controller' => [RegistrationSettingsController::class, 'resetTemplate'],
+        'methods' => ['DELETE'],
+    ],
+    'api_registration_email_template_test' => [
+        'path' => '/api/admin/registration-settings/emails/{kind}/test',
+        'controller' => [RegistrationSettingsController::class, 'sendTest'],
+        'methods' => ['POST'],
     ],
     'api_users_list' => [
         'path' => '/api/users',

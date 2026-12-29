@@ -35,10 +35,15 @@ use App\Shared\Application\Storage\Exception\FileNotFoundException;
 use App\Shared\Domain\Exception\AccessForbiddenException;
 use App\Shared\Infrastructure\Messenger\CommandTransactionException;
 use App\User\Domain\Exception\AvatarNotFoundException;
+use App\User\Domain\Exception\CaptchaFailedException;
 use App\User\Domain\Exception\ConfirmationTokenExpiredException;
 use App\User\Domain\Exception\ConfirmationTokenInvalidException;
 use App\User\Domain\Exception\CurrentPasswordInvalidException;
+use App\User\Domain\Exception\InvalidRegistrationSettingsException;
+use App\User\Domain\Exception\PasswordResetTokenExpiredException;
+use App\User\Domain\Exception\PasswordResetTokenInvalidException;
 use App\User\Domain\Exception\PasswordsDoNotMatchException;
+use App\User\Domain\Exception\TooManyRequestsException;
 use App\User\Domain\Exception\UserAlreadyConfirmedException;
 use App\User\Domain\Exception\UserAlreadyRegisteredException;
 use App\User\Domain\Exception\UserNotFoundException;
@@ -121,6 +126,9 @@ final class ApiExceptionResponseSubscriber implements EventSubscriberInterface
      */
     private function statusAndMessage(Throwable $throwable): array
     {
+        if ($throwable instanceof TooManyRequestsException) {
+            return [Response::HTTP_TOO_MANY_REQUESTS, $throwable->getMessage()];
+        }
         if ($throwable instanceof UserAlreadyRegisteredException) {
             return [Response::HTTP_CONFLICT, $throwable->getMessage()];
         }
@@ -128,6 +136,10 @@ final class ApiExceptionResponseSubscriber implements EventSubscriberInterface
             || $throwable instanceof CurrentPasswordInvalidException
             || $throwable instanceof ConfirmationTokenInvalidException
             || $throwable instanceof ConfirmationTokenExpiredException
+            || $throwable instanceof PasswordResetTokenInvalidException
+            || $throwable instanceof PasswordResetTokenExpiredException
+            || $throwable instanceof CaptchaFailedException
+            || $throwable instanceof InvalidRegistrationSettingsException
         ) {
             return [Response::HTTP_BAD_REQUEST, $throwable->getMessage()];
         }

@@ -29,6 +29,7 @@ use App\Project\Domain\Event\ProjectArchived;
 use App\Project\Domain\Event\ProjectMemberAdded;
 use App\Project\Domain\Event\ProjectMemberRoleChanged;
 use App\Project\Domain\Event\ProjectRestored;
+use App\User\Domain\Event\UserEmailConfirmed;
 use App\User\Domain\Event\UserRegistered;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -120,6 +121,7 @@ final class DomainEventSerializationTest extends TestCase
             new ProjectMemberRoleChanged($projectId, $userId, MemberRole::Admin, $actorId),
         ];
         yield 'user registered' => [new UserRegistered($userId, 'alice@example.com', 'Alice')];
+        yield 'user email confirmed' => [new UserEmailConfirmed($userId, 'alice@example.com')];
     }
 
     private static function id(): string

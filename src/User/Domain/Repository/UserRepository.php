@@ -19,6 +19,16 @@ interface UserRepository
 
     public function findByConfirmationTokenHash(string $tokenHash): ?User;
 
+    public function findByPasswordResetTokenHash(string $tokenHash): ?User;
+
+    /**
+     * Never confirmed, not deleted, registered before the given moment, and with no
+     * live confirmation or password reset link.
+     *
+     * @return list<User>
+     */
+    public function findPurgeableUnconfirmed(\DateTimeImmutable $createdBefore, \DateTimeImmutable $now): array;
+
     /**
      * Every user, alphabetically by display name, for the admin user list.
      *

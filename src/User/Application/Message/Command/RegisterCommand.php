@@ -12,15 +12,12 @@ final class RegisterCommand implements Command
     public function __construct(
         #[Assert\NotBlank]
         #[Assert\Email]
+        #[Assert\Length(max: 180)]
         public string $email,
         #[Assert\NotBlank]
         #[Assert\Length(min: 6, max: 100)]
         public string $password,
-        #[Assert\NotBlank]
-        public string $passwordConfirmation,
-        #[Assert\NotBlank]
-        #[Assert\Length(max: 100)]
-        public string $displayName,
+        public string $captchaToken = '',
     ) {
     }
 }

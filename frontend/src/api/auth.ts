@@ -38,15 +38,39 @@ export function login(email: string, password: string, rememberMe: boolean): Pro
     })
 }
 
-export function register(
-    email: string,
-    password: string,
-    passwordConfirmation: string,
-    displayName: string,
-): Promise<MessageResponse> {
+export interface AuthConfig {
+    recaptchaSiteKey: string
+}
+
+export function authConfig(): Promise<AuthConfig> {
+    return api<AuthConfig>('/auth/config')
+}
+
+export function register(email: string, password: string, captchaToken: string): Promise<MessageResponse> {
     return api<MessageResponse>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ email, password, passwordConfirmation, displayName }),
+        body: JSON.stringify({ email, password, captchaToken }),
+    })
+}
+
+export function resendConfirmation(email: string, captchaToken: string): Promise<MessageResponse> {
+    return api<MessageResponse>('/auth/resend-confirmation', {
+        method: 'POST',
+        body: JSON.stringify({ email, captchaToken }),
+    })
+}
+
+export function forgotPassword(email: string, captchaToken: string): Promise<MessageResponse> {
+    return api<MessageResponse>('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email, captchaToken }),
+    })
+}
+
+export function resetPassword(token: string, password: string): Promise<MessageResponse> {
+    return api<MessageResponse>('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ token, password }),
     })
 }
 

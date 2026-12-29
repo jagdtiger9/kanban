@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import Button from 'primevue/button'
 import { useAuthStore } from '../stores/auth'
 import { useUiStore } from '../stores/ui'
-import { isAdminTier } from '../utils/roles'
+import { isAdminTier, isGlobalAdmin } from '../utils/roles'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -21,9 +21,10 @@ const items: { label: string; name: string }[] = [
     { label: 'Delete account', name: 'settingsDeleteAccount' },
 ]
 
-const adminItems: { label: string; name: string }[] = [
+const adminItems = computed<{ label: string; name: string }[]>(() => [
     { label: 'Users', name: 'adminUsers' },
-]
+    ...(isGlobalAdmin(auth.user) ? [{ label: 'Registration settings', name: 'adminRegistration' }] : []),
+])
 
 function onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') ui.closeSidebar()

@@ -19,6 +19,7 @@ final class ResetUserPasswordCommandHandlerTest extends TestCase
     public function testResetsPasswordAndSavesUser(): void
     {
         $user = User::create(Uuid::uuid4(), 'alice@example.com', 'old-hash', 'Alice');
+        $user->beginPasswordReset('reset-hash', new \DateTimeImmutable('+1 hour'));
         $repo = $this->createMock(UserRepository::class);
         $repo->expects(self::once())
             ->method('findById')
@@ -33,6 +34,7 @@ final class ResetUserPasswordCommandHandlerTest extends TestCase
 
         self::assertSame($user, $result);
         self::assertSame('new-hash', $user->passwordHash());
+        self::assertNull($user->passwordResetTokenHash());
     }
 
     public function testUnknownUserIsRejected(): void
