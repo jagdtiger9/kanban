@@ -11,12 +11,15 @@ use Symfony\Component\Validator\Constraints as Assert;
 final class UpdateRegistrationSettingsCommand implements Command
 {
     public function __construct(
+        #[Assert\NotNull]
         #[Assert\Range(min: 1, max: RegistrationSettings::MAX_REQUESTS_PER_HOUR)]
-        public int $requestsPerHour,
+        public ?int $requestsPerHour = null,
+        #[Assert\NotNull]
         #[Assert\Range(min: 1, max: RegistrationSettings::MAX_TTL_HOURS)]
-        public int $linkTtlHours,
+        public ?int $linkTtlHours = null,
+        #[Assert\NotNull]
         #[Assert\Range(min: 1, max: RegistrationSettings::MAX_TTL_HOURS)]
-        public int $unconfirmedTtlHours,
+        public ?int $unconfirmedTtlHours = null,
         public string $actorId = '',
     ) {
     }

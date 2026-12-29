@@ -29,10 +29,11 @@ final class PurgeUnconfirmedUsersCommandHandler
     public function __invoke(PurgeUnconfirmedUsersCommand $command): int
     {
         $hours = $this->settingsRepository->get()->unconfirmedTtlHours();
-        $before = new \DateTimeImmutable(sprintf('-%d hours', $hours));
+        $now = new \DateTimeImmutable();
+        $before = $now->modify(sprintf('-%d hours', $hours));
 
         $removed = 0;
-        foreach ($this->userRepository->findUnconfirmedCreatedBefore($before) as $user) {
+        foreach ($this->userRepository->findPurgeableUnconfirmed($before, $now) as $user) {
             if ($this->projectMemberRepository->findByUser($user->id()) !== []) {
                 continue;
             }

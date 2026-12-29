@@ -10,11 +10,12 @@ use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\CacheStorage;
 
 /**
- * The limit lives in the database, so the factory is built per call instead of
+ * The limit is admin-configurable, so the factory is built per call instead of
  * being declared in framework.rate_limiter.
  */
 #[AsAlias(PublicRequestLimiter::class)]
@@ -24,14 +25,16 @@ final readonly class IpPublicRequestLimiter implements PublicRequestLimiter
         private RequestStack $requestStack,
         #[Autowire(service: 'cache.rate_limiter')]
         private CacheItemPoolInterface $cache,
+        private LockFactory $lockFactory,
     ) {
     }
 
-    public function consume(string $action, int $perHour): void
+    public function consume(int $perHour): void
     {
         $factory = new RateLimiterFactory(
-            ['id' => 'registration_' . $action, 'policy' => 'fixed_window', 'limit' => $perHour, 'interval' => '1 hour'],
+            ['id' => 'public_requests', 'policy' => 'fixed_window', 'limit' => $perHour, 'interval' => '1 hour'],
             new CacheStorage($this->cache),
+            $this->lockFactory,
         );
         $ip = $this->requestStack->getCurrentRequest()?->getClientIp() ?? 'unknown';
 

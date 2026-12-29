@@ -10,33 +10,41 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Lock\Store\InMemoryStore;
 
 final class IpPublicRequestLimiterTest extends TestCase
 {
     public function testTheRequestOverTheLimitIsRefused(): void
     {
-        $limiter = new IpPublicRequestLimiter($this->requestFrom('203.0.113.7'), new ArrayAdapter());
+        $limiter = $this->limiterFrom('203.0.113.7', new ArrayAdapter(), new LockFactory(new InMemoryStore()));
 
         for ($i = 0; $i < 5; ++$i) {
-            $limiter->consume('register', 5);
+            $limiter->consume(5);
         }
 
         $this->expectException(TooManyRequestsException::class);
-        $limiter->consume('register', 5);
+        $limiter->consume(5);
     }
 
-    public function testCountsPerIpAndPerAction(): void
+    public function testCountsPerIpInOneSharedBucket(): void
     {
         $cache = new ArrayAdapter();
-        $first = new IpPublicRequestLimiter($this->requestFrom('203.0.113.7'), $cache);
-        $second = new IpPublicRequestLimiter($this->requestFrom('203.0.113.8'), $cache);
+        $lockFactory = new LockFactory(new InMemoryStore());
+        $first = $this->limiterFrom('203.0.113.7', $cache, $lockFactory);
+        $second = $this->limiterFrom('203.0.113.8', $cache, $lockFactory);
 
-        $first->consume('register', 1);
-        $first->consume('forgot_password', 1);
-        $second->consume('register', 1);
+        $first->consume(2);
+        $first->consume(2);
+        $second->consume(2);
 
         $this->expectException(TooManyRequestsException::class);
-        $first->consume('register', 1);
+        $first->consume(2);
+    }
+
+    private function limiterFrom(string $ip, ArrayAdapter $cache, LockFactory $lockFactory): IpPublicRequestLimiter
+    {
+        return new IpPublicRequestLimiter($this->requestFrom($ip), $cache, $lockFactory);
     }
 
     private function requestFrom(string $ip): RequestStack

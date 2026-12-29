@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\User\Application;
 
+use Aljerom\SymfonyBoilerplate\DomainEvents\EventRepositoryInterface;
 use App\User\Application\Message\Command\RegisterCommand;
 use App\User\Application\MessageHandler\RegisterCommandHandler;
 use App\User\Application\Service\CaptchaVerifier;
 use App\User\Application\Service\PublicRequestLimiter;
-use App\User\Application\Service\RegistrationMailer;
 use App\User\Domain\Entity\RegistrationSettings;
 use App\User\Domain\Entity\User;
+use App\User\Domain\Event\UserConfirmationRequested;
 use App\User\Domain\Event\UserRegistered;
 use App\User\Domain\Exception\CaptchaFailedException;
 use App\User\Domain\Exception\TooManyRequestsException;
@@ -29,7 +30,7 @@ final class RegisterCommandHandlerTest extends TestCase
     private PasswordHasherFactoryInterface&MockObject $hasherFactory;
     private PublicRequestLimiter&MockObject $limiter;
     private CaptchaVerifier&MockObject $captcha;
-    private RegistrationMailer&MockObject $mailer;
+    private EventRepositoryInterface&MockObject $events;
 
     protected function setUp(): void
     {
@@ -37,14 +38,14 @@ final class RegisterCommandHandlerTest extends TestCase
         $this->hasherFactory = $this->createMock(PasswordHasherFactoryInterface::class);
         $this->limiter = $this->createMock(PublicRequestLimiter::class);
         $this->captcha = $this->createMock(CaptchaVerifier::class);
-        $this->mailer = $this->createMock(RegistrationMailer::class);
+        $this->events = $this->createMock(EventRepositoryInterface::class);
     }
 
     public function testRateLimitStopsBeforeCaptchaAndLookup(): void
     {
         $this->limiter->expects(self::once())
             ->method('consume')
-            ->with('register', RegistrationSettings::DEFAULT_REQUESTS_PER_HOUR)
+            ->with(RegistrationSettings::DEFAULT_REQUESTS_PER_HOUR)
             ->willThrowException(new TooManyRequestsException('slow down'));
         $this->captcha->expects(self::never())->method('verify');
         $this->repo->expects(self::never())->method('findByEmail');
@@ -71,27 +72,33 @@ final class RegisterCommandHandlerTest extends TestCase
         $existing->confirmAccount();
         $this->repo->expects(self::once())->method('findByEmail')->with('alice@example.com')->willReturn($existing);
         $this->repo->expects(self::never())->method('save');
+        $this->events->expects(self::never())->method('append');
 
         $this->expectException(UserAlreadyRegisteredException::class);
         $this->handler()(new RegisterCommand(' ALICE@Example.COM ', 'secret123'));
     }
 
-    public function testUnconfirmedEmailGetsTheLetterAgainAndKeepsItsPassword(): void
+    public function testUnconfirmedEmailRequestsTheLetterAgainAndKeepsItsPassword(): void
     {
         $existing = User::create(Uuid::uuid4(), 'alice@example.com', 'old-hash', 'Alice');
         $this->repo->method('findByEmail')->willReturn($existing);
-        $this->repo->expects(self::once())->method('save')->with($existing);
+        $this->repo->expects(self::never())->method('save');
         $this->hasherFactory->expects(self::never())->method('getPasswordHasher');
 
-        $this->mailer->expects(self::once())
-            ->method('send')
-            ->with(self::anything(), 'alice@example.com', self::stringStartsWith('https://kanban.test/confirm/'), 24);
+        $requested = null;
+        $this->events->expects(self::once())
+            ->method('append')
+            ->willReturnCallback(function (UserConfirmationRequested $event) use (&$requested): void {
+                $requested = $event;
+            });
 
         $result = $this->handler()(new RegisterCommand('alice@example.com', 'new-secret'));
 
         self::assertSame($existing, $result);
         self::assertSame('old-hash', $result->passwordHash());
-        self::assertNotNull($result->confirmationTokenHash());
+        self::assertNull($result->confirmationTokenHash());
+        self::assertNotNull($requested);
+        self::assertSame($existing->id()->toString(), $requested->userId);
     }
 
     public function testRegistersUnconfirmedUserNamedAfterTheEmail(): void
@@ -133,7 +140,7 @@ final class RegisterCommandHandlerTest extends TestCase
             $this->hasherFactory,
             $this->limiter,
             $this->captcha,
-            RegistrationTestDoubles::letters($this->mailer),
+            $this->events,
         );
     }
 }

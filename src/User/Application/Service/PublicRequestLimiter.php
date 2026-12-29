@@ -12,5 +12,5 @@ interface PublicRequestLimiter
     /**
      * @throws TooManyRequestsException
      */
-    public function consume(string $action, int $perHour): void;
+    public function consume(int $perHour): void;
 }

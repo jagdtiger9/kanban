@@ -21,6 +21,7 @@ final class ChangePasswordCommandHandlerTest extends TestCase
     public function testChangesPasswordWithValidCurrentPassword(): void
     {
         $user = User::create(Uuid::uuid4(), 'alice@example.com', 'old-hash', 'Alice');
+        $user->beginPasswordReset('reset-hash', new \DateTimeImmutable('+1 hour'));
         $repo = $this->createMock(UserRepository::class);
         $repo->method('findById')->with($user->id())->willReturn($user);
         $repo->expects(self::once())->method('save')->with($user);
@@ -29,6 +30,7 @@ final class ChangePasswordCommandHandlerTest extends TestCase
             ->__invoke(new ChangePasswordCommand('secret123', 'newsecret123', 'newsecret123', (string) $user->id()));
 
         self::assertSame('new-hash', $user->passwordHash());
+        self::assertNull($user->passwordResetTokenHash());
     }
 
     public function testWrongCurrentPasswordIsRejected(): void

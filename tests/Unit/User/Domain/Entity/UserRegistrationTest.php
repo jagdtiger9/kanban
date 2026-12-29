@@ -43,6 +43,21 @@ final class UserRegistrationTest extends TestCase
         self::assertSame('new', $user->passwordHash());
         self::assertNull($user->passwordResetTokenHash());
         self::assertNull($user->passwordResetTokenExpiresAt());
+        self::assertSame([], $user->releaseEvents());
+    }
+
+    public function testChangingPasswordBurnsAnOutstandingResetToken(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'old', 'Alice');
+        $user->beginPasswordReset('reset-hash', new \DateTimeImmutable('+1 hour'));
+
+        $user->changePasswordHash('new');
+
+        self::assertSame('new', $user->passwordHash());
+        self::assertNull($user->passwordResetTokenHash());
+        self::assertNull($user->passwordResetTokenExpiresAt());
+        $this->expectException(PasswordResetTokenInvalidException::class);
+        $user->resetPasswordWithToken('reset-hash', 'other', new \DateTimeImmutable());
     }
 
     public function testResetConfirmsAnUnconfirmedAccount(): void
@@ -57,6 +72,10 @@ final class UserRegistrationTest extends TestCase
         self::assertTrue($user->isConfirmed());
         self::assertEquals($now, $user->confirmedAt());
         self::assertNull($user->confirmationTokenHash());
+        $events = $user->releaseEvents();
+        self::assertCount(1, $events);
+        self::assertInstanceOf(UserEmailConfirmed::class, $events[0]);
+        self::assertSame('alice@example.com', $events[0]->email);
     }
 
     public function testWrongTokenKeepsEverything(): void

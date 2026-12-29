@@ -52,14 +52,17 @@ final class DoctrineUserRepository extends ServiceEntityRepository implements Us
         return $this->findOneBy(['passwordResetTokenHash' => $tokenHash]);
     }
 
-    public function findUnconfirmedCreatedBefore(\DateTimeImmutable $before): array
+    public function findPurgeableUnconfirmed(\DateTimeImmutable $createdBefore, \DateTimeImmutable $now): array
     {
         /** @var list<User> */
         return $this->createQueryBuilder('u')
             ->where('u.confirmedAt IS NULL')
             ->andWhere('u.deletedAt IS NULL')
-            ->andWhere('u.createdAt < :before')
-            ->setParameter('before', $before, 'datetimetz_micro')
+            ->andWhere('u.createdAt < :createdBefore')
+            ->andWhere('(u.confirmationTokenExpiresAt IS NULL OR u.confirmationTokenExpiresAt < :now)')
+            ->andWhere('(u.passwordResetTokenExpiresAt IS NULL OR u.passwordResetTokenExpiresAt < :now)')
+            ->setParameter('createdBefore', $createdBefore, 'datetimetz_micro')
+            ->setParameter('now', $now, 'datetimetz_micro')
             ->getQuery()
             ->getResult();
     }

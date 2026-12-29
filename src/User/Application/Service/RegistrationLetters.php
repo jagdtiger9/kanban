@@ -9,8 +9,9 @@ use App\User\Domain\Repository\RegistrationSettingsRepository;
 use App\User\Domain\ValueObject\EmailTemplateKind;
 
 /**
- * Letters that carry a fresh token. The token is written to the user here, so the
- * caller saves the user; a new token makes the previous link stop working.
+ * Letters that carry a fresh token, sent from the worker so the HTTP request never
+ * waits on the mailer. The token is written to the user here, so the caller saves the
+ * user; a new token makes the previous link stop working.
  */
 final readonly class RegistrationLetters
 {

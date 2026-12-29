@@ -136,16 +136,16 @@ async function sendTest(): Promise<void> {
             <form class="mb-8 space-y-4" @submit.prevent="saveNumbers">
                 <div>
                     <label for="requests-per-hour" class="mb-1 block font-medium text-body">Requests per hour from one IP</label>
-                    <InputNumber v-model="numbers.requestsPerHour" input-id="requests-per-hour" :min="1" :max="1000" size="small"/>
-                    <p class="mt-1 text-xs text-faint">Registration, password reset and new confirmation letters, each counted on its own.</p>
+                    <InputNumber v-model="numbers.requestsPerHour" input-id="requests-per-hour" :min="1" :max="1000" :allow-empty="false" size="small"/>
+                    <p class="mt-1 text-xs text-faint">Registration, password reset and new confirmation letters share this limit.</p>
                 </div>
                 <div>
                     <label for="link-ttl" class="mb-1 block font-medium text-body">Links in letters are valid, hours</label>
-                    <InputNumber v-model="numbers.linkTtlHours" input-id="link-ttl" :min="1" :max="720" size="small"/>
+                    <InputNumber v-model="numbers.linkTtlHours" input-id="link-ttl" :min="1" :max="720" :allow-empty="false" size="small"/>
                 </div>
                 <div>
                     <label for="unconfirmed-ttl" class="mb-1 block font-medium text-body">Delete unconfirmed accounts after, hours</label>
-                    <InputNumber v-model="numbers.unconfirmedTtlHours" input-id="unconfirmed-ttl" :min="1" :max="720" size="small"/>
+                    <InputNumber v-model="numbers.unconfirmedTtlHours" input-id="unconfirmed-ttl" :min="1" :max="720" :allow-empty="false" size="small"/>
                     <p class="mt-1 text-xs text-faint">Not shorter than the link lifetime.</p>
                 </div>
                 <Button type="submit" label="Save" size="small" :loading="saving" :disabled="saving"/>

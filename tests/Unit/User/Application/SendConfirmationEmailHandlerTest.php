@@ -8,6 +8,7 @@ use App\User\Application\MessageHandler\SendConfirmationEmailHandler;
 use App\User\Application\Service\RegistrationMailer;
 use App\User\Domain\Entity\RegistrationSettings;
 use App\User\Domain\Entity\User;
+use App\User\Domain\Event\UserConfirmationRequested;
 use App\User\Domain\Event\UserRegistered;
 use App\User\Domain\Repository\UserRepository;
 use App\User\Domain\ValueObject\EmailTemplate;
@@ -87,6 +88,39 @@ final class SendConfirmationEmailHandlerTest extends TestCase
         $this->mailer->expects(self::never())->method('send');
 
         $this->handler()->onUserRegistered(new UserRegistered($user->id()->toString(), 'alice@example.com', 'Alice'));
+
+        self::assertNull($user->confirmationTokenHash());
+    }
+
+    public function testConfirmationRequestSendsTheLetterAndSavesTheNewToken(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $this->repo->method('findById')->willReturn($user);
+        $this->repo->expects(self::once())->method('save')->with($user);
+
+        $sentLink = null;
+        $this->mailer->expects(self::once())
+            ->method('send')
+            ->willReturnCallback(function (EmailTemplate $template, string $to, string $link) use (&$sentLink): void {
+                self::assertSame('default confirmation', $template->subject);
+                $sentLink = $link;
+            });
+
+        $this->handler()->onUserConfirmationRequested(new UserConfirmationRequested($user->id()->toString()));
+
+        self::assertIsString($sentLink);
+        self::assertSame(hash('sha256', substr($sentLink, -64)), $user->confirmationTokenHash());
+    }
+
+    public function testConfirmationRequestIgnoresDeletedUser(): void
+    {
+        $user = User::create(Uuid::uuid4(), 'alice@example.com', 'hash', 'Alice');
+        $user->delete();
+        $this->repo->method('findById')->willReturn($user);
+        $this->repo->expects(self::never())->method('save');
+        $this->mailer->expects(self::never())->method('send');
+
+        $this->handler()->onUserConfirmationRequested(new UserConfirmationRequested($user->id()->toString()));
 
         self::assertNull($user->confirmationTokenHash());
     }

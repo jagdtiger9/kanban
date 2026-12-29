@@ -150,6 +150,12 @@
             "AGENTS.md"
         ]
     },
+    "symfony/lock": {
+        "version": "8.1",
+        "recipe": {
+            "version": "5.2"
+        }
+    },
     "symfony/mailer": {
         "version": "8.1",
         "recipe": {

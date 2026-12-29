@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\User\Application\MessageHandler;
 
 use App\User\Application\Message\Command\RegisterCommand;
+use Aljerom\SymfonyBoilerplate\DomainEvents\EventRepositoryInterface;
 use App\User\Application\Service\CaptchaVerifier;
 use App\User\Application\Service\PublicRequestLimiter;
-use App\User\Application\Service\RegistrationLetters;
 use App\User\Domain\Entity\User;
+use App\User\Domain\Event\UserConfirmationRequested;
 use App\User\Domain\Event\UserRegistered;
 use App\User\Domain\Exception\UserAlreadyRegisteredException;
 use App\User\Domain\Repository\RegistrationSettingsRepository;
@@ -28,7 +29,7 @@ final class RegisterCommandHandler
         private PasswordHasherFactoryInterface $passwordHasherFactory,
         private PublicRequestLimiter $limiter,
         private CaptchaVerifier $captcha,
-        private RegistrationLetters $letters,
+        private EventRepositoryInterface $events,
     ) {
     }
 
@@ -38,7 +39,7 @@ final class RegisterCommandHandler
      */
     public function __invoke(RegisterCommand $command): User
     {
-        $this->limiter->consume(self::ACTION, $this->settingsRepository->get()->requestsPerHour());
+        $this->limiter->consume($this->settingsRepository->get()->requestsPerHour());
         $this->captcha->verify($command->captchaToken, self::ACTION);
 
         $email = strtolower(trim($command->email));
@@ -47,8 +48,7 @@ final class RegisterCommandHandler
             if ($existing->isConfirmed() || $existing->isDeleted()) {
                 throw new UserAlreadyRegisteredException('This email is already registered.');
             }
-            $this->letters->sendConfirmation($existing);
-            $this->userRepository->save($existing);
+            $this->events->append(new UserConfirmationRequested($existing->id()->toString()));
 
             return $existing;
         }

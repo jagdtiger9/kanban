@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\User\Application\MessageHandler;
 
 use App\User\Application\Message\Command\ResendConfirmationCommand;
+use Aljerom\SymfonyBoilerplate\DomainEvents\EventRepositoryInterface;
 use App\User\Application\Service\CaptchaVerifier;
 use App\User\Application\Service\PublicRequestLimiter;
-use App\User\Application\Service\RegistrationLetters;
+use App\User\Domain\Event\UserConfirmationRequested;
 use App\User\Domain\Repository\RegistrationSettingsRepository;
 use App\User\Domain\Repository\UserRepository;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -23,13 +24,13 @@ final class ResendConfirmationCommandHandler
         private RegistrationSettingsRepository $settingsRepository,
         private PublicRequestLimiter $limiter,
         private CaptchaVerifier $captcha,
-        private RegistrationLetters $letters,
+        private EventRepositoryInterface $events,
     ) {
     }
 
     public function __invoke(ResendConfirmationCommand $command): void
     {
-        $this->limiter->consume(self::ACTION, $this->settingsRepository->get()->requestsPerHour());
+        $this->limiter->consume($this->settingsRepository->get()->requestsPerHour());
         $this->captcha->verify($command->captchaToken, self::ACTION);
 
         $user = $this->userRepository->findByEmail(strtolower(trim($command->email)));
@@ -37,7 +38,6 @@ final class ResendConfirmationCommandHandler
             return;
         }
 
-        $this->letters->sendConfirmation($user);
-        $this->userRepository->save($user);
+        $this->events->append(new UserConfirmationRequested($user->id()->toString()));
     }
 }

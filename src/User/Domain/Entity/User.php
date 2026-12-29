@@ -487,10 +487,7 @@ final class User implements DomainEventAwareInterface
             throw new ConfirmationTokenExpiredException('Confirmation token has expired');
         }
 
-        $this->confirmedAt = $now;
-        $this->confirmationTokenHash = null;
-        $this->confirmationTokenExpiresAt = null;
-        $this->recordEvent(new UserEmailConfirmed($this->id->toString(), $this->email));
+        $this->markEmailConfirmed($now);
     }
 
     public function passwordResetTokenHash(): ?string
@@ -528,12 +525,8 @@ final class User implements DomainEventAwareInterface
         }
 
         $this->changePasswordHash($passwordHash);
-        $this->passwordResetTokenHash = null;
-        $this->passwordResetTokenExpiresAt = null;
         if (!$this->isConfirmed()) {
-            $this->confirmedAt = $now;
-            $this->confirmationTokenHash = null;
-            $this->confirmationTokenExpiresAt = null;
+            $this->markEmailConfirmed($now);
         }
     }
 
@@ -571,6 +564,16 @@ final class User implements DomainEventAwareInterface
         }
 
         $this->passwordHash = $passwordHash;
+        $this->passwordResetTokenHash = null;
+        $this->passwordResetTokenExpiresAt = null;
+    }
+
+    private function markEmailConfirmed(\DateTimeImmutable $now): void
+    {
+        $this->confirmedAt = $now;
+        $this->confirmationTokenHash = null;
+        $this->confirmationTokenExpiresAt = null;
+        $this->recordEvent(new UserEmailConfirmed($this->id->toString(), $this->email));
     }
 
     public function promoteToGlobalAdmin(): void

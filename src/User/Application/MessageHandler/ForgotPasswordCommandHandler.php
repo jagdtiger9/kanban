@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\User\Application\MessageHandler;
 
 use App\User\Application\Message\Command\ForgotPasswordCommand;
+use Aljerom\SymfonyBoilerplate\DomainEvents\EventRepositoryInterface;
 use App\User\Application\Service\CaptchaVerifier;
 use App\User\Application\Service\PublicRequestLimiter;
-use App\User\Application\Service\RegistrationLetters;
+use App\User\Domain\Event\UserPasswordResetRequested;
 use App\User\Domain\Repository\RegistrationSettingsRepository;
 use App\User\Domain\Repository\UserRepository;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -23,13 +24,13 @@ final class ForgotPasswordCommandHandler
         private RegistrationSettingsRepository $settingsRepository,
         private PublicRequestLimiter $limiter,
         private CaptchaVerifier $captcha,
-        private RegistrationLetters $letters,
+        private EventRepositoryInterface $events,
     ) {
     }
 
     public function __invoke(ForgotPasswordCommand $command): void
     {
-        $this->limiter->consume(self::ACTION, $this->settingsRepository->get()->requestsPerHour());
+        $this->limiter->consume($this->settingsRepository->get()->requestsPerHour());
         $this->captcha->verify($command->captchaToken, self::ACTION);
 
         $user = $this->userRepository->findByEmail(strtolower(trim($command->email)));
@@ -37,7 +38,6 @@ final class ForgotPasswordCommandHandler
             return;
         }
 
-        $this->letters->sendPasswordReset($user);
-        $this->userRepository->save($user);
+        $this->events->append(new UserPasswordResetRequested($user->id()->toString()));
     }
 }

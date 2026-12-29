@@ -23,6 +23,10 @@ final class UpdateRegistrationSettingsCommandHandler
     {
         $this->guard->requireGlobalAdmin(Uuid::fromString($command->actorId));
 
+        if ($command->requestsPerHour === null || $command->linkTtlHours === null || $command->unconfirmedTtlHours === null) {
+            throw new \LogicException('Registration settings must be validated before reaching the handler');
+        }
+
         $settings = $this->settingsRepository->get();
         $settings->update($command->requestsPerHour, $command->linkTtlHours, $command->unconfirmedTtlHours);
         $this->settingsRepository->save($settings);

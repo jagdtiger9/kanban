@@ -51,12 +51,17 @@ final class RegistrationLifecycleHandlersTest extends TestCase
 
         $users = $this->createMock(UserRepository::class);
         $users->expects(self::once())
-            ->method('findUnconfirmedCreatedBefore')
-            ->with(self::callback(static function (\DateTimeImmutable $before): bool {
-                $expected = new \DateTimeImmutable('-30 hours');
+            ->method('findPurgeableUnconfirmed')
+            ->with(
+                self::callback(static function (\DateTimeImmutable $before): bool {
+                    $expected = new \DateTimeImmutable('-30 hours');
 
-                return abs($before->getTimestamp() - $expected->getTimestamp()) <= 5;
-            }))
+                    return abs($before->getTimestamp() - $expected->getTimestamp()) <= 5;
+                }),
+                self::callback(static function (\DateTimeImmutable $now): bool {
+                    return abs($now->getTimestamp() - time()) <= 5;
+                }),
+            )
             ->willReturn([$lonely, $member]);
         $users->expects(self::once())->method('remove')->with($lonely);
 
