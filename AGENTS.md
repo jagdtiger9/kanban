@@ -43,6 +43,12 @@ substitute a host command.
   with a DQL UPDATE behind a repository method.
 - Entities enforce their invariants and record their own domain events. Handlers never
   dispatch events.
+- Application handlers never make external service calls themselves — mail/SMS/push,
+  HTTP calls, sub-processes, image processing. Record a domain event (or
+  `EventRepositoryInterface::append()` when only a side effect is triggered, as for the
+  registration letters) and let its async event handler run the call in the worker
+  through the outbox. Only request-response checks that decide validity (CAPTCHA,
+  rate limiting) and latency-critical realtime signalling stay synchronous.
 - Symfony config uses the `App::config([...])` array format. Routes live in
   `config/routes.php`, not in `#[Route]` attributes on controllers.
 - JSON-body updates use PUT, never PATCH. The resolver hydrates POST/PUT bodies; other

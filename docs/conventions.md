@@ -199,6 +199,11 @@ methods. That is why JSON updates use PUT, never PATCH.
   `#[AsMessageHandler]` classes on the event bus.
 - If a side effect must be atomic with the state change, it belongs in the command
   handler. Anything else belongs in an event handler.
+- Handlers never make external service calls themselves — mail/SMS, HTTP, sub-processes,
+  image processing. Record a domain event and let its async event handler run the call in
+  the worker; use `EventRepositoryInterface::append()` when there is no entity change
+  (registration letters). Only request-response checks that decide validity (CAPTCHA,
+  rate limiting) and latency-critical realtime signalling stay synchronous.
 
 ### Guards and authorization
 
