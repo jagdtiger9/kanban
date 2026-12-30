@@ -23,7 +23,12 @@ const items: { label: string; name: string }[] = [
 
 const adminItems = computed<{ label: string; name: string }[]>(() => [
     { label: 'Users', name: 'adminUsers' },
-    ...(isGlobalAdmin(auth.user) ? [{ label: 'Registration settings', name: 'adminRegistration' }] : []),
+    ...(isGlobalAdmin(auth.user)
+        ? [
+            { label: 'Registration settings', name: 'adminRegistration' },
+            { label: 'Chat settings', name: 'adminChat' },
+        ]
+        : []),
 ])
 
 function onKeydown(event: KeyboardEvent): void {

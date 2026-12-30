@@ -22,6 +22,11 @@ use App\Board\Domain\Exception\CommentForbiddenException;
 use App\Board\Domain\Exception\CommentNotFoundException;
 use App\Board\Domain\Exception\InvalidRecurrenceException;
 use App\Board\Domain\Exception\LabelNotFoundException;
+use App\Chat\Domain\Exception\ChatFileTooLargeException;
+use App\Chat\Domain\Exception\ChatForbiddenException;
+use App\Chat\Domain\Exception\ChatMessageNotFoundException;
+use App\Chat\Domain\Exception\InvalidChatMessageException;
+use App\Chat\Domain\Exception\InvalidChatSettingsException;
 use App\News\Domain\Exception\NewsPostForbiddenException;
 use App\News\Domain\Exception\NewsPostNotFoundException;
 use App\Project\Domain\Exception\LastProjectAdminException;
@@ -140,6 +145,8 @@ final class ApiExceptionResponseSubscriber implements EventSubscriberInterface
             || $throwable instanceof PasswordResetTokenExpiredException
             || $throwable instanceof CaptchaFailedException
             || $throwable instanceof InvalidRegistrationSettingsException
+            || $throwable instanceof InvalidChatMessageException
+            || $throwable instanceof InvalidChatSettingsException
         ) {
             return [Response::HTTP_BAD_REQUEST, $throwable->getMessage()];
         }
@@ -167,6 +174,7 @@ final class ApiExceptionResponseSubscriber implements EventSubscriberInterface
             || $throwable instanceof NewsPostNotFoundException
             || $throwable instanceof WikiArticleNotFoundException
             || $throwable instanceof UserNotFoundException
+            || $throwable instanceof ChatMessageNotFoundException
         ) {
             return [Response::HTTP_NOT_FOUND, $throwable->getMessage()];
         }
@@ -177,6 +185,7 @@ final class ApiExceptionResponseSubscriber implements EventSubscriberInterface
             || $throwable instanceof AttachmentForbiddenException
             || $throwable instanceof NewsPostForbiddenException
             || $throwable instanceof WikiForbiddenException
+            || $throwable instanceof ChatForbiddenException
         ) {
             return [Response::HTTP_FORBIDDEN, $throwable->getMessage()];
         }
@@ -190,6 +199,7 @@ final class ApiExceptionResponseSubscriber implements EventSubscriberInterface
             || $throwable instanceof UserAlreadyConfirmedException
             || $throwable instanceof AttachmentLimitException
             || $throwable instanceof WikiEditConflictException
+            || $throwable instanceof ChatFileTooLargeException
         ) {
             return [Response::HTTP_CONFLICT, $throwable->getMessage()];
         }

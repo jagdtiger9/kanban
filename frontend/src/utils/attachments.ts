@@ -144,6 +144,36 @@ export async function pastedImageToWebp(image: Blob): Promise<File> {
     }
 }
 
+export const CHAT_IMAGE_MAX_SIDE = 1280
+
+/**
+ * Chat images: WebP at WEBP_QUALITY, longest side down to maxSide (never upscaled). GIFs
+ * keep their animation, and the original stays when the browser cannot encode WebP.
+ */
+export async function imageToWebp(image: File, maxSide: number = CHAT_IMAGE_MAX_SIDE): Promise<File> {
+    if (image.type === 'image/gif') return image
+
+    try {
+        const bitmap = await createImageBitmap(image)
+        const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(bitmap.width * scale)
+        canvas.height = Math.round(bitmap.height * scale)
+        const ctx = canvas.getContext('2d')
+        if (ctx === null) return image
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+        bitmap.close()
+
+        const webp = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', WEBP_QUALITY))
+        if (webp === null || webp.type !== 'image/webp') return image
+
+        const base = image.name.replace(/\.[^.]+$/, '') || timestampName()
+        return new File([webp], `${base}.webp`, { type: 'image/webp' })
+    } catch {
+        return image
+    }
+}
+
 export function isImageMime(mimeType: string): boolean {
     return IMAGE_MIME_TYPES.has(mimeType)
 }

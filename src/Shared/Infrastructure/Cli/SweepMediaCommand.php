@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Infrastructure\Cli;
 
 use App\Board\Domain\Repository\AttachmentRepository;
+use App\Chat\Domain\Repository\ChatMessageRepository;
 use App\Shared\Application\Media\MediaSweeper;
 use App\User\Domain\Repository\UserRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -17,12 +18,13 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 #[AsCommand(name: 'app:media:sweep', description: 'Delete unreferenced media files and report missing ones')]
 final class SweepMediaCommand extends Command
 {
-    private const array MANAGED_PREFIXES = ['attachments', 'avatars'];
+    private const array MANAGED_PREFIXES = ['attachments', 'avatars', 'chat'];
 
     public function __construct(
         private MediaSweeper $sweeper,
         private AttachmentRepository $attachments,
         private UserRepository $users,
+        private ChatMessageRepository $chatMessages,
     ) {
         parent::__construct();
     }
@@ -62,7 +64,11 @@ final class SweepMediaCommand extends Command
 
         $dryRun = (bool) $input->getOption('dry-run');
         $report = $this->sweeper->sweep(
-            [...$this->attachments->allStorageKeys(), ...$this->users->allAvatarStorageKeys()],
+            [
+                ...$this->attachments->allStorageKeys(),
+                ...$this->users->allAvatarStorageKeys(),
+                ...$this->chatMessages->allFileStorageKeys(),
+            ],
             self::MANAGED_PREFIXES,
             new \DateTimeImmutable(),
             $gracePeriod,

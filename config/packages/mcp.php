@@ -6,7 +6,7 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\App;
 return App::config([
     'parameters' => [
         // MCP build number, plain sequence 2, 3, 4…: bump on every MCP change that ships
-        'mcp.version' => '6',
+        'mcp.version' => '7',
     ],
     'mcp' => [
         'servers' => [
@@ -28,7 +28,10 @@ return App::config([
                     comments on their cards, role and project changes). Board rules (workflow
                     notes) come with get_board in project.rules — follow them before changing
                     cards on that board; get_board_rules returns them alone. Wiki articles →
-                    list_wiki_articles, then get_wiki_article (read-only). Refer to things by
+                    list_wiki_articles, then get_wiki_article (read-only). Board chat (one per
+                    board) → read_chat; write with post_chat_message (optionally replyTo),
+                    edit_chat_message / delete_chat_message (own messages; an admin may delete
+                    any). New chat messages also come in whats_new.chat. Refer to things by
                     name, not id.
 
                     Before changing anything, resolve every target; ask when unsure:

@@ -11,6 +11,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import type { BoardCardPayload, CardPayload, ColumnKind, ColumnPayload, DailyTasksMode, LabelPayload } from '../api/board'
 import * as boardApi from '../api/board'
+import { getChatUnread } from '../api/chat'
 import type { ProjectDetail } from '../api/projects'
 import * as projectsApi from '../api/projects'
 import { ApiError } from '../api/client'
@@ -227,12 +228,46 @@ useBoardRealtime(projectId, isTabActive, refreshFromRealtime, () => !dragging)
 usePresenceHeartbeat(projectId, isTabActive)
 
 async function refreshFromRealtime(change: RealtimeChange): Promise<void> {
+    if (change.event.startsWith('chat.')) {
+        await refreshChatUnread()
+        return
+    }
+    if (change.event === 'reconnect') void refreshChatUnread()
     realtimeTick.value++
     const openCard = activeCard.value
     if (openCard !== null) await markSeen(openCard.id)
     await load()
     notifyChange(change)
 }
+
+const chatUnread = ref(0)
+
+async function refreshChatUnread(): Promise<void> {
+    if (detail.value === null || detail.value.project.archived) {
+        chatUnread.value = 0
+        return
+    }
+    // Best-effort: the badge keeps its last value when the call fails.
+    chatUnread.value = (await getChatUnread(projectId.value).catch(() => null))?.unread ?? chatUnread.value
+}
+
+// The chat window is named after the board: a second click brings it forward instead of
+// opening another one.
+function openChat(): void {
+    const name = `chat-${projectId.value}`
+    const url = router.resolve({ name: 'projectChat', params: { id: projectId.value } }).href
+    const existing = window.open('', name, 'popup,width=520,height=760')
+    if (existing === null) {
+        window.open(url, name)
+        return
+    }
+    if (existing.location.href === 'about:blank') existing.location.href = url
+    existing.focus()
+}
+
+watch(isTabActive, (active) => {
+    if (active) void refreshChatUnread()
+})
 
 function notifyChange(change: RealtimeChange): void {
     if (change.event === 'reconnect') return
@@ -697,6 +732,7 @@ function onDocumentClick(): void {
 onMounted(async () => {
     document.addEventListener('click', onDocumentClick)
     await load()
+    await refreshChatUnread()
 })
 
 onBeforeUnmount(() => {
@@ -714,7 +750,9 @@ watch(projectId, async () => {
     showArchived.value = false
     activeCard.value = null
     showLabelsDialog.value = false
+    chatUnread.value = 0
     await load()
+    await refreshChatUnread()
 })
 
 watch(
@@ -798,6 +836,18 @@ function openUsersDialog(): void {
                             :aria-pressed="showArchived"
                             @click="toggleArchived">
                             <i class="fa-solid fa-box-archive"></i>
+                        </Button>
+                        <Button
+                            v-if="!detail.project.archived"
+                            severity="secondary" text size="small" class="relative fa-lg"
+                            :title="chatUnread > 0 ? `Chat: ${chatUnread} unread` : 'Chat'"
+                            :aria-label="chatUnread > 0 ? `Chat: ${chatUnread} unread` : 'Chat'"
+                            @click="openChat">
+                            <i class="fa-solid fa-comments"></i>
+                            <span
+                                v-if="chatUnread > 0"
+                                class="absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-brand px-1 text-[10px] leading-4 font-semibold text-white">
+                                {{ chatUnread > 99 ? '99+' : chatUnread }}</span>
                         </Button>
                     </div>
                 </div>

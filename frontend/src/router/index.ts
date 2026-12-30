@@ -83,6 +83,12 @@ const router = createRouter({
                             meta: { requiresGlobalAdmin: true },
                         },
                         {
+                            path: 'chat',
+                            name: 'adminChat',
+                            component: () => import('../views/AdminChatView.vue'),
+                            meta: { requiresGlobalAdmin: true },
+                        },
+                        {
                             path: 'delete-account',
                             name: 'settingsDeleteAccount',
                             component: () => import('../components/SettingsDeleteAccount.vue'),
@@ -113,6 +119,12 @@ const router = createRouter({
                             props: true,
                         },
                         {
+                            path: 'chat',
+                            name: 'projectSettingsChat',
+                            component: () => import('../components/ProjectSettingsChat.vue'),
+                            props: true,
+                        },
+                        {
                             path: 'danger',
                             name: 'projectSettingsDanger',
                             component: () => import('../components/ProjectSettingsDanger.vue'),
@@ -123,6 +135,13 @@ const router = createRouter({
                 // Old address of the users page.
                 { path: 'admin/users', redirect: { name: 'adminUsers' } },
             ],
+        },
+        // The board chat opens in its own window, without the site menu and header.
+        {
+            path: '/projects/:id/chat',
+            name: 'projectChat',
+            component: () => import('../views/ChatView.vue'),
+            props: true,
         },
         { path: '/login', name: 'login', component: () => import('../views/LoginView.vue') },
         { path: '/register', name: 'register', component: () => import('../views/RegisterView.vue') },

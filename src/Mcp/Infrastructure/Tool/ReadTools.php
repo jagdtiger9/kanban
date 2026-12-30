@@ -13,6 +13,7 @@ use App\Board\Domain\Entity\CardActivity;
 use App\Board\Domain\Entity\Column;
 use App\Board\Domain\Entity\Comment;
 use App\Board\Domain\Entity\Label;
+use App\Chat\Application\Message\Query\ListRecentChatMessagesQuery;
 use App\Mcp\Application\Message\Query\ListRecentActivityQuery;
 use App\Mcp\Domain\ReadModel\RecentActivity;
 use App\Project\Application\Message\Query\GetProjectQuery;
@@ -261,7 +262,7 @@ final class ReadTools
      */
     #[McpTool(
         name: 'whats_new',
-        description: 'What\'s new: card activity (created, edited, moved, assigned, labelled, archived, commented…) across the user\'s projects since a moment, newest first. Defaults to the last 24 hours; at most 200 entries.',
+        description: 'What\'s new: card activity (created, edited, moved, assigned, labelled, archived, commented…) and board chat messages across the user\'s projects since a moment, newest first. Defaults to the last 24 hours; at most 200 entries of each.',
         annotations: new ToolAnnotations(readOnlyHint: true),
     )]
     public function whatsNew(
@@ -270,6 +271,8 @@ final class ReadTools
     ): array {
         /** @var list<RecentActivity> $entries */
         $entries = $this->runner->query(new ListRecentActivityQuery($this->runner->actorId(), $since ?? ''));
+        /** @var list<array<string, mixed>> $chat */
+        $chat = $this->runner->query(new ListRecentChatMessagesQuery($this->runner->actorId(), $since ?? ''));
 
         return [
             'count' => count($entries),
@@ -285,6 +288,12 @@ final class ReadTools
                 'details' => $entry->payload,
                 'url' => $this->runner->projectUrl((string)$entry->projectId),
             ], $entries),
+            'chat' => array_map(fn(array $message): array => [
+                'project' => $message['projectName'],
+                'projectId' => $message['projectId'],
+                ...ChatTools::message($message),
+                'url' => $this->runner->projectUrl((string)$message['projectId']) . '/chat',
+            ], $chat),
         ];
     }
 

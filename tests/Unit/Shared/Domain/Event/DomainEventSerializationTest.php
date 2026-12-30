@@ -24,6 +24,9 @@ use App\Board\Domain\Event\CommentEdited;
 use App\Board\Domain\Event\LabelCreated;
 use App\Board\Domain\Event\LabelDeleted;
 use App\Board\Domain\Event\LabelUpdated;
+use App\Chat\Domain\Event\ChatMessageDeleted;
+use App\Chat\Domain\Event\ChatMessageEdited;
+use App\Chat\Domain\Event\ChatMessagePosted;
 use App\Project\Domain\Enum\MemberRole;
 use App\Project\Domain\Event\ProjectArchived;
 use App\Project\Domain\Event\ProjectMemberAdded;
@@ -122,6 +125,9 @@ final class DomainEventSerializationTest extends TestCase
         ];
         yield 'user registered' => [new UserRegistered($userId, 'alice@example.com', 'Alice')];
         yield 'user email confirmed' => [new UserEmailConfirmed($userId, 'alice@example.com')];
+        yield 'chat message posted' => [new ChatMessagePosted(self::id(), self::id(), self::id())];
+        yield 'chat message edited' => [new ChatMessageEdited(self::id(), self::id(), null)];
+        yield 'chat message deleted' => [new ChatMessageDeleted(self::id(), self::id(), 'chat/p/m.webp', self::id())];
     }
 
     private static function id(): string
