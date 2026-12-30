@@ -6,6 +6,7 @@ use App\Board\Infrastructure\Controller\AttachmentController;
 use App\Board\Infrastructure\Controller\BoardController;
 use App\Board\Infrastructure\Controller\RealtimeController;
 use App\Call\Infrastructure\Controller\CallController;
+use App\Chat\Infrastructure\Controller\ChatController;
 use App\Common\Infrastructure\Controller\PingController;
 use App\Daily\Infrastructure\Controller\DailyController;
 use App\Mcp\Infrastructure\Controller\McpTokenController;
@@ -664,6 +665,61 @@ $config = Routes::config([
         'path' => '/api/labels/{labelId}',
         'controller' => [BoardController::class, 'deleteLabel'],
         'methods' => ['DELETE'],
+    ],
+    'api_chat_messages_list' => [
+        'path' => '/api/projects/{projectId}/chat/messages',
+        'controller' => [ChatController::class, 'messages'],
+        'methods' => ['GET'],
+    ],
+    'api_chat_message_post' => [
+        'path' => '/api/projects/{projectId}/chat/messages',
+        'controller' => [ChatController::class, 'post'],
+        'methods' => ['POST'],
+    ],
+    'api_chat_message_edit' => [
+        'path' => '/api/chat/messages/{messageId}',
+        'controller' => [ChatController::class, 'edit'],
+        'methods' => ['PUT'],
+    ],
+    'api_chat_message_delete' => [
+        'path' => '/api/chat/messages/{messageId}',
+        'controller' => [ChatController::class, 'delete'],
+        'methods' => ['DELETE'],
+    ],
+    'api_chat_message_file' => [
+        'path' => '/api/chat/messages/{messageId}/file',
+        'controller' => [ChatController::class, 'download'],
+        'methods' => ['GET'],
+    ],
+    'api_chat_read' => [
+        'path' => '/api/projects/{projectId}/chat/read',
+        'controller' => [ChatController::class, 'markRead'],
+        'methods' => ['POST'],
+    ],
+    'api_chat_unread' => [
+        'path' => '/api/projects/{projectId}/chat/unread',
+        'controller' => [ChatController::class, 'unread'],
+        'methods' => ['GET'],
+    ],
+    'api_chat_board_settings_get' => [
+        'path' => '/api/projects/{projectId}/chat/settings',
+        'controller' => [ChatController::class, 'boardSettings'],
+        'methods' => ['GET'],
+    ],
+    'api_chat_board_settings_update' => [
+        'path' => '/api/projects/{projectId}/chat/settings',
+        'controller' => [ChatController::class, 'updateBoardSettings'],
+        'methods' => ['PUT'],
+    ],
+    'api_chat_settings_get' => [
+        'path' => '/api/admin/chat-settings',
+        'controller' => [ChatController::class, 'settings'],
+        'methods' => ['GET'],
+    ],
+    'api_chat_settings_update' => [
+        'path' => '/api/admin/chat-settings',
+        'controller' => [ChatController::class, 'updateSettings'],
+        'methods' => ['PUT'],
     ],
 ]);
 

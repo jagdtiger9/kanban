@@ -13,6 +13,7 @@ const items: { label: string; name: string }[] = [
     { label: 'General', name: 'projectSettings' },
     { label: 'Workflow notes', name: 'projectSettingsNotes' },
     { label: 'Members', name: 'projectSettingsMembers' },
+    { label: 'Chat', name: 'projectSettingsChat' },
     { label: 'Danger zone', name: 'projectSettingsDanger' },
 ]
 

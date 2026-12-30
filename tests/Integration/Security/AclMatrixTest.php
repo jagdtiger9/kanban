@@ -17,6 +17,9 @@ use App\Board\Domain\Repository\CardRepository;
 use App\Board\Domain\Repository\ColumnRepository;
 use App\Board\Domain\Repository\CommentRepository;
 use App\Board\Domain\Repository\LabelRepository;
+use App\Chat\Domain\Entity\ChatMessage;
+use App\Chat\Domain\Repository\ChatMessageRepository;
+use App\Chat\Domain\ValueObject\ChatFile;
 use App\Board\Domain\ValueObject\RecurrenceRule;
 use App\News\Domain\Entity\NewsPost;
 use App\News\Domain\Repository\NewsPostRepository;
@@ -416,8 +419,21 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_wiki_slugify' => self::userRoute(200),
             'api_wiki_suggest' => self::userRoute(200),
 
+            // Board chat: members read and write; only the author edits; the author or an admin deletes
+            'api_chat_messages_list' => self::memberRoute(200),
+            'api_chat_message_post' => self::memberRoute(201),
+            'api_chat_message_file' => self::memberRoute(200),
+            'api_chat_read' => self::memberRoute(204),
+            'api_chat_unread' => self::memberRoute(200),
+            'api_chat_message_edit' => ['anon' => 401, 'outsider' => 403, 'member' => 200, 'other' => 403, 'admin' => 403, 'global' => 403, 'news' => 403],
+            'api_chat_message_delete' => ['anon' => 401, 'outsider' => 403, 'member' => 204, 'other' => 403, 'admin' => 204, 'global' => 204, 'news' => 403],
+            'api_chat_board_settings_get' => self::adminRoute(200),
+            'api_chat_board_settings_update' => self::adminRoute(200),
+            // Board admins pass the access check; the seeded board has cards, so deletion is refused with 409
+            'api_project_delete' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 409, 'global' => 409],
             // Global admins only
-            'api_project_delete' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 204],
+            'api_chat_settings_get' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403],
+            'api_chat_settings_update' => ['anon' => 401, 'outsider' => 403, 'member' => 403, 'other' => 403, 'admin' => 403, 'global' => 200, 'news' => 403],
             'api_registration_settings_get' => [
                 'anon' => 401,
                 'outsider' => 403,
@@ -564,7 +580,7 @@ final class AclMatrixTest extends DatabaseTestCase
      * holds the badge-only ROLE_MODERATOR; news holds the news-maker role;
      * outsider has no access at all; candidate is unconfirmed with a pending token.
      *
-     * @return array{users: array<string, User>, projectId: string, columnId: string, column2Id: string, stickerColumnId: string, labelId: string, cardId: string, archivedCardId: string, stickerCardId: string, draftCardId: string, checklistItemId: string, commentId: string, newsPostId: string, fileAttachmentId: string, thumbnailAttachmentId: string, commentAttachmentId: string, confirmationToken: string, purgeTargetId: string, wikiSlug: string, wikiExpectedHash: string}
+     * @return array{users: array<string, User>, projectId: string, columnId: string, column2Id: string, stickerColumnId: string, labelId: string, cardId: string, archivedCardId: string, stickerCardId: string, draftCardId: string, checklistItemId: string, commentId: string, chatMessageId: string, newsPostId: string, fileAttachmentId: string, thumbnailAttachmentId: string, commentAttachmentId: string, confirmationToken: string, purgeTargetId: string, wikiSlug: string, wikiExpectedHash: string}
      */
     private function seedFixture(): array
     {
@@ -683,6 +699,18 @@ final class AclMatrixTest extends DatabaseTestCase
 
         $storage = self::getContainer()->get(FileStorage::class);
         $storage->write('acl/notes.txt', 'hello upload');
+
+        $chatMessage = ChatMessage::post(
+            Uuid::uuid4(),
+            $project->id(),
+            $users['member']->id(),
+            'Seed chat message',
+            null,
+            new ChatFile('chat.txt', 'acl/chat.txt', 'text/plain', 5),
+            new \DateTimeImmutable(),
+        );
+        $this->repo(ChatMessageRepository::class)->save($chatMessage);
+        $storage->write('acl/chat.txt', 'hello');
         $storage->write('acl/photo-thumb.webp', 'thumbnail');
 
         $wikiFile = "# ACL guide\n\nSeed wiki body\n";
@@ -716,6 +744,7 @@ final class AclMatrixTest extends DatabaseTestCase
             'draftCardId' => (string)$draftCard->id(),
             'checklistItemId' => (string)$checklistItemId,
             'commentId' => (string)$comment->id(),
+            'chatMessageId' => (string)$chatMessage->id(),
             'newsPostId' => (string)$newsPost->id(),
             'fileAttachmentId' => (string)$fileAttachment->id(),
             'thumbnailAttachmentId' => (string)$imageAttachment->id(),
@@ -783,6 +812,17 @@ final class AclMatrixTest extends DatabaseTestCase
             'api_auth_resend_confirmation' => ['POST', '/api/auth/resend-confirmation', ['email' => 'nobody@acl.test']],
             'api_auth_forgot_password' => ['POST', '/api/auth/forgot-password', ['email' => 'nobody@acl.test']],
             'api_auth_reset_password' => ['POST', '/api/auth/reset-password', ['token' => 'unknown-token', 'password' => 'secret123']],
+            'api_chat_messages_list' => ['GET', "/api/projects/{$project}/chat/messages", null],
+            'api_chat_message_post' => ['POST', "/api/projects/{$project}/chat/messages", ['body' => 'Hello chat']],
+            'api_chat_message_edit' => ['PUT', "/api/chat/messages/{$fx['chatMessageId']}", ['body' => 'Edited']],
+            'api_chat_message_delete' => ['DELETE', "/api/chat/messages/{$fx['chatMessageId']}", null],
+            'api_chat_message_file' => ['GET', "/api/chat/messages/{$fx['chatMessageId']}/file", null],
+            'api_chat_read' => ['POST', "/api/projects/{$project}/chat/read", []],
+            'api_chat_unread' => ['GET', "/api/projects/{$project}/chat/unread", null],
+            'api_chat_board_settings_get' => ['GET', "/api/projects/{$project}/chat/settings", null],
+            'api_chat_board_settings_update' => ['PUT', "/api/projects/{$project}/chat/settings", ['retentionDays' => 30]],
+            'api_chat_settings_get' => ['GET', '/api/admin/chat-settings', null],
+            'api_chat_settings_update' => ['PUT', '/api/admin/chat-settings', ['maxRetentionDays' => 90, 'maxFileMegabytes' => 50]],
             'api_registration_settings_get' => ['GET', '/api/admin/registration-settings', null],
             'api_registration_settings_update' => ['PUT', '/api/admin/registration-settings', ['requestsPerHour' => 5, 'linkTtlHours' => 24, 'unconfirmedTtlHours' => 25]],
             'api_registration_email_template_update' => ['PUT', '/api/admin/registration-settings/emails/welcome', ['subject' => 'Hi', 'markdown' => 'Hi', 'html' => '<p>Hi</p>']],

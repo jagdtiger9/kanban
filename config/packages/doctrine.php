@@ -67,6 +67,12 @@ return App::config([
                     'prefix' => 'App\\OAuth\\Domain\\Entity',
                     'is_bundle' => false,
                 ],
+                'App\\Chat' => [
+                    'type' => 'attribute',
+                    'dir' => '%kernel.project_dir%/src/Chat/Domain/Entity',
+                    'prefix' => 'App\\Chat\\Domain\\Entity',
+                    'is_bundle' => false,
+                ],
                 'App\\Wiki' => [
                     'type' => 'attribute',
                     'dir' => '%kernel.project_dir%/src/Wiki/Domain/Entity',
